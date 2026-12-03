@@ -1,0 +1,455 @@
+{
+    "properties": {
+        "lastUpdated": "October 17,  2026",
+        "totalPerformers": 43620,
+        "totalTeams": 14540
+    },
+    "performers": [
+        {
+            "pokemon": "corviknight SdA+AC/IH",
+            "individualScore": 113.67,
+            "teamScore": 521.14,
+            "games": 347
+        },
+        {
+            "pokemon": "jumpluff FW+Acr/EB",
+            "individualScore": 107.93,
+            "teamScore": 517.51,
+            "games": 435
+        },
+        {
+            "pokemon": "morpeko_full_belly TS+AuW/PsF",
+            "individualScore": 151.87,
+            "teamScore": 513.06,
+            "games": 500
+        },
+        {
+            "pokemon": "mantine WA+Tw/WP",
+            "individualScore": 112.08,
+            "teamScore": 511.08,
+            "games": 357
+        },
+        {
+            "pokemon": "charjabug VS+D/XS",
+            "individualScore": 135.53,
+            "teamScore": 511.06,
+            "games": 759
+        },
+        {
+            "pokemon": "stunfisk TS+D/MB",
+            "individualScore": 129.83,
+            "teamScore": 510.12,
+            "games": 1476
+        },
+        {
+            "pokemon": "sableye_shadow SC+DrP/FoP",
+            "individualScore": 124.03,
+            "teamScore": 508.48,
+            "games": 860
+        },
+        {
+            "pokemon": "corsola_galarian A+NSh/PG",
+            "individualScore": 129.76,
+            "teamScore": 507.55,
+            "games": 1313
+        },
+        {
+            "pokemon": "electrode_hisuian TS+EB/WC",
+            "individualScore": 122.03,
+            "teamScore": 506.97,
+            "games": 524
+        },
+        {
+            "pokemon": "rillaboom Scr+DrB/EP",
+            "individualScore": 133.62,
+            "teamScore": 506.27,
+            "games": 359
+        },
+        {
+            "pokemon": "clodsire PSt+Eq/SE",
+            "individualScore": 122.02,
+            "teamScore": 502.52,
+            "games": 910
+        },
+        {
+            "pokemon": "araquanid Inf+MrC/WP",
+            "individualScore": 118.48,
+            "teamScore": 502.45,
+            "games": 729
+        },
+        {
+            "pokemon": "quagsire_shadow MS+AT/SE",
+            "individualScore": 137.61,
+            "teamScore": 502.39,
+            "games": 1089
+        },
+        {
+            "pokemon": "ninetales_shadow E+EB/WBF",
+            "individualScore": 128.05,
+            "teamScore": 501.54,
+            "games": 1605
+        },
+        {
+            "pokemon": "marowak MSl+BC/RS",
+            "individualScore": 133.02,
+            "teamScore": 499.8,
+            "games": 1203
+        },
+        {
+            "pokemon": "ninetales E+EB/WBF",
+            "individualScore": 112.8,
+            "teamScore": 499.54,
+            "games": 218
+        },
+        {
+            "pokemon": "altaria DB+Ft/M",
+            "individualScore": 124.42,
+            "teamScore": 498.19,
+            "games": 1672
+        },
+        {
+            "pokemon": "thievul SkP+IW/NS",
+            "individualScore": 134.85,
+            "teamScore": 496.11,
+            "games": 1199
+        },
+        {
+            "pokemon": "melmetal TS+DbI/DyP",
+            "individualScore": 128.27,
+            "teamScore": 495.13,
+            "games": 3718
+        },
+        {
+            "pokemon": "quagsire MS+AT/SE",
+            "individualScore": 118.25,
+            "teamScore": 494.75,
+            "games": 378
+        },
+        {
+            "pokemon": "cramorant Pk+Dve/Fl",
+            "individualScore": 122.52,
+            "teamScore": 493.97,
+            "games": 3729
+        },
+        {
+            "pokemon": "tinkaton FW+Bd/GH",
+            "individualScore": 117.27,
+            "teamScore": 493.86,
+            "games": 2689
+        },
+        {
+            "pokemon": "fearow Pk+DR/DrlP",
+            "individualScore": 117.14,
+            "teamScore": 493.61,
+            "games": 578
+        },
+        {
+            "pokemon": "corviknight SdA+AC/Pbk",
+            "individualScore": 126.26,
+            "teamScore": 491.5,
+            "games": 460
+        },
+        {
+            "pokemon": "mimikyu SC+PR/SS",
+            "individualScore": 112.53,
+            "teamScore": 491.21,
+            "games": 3479
+        },
+        {
+            "pokemon": "snorlax Psy+BS/SP",
+            "individualScore": 116.44,
+            "teamScore": 491.2,
+            "games": 266
+        },
+        {
+            "pokemon": "jellicent H+S/SB",
+            "individualScore": 114.25,
+            "teamScore": 488.74,
+            "games": 933
+        },
+        {
+            "pokemon": "snorlax Psy+BS/Eq",
+            "individualScore": 117.85,
+            "teamScore": 488.39,
+            "games": 208
+        },
+        {
+            "pokemon": "vigoroth Scr+BS/Bd",
+            "individualScore": 112.08,
+            "teamScore": 488.14,
+            "games": 1275
+        },
+        {
+            "pokemon": "florges FW+CW/DV",
+            "individualScore": 106.33,
+            "teamScore": 487.5,
+            "games": 216
+        },
+        {
+            "pokemon": "quagsire_shadow MS+AT/MB",
+            "individualScore": 110.12,
+            "teamScore": 487.35,
+            "games": 217
+        },
+        {
+            "pokemon": "lickilicky RO+BS/SB",
+            "individualScore": 114.89,
+            "teamScore": 487.27,
+            "games": 261
+        },
+        {
+            "pokemon": "deoxys_defense LK+PB/Tb",
+            "individualScore": 127.69,
+            "teamScore": 486.98,
+            "games": 232
+        },
+        {
+            "pokemon": "altaria DB+Ft/SA",
+            "individualScore": 128.18,
+            "teamScore": 480.3,
+            "games": 298
+        }
+    ],
+    "teams": [
+        {
+            "team": "cramorant Pk/Dve/Fl|hippowdon SdA/EP/WBR|melmetal TS/DbI/DyP",
+            "teamScore": 577.19,
+            "games": 21
+        },
+        {
+            "team": "sableye_mega SC/FoP/PG|marowak MSl/BC/RS|melmetal TS/DbI/DyP",
+            "teamScore": 555.9,
+            "games": 29
+        },
+        {
+            "team": "altaria DB/Ft/M|corsola_galarian A/NSh/PG|melmetal TS/DbI/DyP",
+            "teamScore": 555.09,
+            "games": 118
+        },
+        {
+            "team": "charjabug VS/D/XS|cradily Ac/GK/RT|empoleon MSo/DrlP/HC",
+            "teamScore": 551.72,
+            "games": 47
+        },
+        {
+            "team": "hydreigon_shadow DB/BrS/Fl|clodsire PSt/Eq/SE|corviknight SdA/AC/IH",
+            "teamScore": 550.67,
+            "games": 30
+        },
+        {
+            "team": "mimikyu SC/PR/SS|corviknight SdA/AC/IH|ninetales_shadow E/EB/WBF",
+            "teamScore": 548.29,
+            "games": 51
+        },
+        {
+            "team": "marowak_alolan_shadow H/BC/SBo|cradily Ac/GK/RT|kingdra DB/S/Sw",
+            "teamScore": 547.9,
+            "games": 31
+        },
+        {
+            "team": "stunfisk TS/D/MB|empoleon MSo/DrlP/HC|moltres_galarian SkP/BrB/Fl",
+            "teamScore": 546.07,
+            "games": 30
+        },
+        {
+            "team": "tinkaton FW/Bd/GH|malamar Psy/FoP/SP|mimikyu SC/PR/SS",
+            "teamScore": 521.36,
+            "games": 56
+        },
+        {
+            "team": "electrode_hisuian TS/EB/WC|blastoise RO/HC/SkB|ninetales E/EB/WBF",
+            "teamScore": 519.8,
+            "games": 49
+        },
+        {
+            "team": "ninetales E/EB/WBF|kingdra DB/S/Sw|mimikyu SC/PR/SS",
+            "teamScore": 518.19,
+            "games": 21
+        },
+        {
+            "team": "cramorant Pk/Dve/Fl|jumpluff FW/Acr/EB|stunfisk TS/D/MB",
+            "teamScore": 517.7,
+            "games": 271
+        },
+        {
+            "team": "corsola_galarian A/NSh/PG|melmetal TS/DbI/DyP|quagsire MS/AT/SE",
+            "teamScore": 517.65,
+            "games": 48
+        },
+        {
+            "team": "ursaluna_shadow Scr/Sw/TP|araquanid Inf/MrC/WP|mimikyu SC/PR/SS",
+            "teamScore": 516.64,
+            "games": 25
+        },
+        {
+            "team": "quagsire_shadow MS/AT/SE|sableye_shadow SC/DrP/FoP|tinkaton FW/Bd/GH",
+            "teamScore": 516.21,
+            "games": 191
+        },
+        {
+            "team": "charjabug VS/D/XS|mantine WA/Tw/WP|vigoroth Scr/BS/Bd",
+            "teamScore": 515.4,
+            "games": 72
+        },
+        {
+            "team": "mimikyu SC/PR/SS|sableye_shadow SC/DrP/FoP|tinkaton FW/Bd/GH",
+            "teamScore": 515.05,
+            "games": 22
+        },
+        {
+            "team": "melmetal TS/DbI/DyP|altaria DB/Ft/M|ninetales_shadow E/EB/WBF",
+            "teamScore": 513.86,
+            "games": 284
+        },
+        {
+            "team": "dusknoir_shadow A/DyP/ShP|araquanid Inf/MrC/WP|snorlax_shadow Psy/BS/SP",
+            "teamScore": 512.45,
+            "games": 22
+        },
+        {
+            "team": "drapion PSt/AT/Cr|dunsparce A/DR/RS|jumpluff_shadow FW/Acr/EB",
+            "teamScore": 511.66,
+            "games": 29
+        },
+        {
+            "team": "tinkaton FW/Bd/GH|clodsire PSt/Eq/SE|mimikyu SC/PR/SS",
+            "teamScore": 511,
+            "games": 25
+        },
+        {
+            "team": "cramorant Pk/Dve/Fl|marowak MSl/BC/RS|melmetal TS/DbI/DyP",
+            "teamScore": 510.72,
+            "games": 50
+        },
+        {
+            "team": "clefable FW/M/MM|corsola_galarian A/NSh/PG|dusknoir_shadow A/DyP/ShP",
+            "teamScore": 507.09,
+            "games": 35
+        },
+        {
+            "team": "araquanid Inf/MrC/WP|fearow Pk/DR/DrlP|stunfisk TS/D/MB",
+            "teamScore": 506,
+            "games": 26
+        },
+        {
+            "team": "thievul SkP/IW/NS|cramorant Pk/Dve/Fl|stunfisk TS/D/MB",
+            "teamScore": 503.21,
+            "games": 165
+        },
+        {
+            "team": "cramorant Pk/Dve/Fl|marowak MSl/BC/RS|sableye_shadow SC/DrP/FoP",
+            "teamScore": 502.13,
+            "games": 245
+        },
+        {
+            "team": "mimikyu SC/PR/SS|empoleon MSo/DrlP/HC|jumpluff FW/Acr/EB",
+            "teamScore": 501.86,
+            "games": 21
+        },
+        {
+            "team": "tinkaton FW/Bd/GH|altaria DB/Ft/M|jellicent H/S/SB",
+            "teamScore": 499.74,
+            "games": 187
+        },
+        {
+            "team": "morpeko_full_belly TS/AuW/PsF|florges FW/CW/M|mimikyu SC/PR/SS",
+            "teamScore": 498.31,
+            "games": 29
+        },
+        {
+            "team": "ninetales_shadow E/EB/WBF|cramorant Pk/Dve/Fl|melmetal TS/DbI/DyP",
+            "teamScore": 498.23,
+            "games": 191
+        },
+        {
+            "team": "quagsire_shadow MS/AT/SE|corsola_galarian A/NSh/PG|corviknight SdA/AC/Pbk",
+            "teamScore": 495.43,
+            "games": 190
+        },
+        {
+            "team": "cramorant Pk/Dve/Fl|marowak MSl/BC/RS|tinkaton FW/Bd/GH",
+            "teamScore": 495.39,
+            "games": 33
+        },
+        {
+            "team": "melmetal TS/DbI/DyP|corsola_galarian A/NSh/PG|cramorant Pk/Dve/Fl",
+            "teamScore": 495.34,
+            "games": 384
+        },
+        {
+            "team": "sableye_shadow SC/DrP/FoP|ninetales_shadow E/EB/WBF|tinkaton FW/Bd/GH",
+            "teamScore": 494.84,
+            "games": 176
+        },
+        {
+            "team": "tinkaton FW/Bd/GH|quagsire_shadow MS/AT/SE|thievul SkP/IW/NS",
+            "teamScore": 494.48,
+            "games": 170
+        },
+        {
+            "team": "marowak MSl/BC/RS|cramorant Pk/Dve/Fl|mimikyu SC/PR/SS",
+            "teamScore": 493.73,
+            "games": 196
+        },
+        {
+            "team": "araquanid Inf/MrC/WP|mimikyu SC/PR/SS|stunfisk TS/D/MB",
+            "teamScore": 493.66,
+            "games": 149
+        },
+        {
+            "team": "melmetal TS/DbI/DyP|araquanid Inf/MrC/WP|mimikyu SC/PR/SS",
+            "teamScore": 493.04,
+            "games": 25
+        },
+        {
+            "team": "morpeko_full_belly TS/AuW/PsF|fearow Pk/DR/DrlP|quagsire MS/AT/SE",
+            "teamScore": 492.89,
+            "games": 185
+        },
+        {
+            "team": "araquanid Inf/MrC/WP|dunsparce Bi/DR/RS|morpeko_full_belly TS/AuW/PsF",
+            "teamScore": 492.43,
+            "games": 21
+        },
+        {
+            "team": "clodsire PSt/Eq/SE|araquanid Inf/MrC/WP|umbreon Sn/DP/LR",
+            "teamScore": 492,
+            "games": 30
+        },
+        {
+            "team": "stunfisk TS/D/MB|cramorant Pk/Dve/Fl|mimikyu SC/PR/SS",
+            "teamScore": 491.91,
+            "games": 228
+        },
+        {
+            "team": "tinkaton FW/Bd/GH|quagsire_shadow MS/AT/SE|snorlax Psy/BS/SP",
+            "teamScore": 491.71,
+            "games": 31
+        },
+        {
+            "team": "melmetal TS/DbI/DyP|altaria DB/Ft/M|mimikyu SC/PR/SS",
+            "teamScore": 491.12,
+            "games": 222
+        },
+        {
+            "team": "cramorant Pk/Dve/Fl|mimikyu SC/PR/SS|thievul SkP/IW/NS",
+            "teamScore": 490.93,
+            "games": 183
+        },
+        {
+            "team": "altaria DB/Ft/SA|azumarill B/HP/IB|melmetal TS/DbI/DyP",
+            "teamScore": 490.91,
+            "games": 35
+        },
+        {
+            "team": "marowak MSl/BC/RS|lickilicky RO/BS/SB|mimikyu SC/PR/SS",
+            "teamScore": 490.62,
+            "games": 216
+        },
+        {
+            "team": "quagsire_shadow MS/AT/SE|corsola_galarian A/NSh/PG|tinkaton FW/Bd/GH",
+            "teamScore": 490.47,
+            "games": 161
+        }
+    ]
+}
