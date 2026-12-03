@@ -4,7 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos y calendario de eventos.">
+<meta name="theme-color" content="#eef3ef" id="meta-theme-color">
+<meta property="og:title" content="VivreGO · Herramientas y rankings de Pokémon GO en español">
+<meta property="og:description" content="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos y calendario de eventos.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
 <title>VivreGO · Herramientas y rankings de Pokémon GO en español</title>
+<script>
+(()=>{
+  try{
+    const saved=localStorage.getItem("vivrego:theme");
+    if(saved==="dark"||saved==="light"){
+      document.documentElement.dataset.theme=saved;
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content=saved==="dark"?"#0f1a2e":"#eef3ef";
+    }else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content="#0f1a2e";
+    }
+  }catch(_){}
+})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3ef;--surface:#fff;--ink:#14213d;--muted:#4b5a73;--blue:#1f6fd1;--red:#c8323b;--green:#1b7a46;--purple:#7c3aed;--gold:#b7791f;--line:#d5ddd7;--on:#fff;box-sizing:border-box}
@@ -15,11 +35,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--ink);font:400 1rem/1.6 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:20px 0 12px;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:20px 0 12px;border-bottom:1px solid var(--line)}
 .logo{font-weight:800;font-size:1.4rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.top-right{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 nav a{color:var(--ink);text-decoration:none;font-weight:600;border-bottom:2px solid transparent;padding-bottom:2px}
 nav a:hover,nav a[aria-current="page"]{border-color:var(--blue);color:var(--blue)}
+.theme-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer;transition:border-color .15s,color .15s}
+.theme-btn:hover{border-color:var(--blue);color:var(--blue)}
 .view{padding:28px 0 36px}
 .view[hidden]{display:none}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none;color:var(--blue);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 14px;margin-bottom:18px}
@@ -34,6 +57,12 @@ input[type=search],select,input[type=number]{font:inherit;padding:10px 12px;bord
 input[type=search]{flex:1 1 220px}
 .tag{display:inline-block;font-size:.82rem;font-weight:600;padding:1px 10px;border-radius:99px;border:1px solid currentColor}
 .tag.ok{color:var(--green)}.tag.red{color:var(--red)}
+.cal-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.flt-btn{font:inherit;font-size:.86rem;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.flt-btn:hover{border-color:var(--blue);color:var(--blue)}
+.flt-btn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.err-box{background:var(--surface);border:1px solid var(--red);border-left:5px solid var(--red);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:4px 0}
+.err-box p{margin:0;color:var(--ink);font-size:.94rem}
 .team{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
 .team .ac-wrap{max-width:none;flex:none;width:100%}
 .ac-input-box{position:relative;display:flex;align-items:center}
@@ -196,13 +225,16 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 <body>
 <header class="wrap top">
   <a href="#inicio" class="logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L19 5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>VivreGO</a>
-  <nav aria-label="Secciones">
-    <a href="#inicio" data-nav="inicio">Inicio</a>
-    <a href="#calendario" data-nav="calendario">Calendario</a>
-    <a href="#iv" data-nav="iv">Calculadora IV</a>
-    <a href="#equipo" data-nav="equipo">Equipo</a>
-    <a href="#ranking" data-nav="ranking">Ranking</a>
-  </nav>
+  <div class="top-right">
+    <nav aria-label="Secciones">
+      <a href="#inicio" data-nav="inicio">Inicio</a>
+      <a href="#calendario" data-nav="calendario">Calendario</a>
+      <a href="#iv" data-nav="iv">Calculadora IV</a>
+      <a href="#equipo" data-nav="equipo">Equipo</a>
+      <a href="#ranking" data-nav="ranking">Ranking</a>
+    </nav>
+    <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
+  </div>
 </header>
 
 <main class="wrap">
@@ -236,6 +268,11 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 
     <h2 class="blk-title">3. Rankings PvP</h2>
     <div class="cards" id="home-rankings"></div>
+
+    <div id="home-cups-wrap" hidden>
+      <h2 class="blk-title">4. Copas temáticas</h2>
+      <div class="cards" id="home-cups"></div>
+    </div>
   </section>
 
   <!-- VISTA CALENDARIO -->
@@ -243,6 +280,15 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2>Calendario de eventos</h2>
     <p class="sub">Eventos vigentes y próximos. Las horas son las de tu dispositivo. Toca un evento para ver los detalles. Fuente: LeekDuck y pokemongo.com.</p>
+    <div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
+      <button type="button" class="flt-btn" data-cal-filter="all" aria-pressed="true">Todos</button>
+      <button type="button" class="flt-btn" data-cal-filter="comunidad" aria-pressed="false">Día de la Comunidad</button>
+      <button type="button" class="flt-btn" data-cal-filter="incursion" aria-pressed="false">Incursiones</button>
+      <button type="button" class="flt-btn" data-cal-filter="max" aria-pressed="false">Combates Max</button>
+      <button type="button" class="flt-btn" data-cal-filter="destacada" aria-pressed="false">Hora destacada</button>
+      <button type="button" class="flt-btn" data-cal-filter="temporada" aria-pressed="false">Temporada</button>
+      <button type="button" class="flt-btn" data-cal-filter="evento" aria-pressed="false">Evento</button>
+    </div>
     <ul class="list scroll-pane" id="evs"></ul>
   </section>
 
@@ -369,13 +415,38 @@ let META_TEAMS={};
 let EVENTS=[];
 let DEX=[];
 
+/* GESTIÓN DE TEMA CLARO / OSCURO */
+const THEME_KEY="vivrego:theme";
+function getEffectiveTheme(){
+  const explicit=document.documentElement.dataset.theme;
+  if(explicit==="dark"||explicit==="light")return explicit;
+  return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+}
+function syncThemeButton(){
+  const btn=$("theme-toggle");
+  if(!btn)return;
+  const isDark=getEffectiveTheme()==="dark";
+  btn.textContent=isDark?"☀ Claro":"☾ Oscuro";
+  btn.setAttribute("aria-pressed",isDark?"true":"false");
+  btn.title=isDark?"Cambiar a tema claro":"Cambiar a tema oscuro";
+  const meta=$("meta-theme-color");
+  if(meta)meta.content=isDark?"#0f1a2e":"#eef3ef";
+}
+function toggleTheme(){
+  const next=getEffectiveTheme()==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem(THEME_KEY,next)}catch(_){}
+  syncThemeButton();
+}
+
 /* CACHÉ EN MEMORIA, LOCALSTORAGE Y CARGA ASÍNCRONA */
 const FETCH_CACHE=new Map();
 const LEAGUE_PROMISES=new Map();
 const LEAGUE_STATE={};
 let DEX_STATE="idle";
 let DEX_PROMISE=null;
-let EVENTS_LOADED=false;
+let EVENTS_STATE="idle";
+let CAL_FILTER="all";
 
 function saveToStorage(storageKey,data,url=""){
   try{
@@ -446,6 +517,23 @@ function ensureLeague(lg){
   return p;
 }
 
+function retryLeague(lg){
+  if(!lg)return;
+  LEAGUE_PROMISES.delete(lg);
+  LEAGUE_STATE[lg]="loading";
+  if(!$("view-ranking").hidden&&$("rfmt").value===lg)grid();
+  if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+  ensureLeague(lg)
+    .then(()=>{
+      if(!$("view-ranking").hidden&&$("rfmt").value===lg){syncRoleOptions();grid()}
+      if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+    })
+    .catch(()=>{
+      if(!$("view-ranking").hidden&&$("rfmt").value===lg)grid();
+      if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+    });
+}
+
 function ensureDex(){
   if(DEX_STATE==="ready")return Promise.resolve(DEX);
   if(DEX_PROMISE)return DEX_PROMISE;
@@ -467,6 +555,35 @@ function ensureDex(){
   return DEX_PROMISE;
 }
 
+function retryDex(){
+  DEX_PROMISE=null;
+  DEX_STATE="loading";
+  ivcalc();
+  ensureDex().catch(()=>{});
+}
+
+function loadInitialEventsAndMeta(){
+  EVENTS_STATE="loading";
+  render();news();tick();
+  Promise.allSettled([
+    fetchJson("data/eventos.json"),
+    fetchJson("data/meta_teams.json")
+  ]).then(([evRes,mtRes])=>{
+    if(evRes.status==="fulfilled"&&Array.isArray(evRes.value)){
+      EVENTS=evRes.value;
+      EVENTS_STATE="ready";
+    }else{
+      EVENTS_STATE="error";
+    }
+    render();news();tick();
+
+    if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){
+      META_TEAMS=mtRes.value;
+      if(!$("view-equipo").hidden)team();
+    }
+  });
+}
+
 const TY=["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
 const TN={normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"};
 const CH=Object.fromEntries(Object.entries({normal:"|rock steel|ghost",fire:"grass ice bug steel|fire water rock dragon|",water:"fire ground rock|water grass dragon|",electric:"water flying|electric grass dragon|ground",grass:"water ground rock|fire grass poison flying bug dragon steel|",ice:"grass ground flying dragon|fire water ice steel|",fighting:"normal ice rock dark steel|poison flying psychic bug fairy|ghost",poison:"grass fairy|poison ground rock ghost|steel",ground:"fire electric poison rock steel|grass bug|flying",flying:"grass fighting bug|electric rock steel|",psychic:"fighting poison|psychic steel|dark",bug:"grass psychic dark|fire fighting poison flying ghost steel fairy|",rock:"fire ice flying bug|fighting ground steel|",ghost:"psychic ghost|dark|normal",dragon:"dragon|steel|fairy",dark:"psychic ghost|fighting dark fairy|",steel:"ice rock fairy|fire water electric steel|",fairy:"fighting dragon dark|fire poison steel|"}).map(([k,v])=>[k,v.split("|").map(x=>x.split(" ").filter(Boolean))]));
@@ -477,11 +594,9 @@ const pill=m=>`<span class="pill"><i style="background:${TC[m.t]}"></i>${mn(m)}$
 
 /* METADATOS DE LIGAS Y ROLES */
 const LEAGUES=Object.assign({
-  super:{label:"Liga Super (1500 PC)",short:"Super",capTxt:"para 1500 PC con su mejor IV",desc:"Los mejores Pokémon y ataques del meta abierto a 1500 PC."},
-  ultra:{label:"Liga Ultra (2500 PC)",short:"Ultra",capTxt:"para 2500 PC con su mejor IV",desc:"Clasificación y movimientos recomendados hasta 2500 PC."},
-  master:{label:"Liga Master (Sin límite)",short:"Master",capTxt:"para Liga Master",desc:"Clasificación a nivel 50 sin límite de PC."},
-  mega:{label:"Liga Super: Edición Mega",short:"Edición Mega",capTxt:"para 1500 PC con su mejor IV",desc:"Clasificación especial de Liga Super con Megaevoluciones."},
-  little:{label:"Copa Chica",short:"Copa Chica",capTxt:"para 500 PC con su mejor IV",desc:"Clasificación para combates con límite de 500 PC."}
+  super:{label:"Liga Super (1500 PC)",short:"Super",capTxt:"para 1500 PC con su mejor IV",desc:"Los mejores Pokémon y ataques del meta abierto a 1500 PC.",isCup:false},
+  ultra:{label:"Liga Ultra (2500 PC)",short:"Ultra",capTxt:"para 2500 PC con su mejor IV",desc:"Clasificación y movimientos recomendados hasta 2500 PC.",isCup:false},
+  master:{label:"Liga Master (Sin límite)",short:"Master",capTxt:"para Liga Master",desc:"Clasificación a nivel 50 sin límite de PC.",isCup:false}
 },EXTRA_LEAGUES);
 const ROLES=[
   {key:"general",label:"General"},
@@ -501,25 +616,53 @@ function getLeagueKeys(){
   return base.concat(extras);
 }
 
-function renderHomeRankings(){
+function getGroupedLeagueKeys(){
   const keys=getLeagueKeys();
-  $("home-rankings").innerHTML=keys.map(k=>{
+  const main=keys.filter(k=>!(LEAGUES[k]&&LEAGUES[k].isCup));
+  const cups=keys.filter(k=>Boolean(LEAGUES[k]&&LEAGUES[k].isCup));
+  return{main,cups};
+}
+
+function renderHomeRankings(){
+  const{main,cups}=getGroupedLeagueKeys();
+  $("home-rankings").innerHTML=main.map(k=>{
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
     return `<a href="#ranking-${k}" class="card-link"><h3>${info.label} →</h3><p>${info.desc}</p></a>`;
   }).join("");
+
+  const cupsWrap=$("home-cups-wrap");
+  if(cups.length){
+    cupsWrap.hidden=false;
+    $("home-cups").innerHTML=cups.map(k=>{
+      const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
+      return `<a href="#ranking-${k}" class="card-link"><h3>${info.label} →</h3><p>${info.desc}</p></a>`;
+    }).join("");
+  }else{
+    cupsWrap.hidden=true;
+    $("home-cups").innerHTML="";
+  }
+}
+
+function buildGroupedOptionsHtml(useShortLabel=false){
+  const{main,cups}=getGroupedLeagueKeys();
+  const renderOpt=k=>{
+    const info=LEAGUES[k]||{label:k,short:k};
+    const txt=useShortLabel?(info.short||info.label):info.label;
+    return `<option value="${k}">${txt}</option>`;
+  };
+  let html="";
+  if(main.length){
+    html+=`<optgroup label="Ligas principales">${main.map(renderOpt).join("")}</optgroup>`;
+  }
+  if(cups.length){
+    html+=`<optgroup label="Copas temáticas">${cups.map(renderOpt).join("")}</optgroup>`;
+  }
+  return html||'<option value="super">Liga Super (1500 PC)</option>';
 }
 
 function initSelectors(){
-  const fmtKeys=getLeagueKeys();
-  $("rfmt").innerHTML=fmtKeys.map(k=>{
-    const info=LEAGUES[k]||{label:k};
-    return `<option value="${k}">${info.label}</option>`;
-  }).join("");
-
-  $("tleague").innerHTML=(fmtKeys.length?fmtKeys:["super"]).map(k=>{
-    const info=LEAGUES[k]||{short:k};
-    return `<option value="${k}">${info.short}</option>`;
-  }).join("");
+  $("rfmt").innerHTML=buildGroupedOptionsHtml(false);
+  $("tleague").innerHTML=buildGroupedOptionsHtml(true);
 }
 
 function syncRoleOptions(){
@@ -552,13 +695,13 @@ function grid(){
     return;
   }
   if(LEAGUE_STATE[lg]==="error"){
-    $("grid").innerHTML=`<p class="mu">No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p>`;
+    $("grid").innerHTML=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
     $("grid").scrollTop = 0;
     return;
   }
   const raw=DATA[lg]||[];
   if(!raw.length){
-    $("grid").innerHTML='<p class="mu">No hay datos cargados para esta liga todavía. Añade su archivo de ranking de PvPoke en la carpeta y vuelve a ejecutar <code>build_data_6.py</code>.</p>';
+    $("grid").innerHTML='<p class="mu">No hay datos cargados para esta liga todavía. Añade su archivo de ranking de PvPoke en la carpeta y vuelve a ejecutar <code>build_data.py</code>.</p>';
     $("grid").scrollTop = 0;
     return;
   }
@@ -623,7 +766,7 @@ function renderTeamDropdown(slot,showAll=false){
       if(!box.hidden&&$("tleague").value===lg)renderTeamDropdown(slot,showAll);
     }).catch(()=>{
       if(!box.hidden&&$("tleague").value===lg){
-        box.innerHTML='<div class="mu" style="padding:8px 12px">Error al cargar la liga</div>';
+        box.innerHTML=`<div style="padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="mu" style="margin:0">Error al cargar la liga</span><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
       }
     });
     return;
@@ -842,7 +985,7 @@ function team(){
     return;
   }
   if(LEAGUE_STATE[lg]==="error"){
-    o.innerHTML=`<p class="mu" style="margin-top:0">No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p>`;
+    o.innerHTML=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
     return;
   }
   const list=DATA[lg]||[];
@@ -1026,7 +1169,11 @@ const TIPO_META={
   evento:{label:"Evento",cls:"ev-type-evento"}
 };
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const tipoInfo=t=>TIPO_META[String(t||"").toLowerCase()]||TIPO_META.evento;
+const normTipo=t=>{
+  const k=String(t||"").toLowerCase();
+  return TIPO_META[k]?k:"evento";
+};
+const tipoInfo=t=>TIPO_META[normTipo(t)];
 function parseIsoLocal(str){
   const s=String(str||"").trim();
   if(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s))return new Date(s);
@@ -1078,8 +1225,12 @@ function openEventModal(idx){
   dlg.showModal();
 }
 function news(){
-  if(!EVENTS_LOADED){
+  if(EVENTS_STATE==="loading"){
     $("news").innerHTML='<div class="infog ev-type-evento"><p class="mu" style="margin:0">Cargando eventos...</p></div>';
+    return;
+  }
+  if(EVENTS_STATE==="error"){
+    $("news").innerHTML='<div class="err-box" style="grid-column:1/-1"><p>No se pudieron cargar los eventos (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></div>';
     return;
   }
   const now=new Date();
@@ -1096,17 +1247,29 @@ function news(){
   }).join("");
 }
 function render(){
-  if(!EVENTS_LOADED){
+  if(EVENTS_STATE==="loading"){
     $("evs").innerHTML='<li class="mu">Cargando eventos...</li>';
+    return;
+  }
+  if(EVENTS_STATE==="error"){
+    $("evs").innerHTML='<li class="err-box"><p>No se pudieron cargar los eventos del calendario (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></li>';
     return;
   }
   const now=new Date();
   ACTIVE_EVENTS=sortedActiveEvents(now);
+  const filtered=CAL_FILTER==="all"
+    ?ACTIVE_EVENTS
+    :ACTIVE_EVENTS.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
   if(!ACTIVE_EVENTS.length){
     $("evs").innerHTML='<li class="mu">No hay eventos vigentes ni próximos cargados.</li>';
     return;
   }
-  $("evs").innerHTML=ACTIVE_EVENTS.map(({ev,idx,s})=>{
+  if(!filtered.length){
+    const fltLabel=(TIPO_META[CAL_FILTER]&&TIPO_META[CAL_FILTER].label)||CAL_FILTER;
+    $("evs").innerHTML=`<li class="mu">No hay eventos vigentes en la categoría «${esc(fltLabel)}».</li>`;
+    return;
+  }
+  $("evs").innerHTML=filtered.map(({ev,idx,s})=>{
     const ti=tipoInfo(ev.tipo),isLive=now>=s;
     return `<li class="ev ${isLive?"live":"next"} ${ti.cls}" role="button" tabindex="0" data-ev-idx="${idx}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${ti.label}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${formatEventTime(ev)}</small></div><div class="ev-side"><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
   }).join("");
@@ -1114,7 +1277,8 @@ function render(){
 function tick(){
   const now=new Date(),n=$("cdnote");
   const set=(a,b,c,d)=>{$("d").textContent=a;$("h").textContent=b;$("m").textContent=c;$("s").textContent=d};
-  if(!EVENTS_LOADED){set("–","–","–","–");n.textContent="Cargando próximo evento...";return}
+  if(EVENTS_STATE==="loading"){set("–","–","–","–");n.textContent="Cargando próximo evento...";return}
+  if(EVENTS_STATE==="error"){set("–","–","–","–");n.textContent="Error al cargar los eventos.";return}
   const nx=sortedActiveEvents(now).find(x=>Boolean(x.ev.destacado)&&!x.ev.todo_el_dia);
   if(!nx){set(0,0,0,0);n.textContent="No hay más eventos destacados con horario confirmado.";return}
   const on=now>=nx.s;
@@ -1255,7 +1419,7 @@ function ivcalc(){
   }
   if(DEX_STATE==="error"){
     closeDropdown();
-    o.innerHTML='<p class="mu" style="margin-top:0">No se pudo cargar la Pokédex (<code>data/dex.json</code>).</p>';
+    o.innerHTML='<div class="err-box"><p>No se pudo cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
     return;
   }
   const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
@@ -1338,6 +1502,8 @@ function route(){
   window.scrollTo(0,0);
 }
 
+syncThemeButton();
+$("theme-toggle").onclick=toggleTheme;
 initSelectors();
 renderHomeRankings();
 syncRoleOptions();
@@ -1357,6 +1523,16 @@ $("rrole").onchange=grid;
 $("q").oninput=grid;
 $("cnt").onchange=()=>document.querySelectorAll("#grid details").forEach(x=>{x.open=$("cnt").checked});
 $("tleague").onchange=loadTeamOptions;
+$("cal-filters").onclick=e=>{
+  const btn=e.target.closest("[data-cal-filter]");
+  if(!btn)return;
+  CAL_FILTER=btn.dataset.calFilter||"all";
+  $("cal-filters").querySelectorAll(".flt-btn").forEach(b=>{
+    b.setAttribute("aria-pressed",b===btn?"true":"false");
+  });
+  $("evs").scrollTop=0;
+  render();
+};
 $("res").onclick=e=>{
   const repBtn=e.target.closest("[data-replace-slot]");
   if(repBtn){
@@ -1468,6 +1644,22 @@ $("dres").onclick=e=>{
   if(btn)selectPokemon(AC_LIST[Number(btn.dataset.idx)]);
 };
 document.addEventListener("click",e=>{
+  const retryLg=e.target.closest("[data-retry-league]");
+  if(retryLg){
+    e.preventDefault();
+    retryLeague(retryLg.dataset.retryLeague);
+    return;
+  }
+  if(e.target.closest("[data-retry-dex]")){
+    e.preventDefault();
+    retryDex();
+    return;
+  }
+  if(e.target.closest("[data-retry-events]")){
+    e.preventDefault();
+    loadInitialEventsAndMeta();
+    return;
+  }
   if(!e.target.closest("#view-iv .ac-wrap"))closeDropdown();
   const activeSlot=e.target.closest(".team-slot");
   closeAllTeamDropdowns(activeSlot?Number(activeSlot.dataset.slot):-1);
@@ -1492,22 +1684,13 @@ $("miniv").onchange=ivcalc;
 $("xl").onchange=ivcalc;
 $("bb").onchange=ivcalc;
 window.addEventListener("hashchange",route);
+if(window.matchMedia){
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",syncThemeButton);
+}
 
 /* CARGA INICIAL PARALELA DE EVENTOS Y EQUIPOS DEL META */
-render();news();tick();ivcalc();route();
-Promise.allSettled([
-  fetchJson("data/eventos.json"),
-  fetchJson("data/meta_teams.json")
-]).then(([evRes,mtRes])=>{
-  if(evRes.status==="fulfilled"&&Array.isArray(evRes.value))EVENTS=evRes.value;
-  EVENTS_LOADED=true;
-  render();news();tick();
-
-  if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){
-    META_TEAMS=mtRes.value;
-    if(!$("view-equipo").hidden)team();
-  }
-});
+ivcalc();route();
+loadInitialEventsAndMeta();
 
 setInterval(tick,1000);setInterval(()=>{render();news()},60000);
 </script>

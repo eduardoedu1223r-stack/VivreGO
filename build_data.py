@@ -1,7 +1,7 @@
 """Genera los archivos JSON en data/, index.html y ataques_sin_traducir.txt a partir de PvPoke.
 
 Uso (en la carpeta raíz VibreGO con gamemaster.json, LICENSE.txt, template.html, eventos.json opcional y las subcarpetas rankings/ y training/):
-    py build_data_6.py
+    py build_data.py
 
 Nota importante sobre ejecución local:
     Debido a que index.html carga los datos mediante fetch() desde data/*.json,
@@ -13,7 +13,7 @@ Estructura esperada dentro de VibreGO/rankings:
     - rankings/all/<rol>/rankings-1500.json   (Liga Super)
     - rankings/all/<rol>/rankings-2500.json   (Liga Ultra, opcional)
     - rankings/all/<rol>/rankings-10000.json  (Liga Master, opcional)
-    - rankings/<copa>/<rol>/rankings-<pc>.json (Copas activas opcionales, ej. mega y little)
+    - rankings/<copa>/<rol>/rankings-<pc>.json (Copas temáticas detectadas automáticamente)
 
 Estructura opcional dentro de VibreGO/training:
     - training/analysis/<formato>/<pc>.json   (Análisis de equipos del meta)
@@ -30,6 +30,7 @@ Datos de PvPoke (MIT, Copyright (c) 2019 pvpoke). Conserva el aviso de licencia.
 from datetime import datetime
 import json
 import math
+import re
 import struct
 import sys
 from pathlib import Path
@@ -54,18 +55,69 @@ TEMPLATE_HTML = (
         else BASE_DIR / "template_6.html"
     )
 )
-OUTPUT_HTML = BASE_DIR / "index.html"  # Cambia a "index.html" si lo subes directo a GitHub Pages
+OUTPUT_HTML = BASE_DIR / "index.html"
 TOP = 200
 MAX_META_TEAMS = 6
 
-# Copas temáticas opcionales dentro de rankings/<carpeta>/<rol>/rankings-<pc>.json
-# Formato: (carpeta_en_rankings, nombre_visible, limite_pc)
-COPAS_ACTIVAS = [
-    ("mega", "Liga Super: Edición Mega", 1500),
-    ("little", "Copa Chica", 500),
-    # Añade aquí más copas si las tienes en rankings/, por ejemplo:
-    # ("fantasy", "Copa Fantasía", 1500),
-]
+# Diccionario de traducción al español para carpetas de copas temáticas en rankings/
+NOMBRES_COPAS = {
+    "mega": "Liga Super: Edición Mega",
+    "little": "Copa Chica",
+    "catch": "Copa Captura",
+    "fantasy": "Copa Fantasía",
+    "retro": "Copa Retro",
+    "remix": "Copa Remix",
+    "premier": "Copa Premier",
+    "willpower": "Copa Voluntad",
+    "battlefrontiermaster": "Frente Batalla (Master)",
+    "classic": "Copa Clásica",
+    "colormega": "Copa Color: Edición Mega",
+    "copadiluvio": "Copa Diluvio",
+    "coupedusillage": "Copa Estela",
+    "fable": "Copa Fábula",
+    "gymbreakers": "Copa Rompegimnasios",
+    "halloweenmega": "Copa Halloween: Edición Mega",
+    "laic2027": "LAIC 2027",
+    "laic2027gbl": "LAIC 2027 (GBL)",
+    "ligaultra": "Liga Ultra Especial",
+    "spectral": "Copa Espectral",
+    "trail": "Copa Sendero",
+    "tsuki": "Copa Tsuki",
+    "halloween": "Copa Halloween",
+    "holiday": "Copa Festividades",
+    "love": "Copa Amor",
+    "sunshine": "Copa Sol",
+    "electric": "Copa Eléctrica",
+    "psychic": "Copa Psíquica",
+    "fighting": "Copa Lucha",
+    "flying": "Copa Voladora",
+    "mountain": "Copa Montaña",
+    "spring": "Copa Primavera",
+    "summer": "Copa Verano",
+    "autumn": "Copa Otoño",
+    "winter": "Copa Invierno",
+    "fossil": "Copa Fósil",
+    "element": "Copa Elemental",
+    "jungle": "Copa Jungla",
+    "kanto": "Copa Kanto",
+    "johto": "Copa Johto",
+    "hoenn": "Copa Hoenn",
+    "sinnoh": "Copa Sinnoh",
+    "unova": "Copa Teselia",
+    "kalos": "Copa Kalos",
+    "alola": "Copa Alola",
+    "galar": "Copa Galar",
+    "hisui": "Copa Hisui",
+    "paldea": "Copa Paldea",
+    "evolution": "Copa Evolución",
+    "hisuian": "Copa Hisui",
+    "greatremix": "Liga Super Remix",
+    "ultraremix": "Liga Ultra Remix",
+    "masterpremier": "Copa Premier Master",
+    "ultrapremier": "Copa Premier Ultra",
+}
+
+LIMITES_PC_SOPORTADOS = [500, 1500, 2500, 10000]
 
 ROLES_MAP = {
     "overall": "general",
@@ -536,42 +588,110 @@ CPM_TABLE = [
     0.83529999, 0.83779999, 0.84029999,
 ]
 
-LIGAS_CFG = [
-    {
-        "key": "super",
-        "folder": "all",
-        "pc": 1500,
-        "label": "Liga Super (1500 PC)",
-        "ineligible_key": "greatLeagueIneligible",
-        "level_mode": "cp1500",
-    },
-    {
-        "key": "ultra",
-        "folder": "all",
-        "pc": 2500,
-        "label": "Liga Ultra (2500 PC)",
-        "ineligible_key": "ultraLeagueIneligible",
-        "level_mode": "cp2500",
-    },
-    {
-        "key": "master",
-        "folder": "all",
-        "pc": 10000,
-        "label": "Liga Master (Sin límite)",
-        "ineligible_key": "masterLeagueIneligible",
-        "level_mode": "master50",
-    },
-]
 
-for copa_key, copa_label, copa_pc in COPAS_ACTIVAS:
-    LIGAS_CFG.append({
-        "key": copa_key,
-        "folder": copa_key,
-        "pc": copa_pc,
-        "label": copa_label,
-        "ineligible_key": None,
-        "level_mode": f"cp{copa_pc}",
-    })
+def _nombre_legible_carpeta(folder_name):
+    """Devuelve la traducción en NOMBRES_COPAS o un fallback legible en español."""
+    clave = folder_name.strip().lower()
+    if clave in NOMBRES_COPAS:
+        return NOMBRES_COPAS[clave]
+    limpio = re.sub(r"[_-]+", " ", folder_name).strip()
+    limpio = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", limpio)
+    palabras = [p.capitalize() if not p.isupper() else p for p in limpio.split()]
+    titulo = " ".join(palabras) if palabras else folder_name
+    if not titulo.lower().startswith(("copa ", "liga ", "frente ", "laic")):
+        return f"Copa {titulo}"
+    return titulo
+
+
+def _etiqueta_pc_copa(pc):
+    return "Sin límite" if pc == 10000 else f"{pc} PC"
+
+
+def descubrir_ligas_y_copas():
+    """Construye LIGAS_CFG con las 3 ligas principales y todas las copas detectadas en rankings/."""
+    cfg_list = [
+        {
+            "key": "super",
+            "folder": "all",
+            "pc": 1500,
+            "label": "Liga Super (1500 PC)",
+            "ineligible_key": "greatLeagueIneligible",
+            "level_mode": "cp1500",
+            "is_cup": False,
+        },
+        {
+            "key": "ultra",
+            "folder": "all",
+            "pc": 2500,
+            "label": "Liga Ultra (2500 PC)",
+            "ineligible_key": "ultraLeagueIneligible",
+            "level_mode": "cp2500",
+            "is_cup": False,
+        },
+        {
+            "key": "master",
+            "folder": "all",
+            "pc": 10000,
+            "label": "Liga Master (Sin límite)",
+            "ineligible_key": "masterLeagueIneligible",
+            "level_mode": "master50",
+            "is_cup": False,
+        },
+    ]
+
+    if not RANKINGS_DIR.exists():
+        return cfg_list
+
+    claves_usadas = {item["key"] for item in cfg_list}
+    subcarpetas = sorted(
+        (d for d in RANKINGS_DIR.iterdir() if d.is_dir() and d.name != "all"),
+        key=lambda d: d.name.lower(),
+    )
+
+    for sub in subcarpetas:
+        overall_dir = sub / "overall"
+        if not overall_dir.is_dir():
+            continue
+
+        pcs_encontrados = [
+            pc for pc in LIMITES_PC_SOPORTADOS
+            if (overall_dir / f"rankings-{pc}.json").exists()
+        ]
+        if not pcs_encontrados:
+            continue
+
+        nombre_base = _nombre_legible_carpeta(sub.name)
+        multiples_pcs = len(pcs_encontrados) > 1
+
+        for pc in pcs_encontrados:
+            if multiples_pcs:
+                key_candidata = f"{sub.name}_{pc}"
+                label_copa = f"{nombre_base} ({_etiqueta_pc_copa(pc)})"
+            else:
+                key_candidata = sub.name
+                if f"({pc}" in nombre_base or (pc == 10000 and ("master" in nombre_base.lower() or "sin límite" in nombre_base.lower())):
+                    label_copa = nombre_base
+                else:
+                    label_copa = f"{nombre_base} ({_etiqueta_pc_copa(pc)})"
+
+            if key_candidata in claves_usadas:
+                key_candidata = f"{sub.name}_{pc}"
+            claves_usadas.add(key_candidata)
+
+            cfg_list.append({
+                "key": key_candidata,
+                "folder": sub.name,
+                "pc": pc,
+                "label": label_copa,
+                "ineligible_key": None,
+                "level_mode": "master50" if pc == 10000 else f"cp{pc}",
+                "is_cup": True,
+            })
+
+    return cfg_list
+
+
+LIGAS_CFG = descubrir_ligas_y_copas()
 
 for req in (GAMEMASTER, RANKING_SUPER, TEMPLATE_HTML, BASE_DIR / "LICENSE.txt"):
     if not req.exists():
@@ -1021,6 +1141,7 @@ for cfg in LIGAS_CFG:
             "capTxt": "para Liga Master" if cfg["level_mode"] == "master50" else f"para {cfg['pc']} PC con su mejor IV",
             "desc": f"Los mejores Pokémon y ataques recomendados en {cfg['label']}.",
             "file": f"data/liga_{cfg['key']}.json",
+            "isCup": bool(cfg["is_cup"]),
         }
         especies_validas = {d["i"] for d in res_liga}
         equipos_liga = extraer_equipos_meta(cfg, especies_validas)
@@ -1071,9 +1192,13 @@ html = html.replace("__LIC__", lic)
 with OUTPUT_HTML.open("w", encoding="utf-8") as f:
     f.write(html)
 
+ligas_principales = [k for k, m in meta_ligas.items() if not m["isCup"]]
+copas_detectadas = [k for k, m in meta_ligas.items() if m["isCup"]]
 resumen_ligas = ", ".join(f"{k}: {len(v)}" for k, v in datos_ligas.items())
 resumen_meta = ", ".join(f"{k}: {len(v)}" for k, v in meta_teams.items()) or "sin datos en training/"
 print(f"Generados JSON en {DATA_DIR.name}/ ({resumen_ligas}; dex: {len(dex)}).")
+print(f"Ligas principales ({len(ligas_principales)}): {', '.join(ligas_principales) or 'ninguna'}.")
+print(f"Copas temáticas ({len(copas_detectadas)}): {', '.join(copas_detectadas) or 'ninguna'}.")
 print(f"Generado {OUTPUT_HTML.name} (actualización: {ts_actualizacion}).")
 print(f"Equipos del meta ({resumen_meta}).")
 print(f"Eventos cargados: {len(eventos)}.")
