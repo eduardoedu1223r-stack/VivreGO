@@ -1,0 +1,5 @@
+# Entradas que el workflow descarga en cada ejecución
+gamemaster.json
+rankings/
+training/
+_pvpoke/
