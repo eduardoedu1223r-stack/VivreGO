@@ -109,8 +109,9 @@ input[type=search]{flex:1 1 220px}
 .ev-main{flex:1 1 240px;min-width:0;display:grid;gap:2px}
 .ev-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:2px}
 .ev small{color:var(--muted);display:block;font-size:.86rem}
-.ev-side{display:flex;align-items:center;gap:8px}
+.ev-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ev-more{font-size:.8rem;font-weight:600;color:var(--blue)}
+.evm-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
 .ivs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:460px}
 .ivs label{display:grid;gap:6px;font-weight:600;font-size:.9rem;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--muted)}
 .ivs input{width:100%;text-align:center;font-weight:800;font-size:1.15rem;padding:8px 6px;border-radius:8px;font-variant-numeric:tabular-nums}
@@ -669,10 +670,12 @@ function getGroupedLeagueKeys(){
 }
 
 function renderHomeRankings(){
-  const{main}=getGroupedLeagueKeys();
-  $("home-rankings").innerHTML=main.map(k=>{
+  const{main,activeCups}=getGroupedLeagueKeys();
+  const keys=main.concat(activeCups);
+  $("home-rankings").innerHTML=keys.map(k=>{
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
-    return `<a href="#ranking-${k}" class="card-link"><h3>${info.label} →</h3><p>${info.desc}</p></a>`;
+    const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
+    return `<a href="#ranking-${k}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   }).join("");
 }
 
@@ -1891,8 +1894,85 @@ function openEventModal(idx){
   const bonos=Array.isArray(ev.bonos)&&ev.bonos.length
     ?`<div><strong style="font-size:.88rem">Bonificaciones destacadas:</strong><ul class="evm-bonos" style="margin-top:4px">${ev.bonos.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
     :(!desc?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>':"");
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${ti.label}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${formatEventTime(ev)}</span></p>${desc}${bonos}`;
+  const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${idx}">Añadir al calendario (.ics)</button></div>`;
+  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${ti.label}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${formatEventTime(ev)}</span></p>${desc}${bonos}${icsAction}`;
   dlg.showModal();
+}
+function escapeIcsText(str){
+  return String(str==null?"":str)
+    .replace(/\\/g,"\\\\")
+    .replace(/;/g,"\\;")
+    .replace(/,/g,"\\,")
+    .replace(/\r?\n/g,"\\n");
+}
+function formatIcsDateOnly(d){
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${y}${m}${day}`;
+}
+function formatIcsUtc(d){
+  const y=d.getUTCFullYear();
+  const m=String(d.getUTCMonth()+1).padStart(2,"0");
+  const day=String(d.getUTCDate()).padStart(2,"0");
+  const hh=String(d.getUTCHours()).padStart(2,"0");
+  const mm=String(d.getUTCMinutes()).padStart(2,"0");
+  const ss=String(d.getUTCSeconds()).padStart(2,"0");
+  return `${y}${m}${day}T${hh}${mm}${ss}Z`;
+}
+function foldIcsLine(line){
+  if(line.length<=73)return line;
+  const parts=[];
+  let pos=0;
+  parts.push(line.slice(0,73));
+  pos=73;
+  while(pos<line.length){
+    parts.push(" "+line.slice(pos,pos+72));
+    pos+=72;
+  }
+  return parts.join("\r\n");
+}
+function downloadEventIcs(idx){
+  const ev=EVENTS[idx];
+  if(!ev)return;
+  const{s,en}=eventBounds(ev);
+  if(isNaN(s)||isNaN(en))return;
+  const ti=tipoInfo(ev.tipo);
+  const descParts=[];
+  if(ev.descripcion)descParts.push(ev.descripcion);
+  if(Array.isArray(ev.bonos)&&ev.bonos.length){
+    descParts.push("Bonificaciones:\n"+ev.bonos.map(b=>"- "+b).join("\n"));
+  }
+  descParts.push("Fuente: VivreGO (Pokémon GO)");
+  const slugTitle=norm(ev.titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"evento";
+  const uid=`vivrego-${slugTitle}-${formatIcsDateOnly(s)}@vivrego`;
+  const lines=[
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//VivreGO//Calendario Pokemon GO//ES",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${formatIcsUtc(new Date())}`,
+    ev.todo_el_dia?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:`DTSTART:${formatIcsUtc(s)}`,
+    ev.todo_el_dia?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:`DTEND:${formatIcsUtc(en)}`,
+    `SUMMARY:${escapeIcsText(ev.titulo)}`,
+    `CATEGORIES:${escapeIcsText(ti.label)}`,
+    `DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`,
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ];
+  const icsContent=lines.map(foldIcsLine).join("\r\n")+"\r\n";
+  const blob=new Blob([icsContent],{type:"text/calendar;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=`${slugTitle}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function news(){
   if(EVENTS_STATE==="loading"){
@@ -1941,7 +2021,7 @@ function render(){
   }
   $("evs").innerHTML=filtered.map(({ev,idx,s})=>{
     const ti=tipoInfo(ev.tipo),isLive=now>=s;
-    return `<li class="ev ${isLive?"live":"next"} ${ti.cls}" role="button" tabindex="0" data-ev-idx="${idx}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${ti.label}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${formatEventTime(ev)}</small></div><div class="ev-side"><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
+    return `<li class="ev ${isLive?"live":"next"} ${ti.cls}" role="button" tabindex="0" data-ev-idx="${idx}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${ti.label}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${formatEventTime(ev)}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${idx}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
   }).join("");
 }
 function tick(){
@@ -2078,7 +2158,7 @@ function masterBox(s,v,top,miniv){
     :`<p class="mu" style="margin-bottom:10px">No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).</p>`;
   const statsTrio=`<div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div>`;
   const pcBreakdown=`<p class="lg-meta" style="margin-top:8px">PC por nivel: nv. 40: <strong>${fmt(cp40)}</strong> · nv. 50: <strong>${fmt(cp50)}</strong> · nv. 51: <strong>${fmt(cp51)}</strong></p>`;
-  return `<div class="box"><div class="lg-head"><h3>Liga Master</h3><span class="lg-cap">Nv. ${lv(top)} · ${fmt(cpActive)} PC</span></div>${rankBlock}${statsTrio}<p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(mProd)}</strong> (15/15/15: ${fmtProdK(pProd)})</p><p class="lg-meta">Vs. 15/15/15: ${fmtD(dA)} Atq · ${fmtD(dD)} Def · ${fmtI(dH)} PS${fHundo}.</p>${topTableHtml(r.top,pProd,pcBreakdown)}</div>`;
+  return `<div class="box" data-iv-lg="master"><div class="lg-head"><h3>Liga Master</h3><span class="lg-cap">Nv. ${lv(top)} · ${fmt(cpActive)} PC</span></div>${rankBlock}${statsTrio}<p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(mProd)}</strong> (15/15/15: ${fmtProdK(pProd)})</p><p class="lg-meta">Vs. 15/15/15: ${fmtD(dA)} Atq · ${fmtD(dD)} Def · ${fmtI(dH)} PS${fHundo}.</p>${topTableHtml(r.top,pProd,pcBreakdown)}</div>`;
 }
 function ivcalc(){
   const o=$("ivr"),rawQ=$("dq").value;
@@ -2089,7 +2169,7 @@ function ivcalc(){
   }
   if(DEX_STATE==="error"){
     closeDropdown();
-    o.innerHTML='<div class="err-box"><p>No se pudo cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
+    o.innerHTML='<div class="err-box"><p>No se pudieron cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
     return;
   }
   const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
@@ -2102,15 +2182,15 @@ function ivcalc(){
   const top=($("xl").checked?50:40)+($("bb").checked?1:0);
   const belowFloor=v.some(n=>n<miniv);
   const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
-  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${x[1]}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${x[2]} / ${x[3]} / ${x[4]}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span></div></div>`;
-  const box=(t,cap)=>{
+  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${x[1]}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${x[2]} / ${x[3]} / ${x[4]}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span><button type="button" class="btn-sm" data-copy-iv="1">Copiar enlace</button></div></div>`;
+  const box=(t,cap,lgKey)=>{
     const r=league(s,cap,v,top,miniv);
-    if(!r)return `<div class="box"><div class="lg-head"><h3>${t}</h3></div><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>`;
+    if(!r)return `<div class="box" data-iv-lg="${lgKey}"><div class="lg-head"><h3>${t}</h3></div><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>`;
     const b=r.best;
     if(!r.me){
       const msg=belowFloor?`No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).`:"Con esos IV supera el límite de PC incluso a nivel 1.";
       const bestLine=belowFloor?`<p class="lg-meta">#1 (mín. ${miniv}): <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC</p>${topTableHtml(r.top,b.p)}`:"";
-      return `<div class="box"><div class="lg-head"><h3>${t}</h3></div><p class="mu">${msg}</p>${bestLine}</div>`;
+      return `<div class="box" data-iv-lg="${lgKey}"><div class="lg-head"><h3>${t}</h3></div><p class="mu">${msg}</p>${bestLine}</div>`;
     }
     const m=r.me;
     const cm=cpm(m.l),mA=F32(F32(s[0]+m.a)*cm),mD=F32(F32(s[1]+m.d)*cm),mH=Math.max(10,Math.floor(F32(F32(s[2]+m.h)*cm)));
@@ -2121,9 +2201,76 @@ function ivcalc(){
     const diffLine=r.rank===1
       ?`Mejor combinación posible${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> (Nv. ${lv(b.l)}, ${fmt(b.cp)} PC).`
       :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
-    return `<div class="box"><div class="lg-head"><h3>${t}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(m.p,b.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p>${topTableHtml(r.top,b.p)}</div>`;
+    return `<div class="box" data-iv-lg="${lgKey}"><div class="lg-head"><h3>${t}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(m.p,b.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p>${topTableHtml(r.top,b.p)}</div>`;
   };
-  o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500)}${box("Liga Ultra (2500 PC)",2500)}${masterBox(s,v,top,miniv)}</div>`;
+  o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+}
+let IV_COPY_TIMER=null;
+function buildIvShareUrl(){
+  if(!SEL_ID)return"";
+  const v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+  const miniv=Math.min(15,Math.max(0,+$("miniv").value||0));
+  const xl=$("xl").checked?1:0;
+  const bb=$("bb").checked?1:0;
+  const extras=[];
+  if(miniv>0)extras.push(`min=${miniv}`);
+  if(!xl)extras.push("xl=0");
+  if(bb)extras.push("bb=1");
+  const query=extras.length?"?"+extras.join("&"):"";
+  const baseUrl=location.href.split("#")[0];
+  return `${baseUrl}#iv=super:${encodeURIComponent(SEL_ID)}:${v.join("-")}${query}`;
+}
+function handleCopyIvLink(btn){
+  const url=buildIvShareUrl();
+  if(!url)return;
+  const hashPart="#"+url.split("#")[1];
+  try{history.replaceState(null,"",hashPart)}catch(_){}
+  copyTextToClipboard(url).then(()=>{
+    if(IV_COPY_TIMER)clearTimeout(IV_COPY_TIMER);
+    btn.textContent="¡Enlace copiado!";
+    btn.classList.add("ok");
+    IV_COPY_TIMER=setTimeout(()=>{
+      btn.textContent="Copiar enlace";
+      btn.classList.remove("ok");
+    },2000);
+  }).catch(()=>{
+    btn.textContent="No se pudo copiar";
+    setTimeout(()=>{btn.textContent="Copiar enlace"},2000);
+  });
+}
+function applySharedIvSpec(spec,queryParams){
+  const valid=Boolean(spec&&spec.sid&&Array.isArray(spec.ivs)&&spec.ivs.length===3);
+  if(!valid){
+    SEL_ID=null;
+    $("dq").value="";
+    $("ivr").innerHTML='<div class="err-box"><p>El enlace compartido de Calculadora IV no es válido (usa el formato <code>#iv=super:especie:0-15-15</code>).</p></div>';
+    return;
+  }
+  const found=DEX.find(x=>String(x[0]||"").toLowerCase()===spec.sid);
+  if(!found){
+    SEL_ID=null;
+    $("dq").value="";
+    $("ivr").innerHTML=`<div class="err-box"><p>No se encontró la especie <code>${esc(spec.sid)}</code> en la Pokédex. Puedes buscarla manualmente arriba.</p></div>`;
+    return;
+  }
+  SEL_ID=found[0];
+  $("dq").value=found[1];
+  closeDropdown();
+  ["a","dd","p"].forEach((id,idx)=>{$(id).value=spec.ivs[idx]});
+  if(queryParams.min!=null){
+    const mVal=String(Math.min(15,Math.max(0,parseInt(queryParams.min,10)||0)));
+    if(Array.from($("miniv").options).some(o=>o.value===mVal))$("miniv").value=mVal;
+  }
+  if(queryParams.xl!=null)$("xl").checked=(queryParams.xl!=="0"&&queryParams.xl!=="false");
+  if(queryParams.bb!=null)$("bb").checked=(queryParams.bb==="1"||queryParams.bb==="true");
+  ivcalc();
+  if(spec.lg){
+    const targetCard=$("ivr").querySelector(`[data-iv-lg="${spec.lg}"]`);
+    if(targetCard){
+      targetCard.style.borderColor="var(--blue)";
+      requestAnimationFrame(()=>targetCard.scrollIntoView({behavior:"smooth",block:"nearest"}));
+    }
+  }
 }
 
 /* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
@@ -2147,7 +2294,7 @@ function route(){
   const queryParams=parseHashParams(qMark>=0?rawFull.slice(qMark+1):"");
   const rawLower=rawPath.toLowerCase();
 
-  let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false;
+  let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
   if(!rawPath&&INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
     if(INIT_VIEW.startsWith("ranking-")){
       view="ranking";
@@ -2156,6 +2303,31 @@ function route(){
       if(match)leagueFromHash=match;
     }else if(VIEWS.includes(INIT_VIEW)){
       view=INIT_VIEW;
+    }
+  }else if(rawLower.startsWith("iv")){
+    view="iv";
+    if(rawLower.startsWith("iv=")){
+      const spec=rawPath.slice("iv=".length);
+      const parts=spec.split(":");
+      let sidRaw="",ivsRaw="",lgMatched=null;
+      if(parts.length===3){
+        const lgRaw=parts[0].trim().toLowerCase();
+        lgMatched=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw)||null;
+        if(!lgMatched)invalidIvLink=true;
+        sidRaw=parts[1].trim().toLowerCase();
+        ivsRaw=parts[2].trim();
+      }else if(parts.length===2){
+        sidRaw=parts[0].trim().toLowerCase();
+        ivsRaw=parts[1].trim();
+      }
+      const ivNums=ivsRaw.split(/[-/,]/).map(n=>parseInt(n,10));
+      if(!invalidIvLink&&sidRaw&&ivNums.length===3&&ivNums.every(n=>Number.isInteger(n)&&n>=0&&n<=15)){
+        sharedIvSpec={lg:lgMatched,sid:sidRaw,ivs:ivNums};
+      }else{
+        invalidIvLink=true;
+      }
+    }else if(rawLower!=="iv"){
+      invalidIvLink=true;
     }
   }else if(rawLower.startsWith("equipo")){
     view="equipo";
@@ -2252,7 +2424,20 @@ function route(){
       .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
       .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
   }else if(view==="iv"){
-    if(DEX_STATE==="ready")ivcalc();
+    if(invalidIvLink){
+      SEL_ID=null;
+      $("dq").value="";
+      $("ivr").innerHTML='<div class="err-box"><p>El enlace compartido de Calculadora IV no es válido (usa el formato <code>#iv=super:especie:0-15-15</code>).</p></div>';
+    }else if(sharedIvSpec){
+      if(DEX_STATE==="ready"){
+        applySharedIvSpec(sharedIvSpec,queryParams);
+      }else{
+        $("ivr").innerHTML='<p class="mu" style="margin-top:0">Cargando Pokédex para abrir el cálculo compartido...</p>';
+        ensureDex()
+          .then(()=>{if(!$("view-iv").hidden)applySharedIvSpec(sharedIvSpec,queryParams)})
+          .catch(()=>{});
+      }
+    }else if(DEX_STATE==="ready")ivcalc();
     else ensureDex();
   }else if(view==="inicio"){
     renderHomeRankings();
@@ -2326,6 +2511,9 @@ $("theme-toggle").onclick=toggleTheme;
 renderHomeRankings();
 initSelectors();
 initTypeSelectors();
+if(DATA_BASE){
+  document.querySelectorAll(".logo,.back").forEach(a=>{a.href=DATA_BASE});
+}
 $("rfmt").onchange=()=>{
   const lg=$("rfmt").value;
   ACTIVE_RANKING_LEAGUE=lg;
@@ -2534,6 +2722,19 @@ $("dres").onclick=e=>{
   if(btn)selectPokemon(AC_LIST[Number(btn.dataset.idx)]);
 };
 document.addEventListener("click",e=>{
+  const icsBtn=e.target.closest("[data-ics-idx]");
+  if(icsBtn){
+    e.preventDefault();
+    e.stopPropagation();
+    downloadEventIcs(Number(icsBtn.dataset.icsIdx));
+    return;
+  }
+  const copyIvBtn=e.target.closest("[data-copy-iv]");
+  if(copyIvBtn){
+    e.preventDefault();
+    handleCopyIvLink(copyIvBtn);
+    return;
+  }
   const retryLg=e.target.closest("[data-retry-league]");
   if(retryLg){
     e.preventDefault();

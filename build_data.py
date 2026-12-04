@@ -54,7 +54,7 @@ EVENTOS_JSON = BASE_DIR / "eventos.json"
 TEMPLATE_HTML = next(
     (
         BASE_DIR / name
-        for name in ("template.html", "template_11.html", "template_8.html", "template_7.html", "template_6.html", "template_5.html")
+        for name in ("template.html", "template_12.html", "template_11.html", "template_8.html", "template_7.html", "template_6.html", "template_5.html")
         if (BASE_DIR / name).exists()
     ),
     BASE_DIR / "template.html",
@@ -1514,27 +1514,55 @@ home_html = render_html_page(
 with OUTPUT_HTML.open("w", encoding="utf-8") as f:
     f.write(home_html)
 
-# 2. Generar subpáginas estáticas indexables con Top 20 pre-renderizado
+# 2. Generar subpáginas estáticas indexables con Top 20 pre-renderizado (ligas principales + copas activas)
 PAGINAS_ESTATICAS = [
     {
         "slug": "liga-super",
         "league": "super",
         "title": "Ranking Liga Super (1500 PC) · Pokémon GO PvP en español | VivreGO",
         "desc": "Mejores Pokémon, ataques recomendados, recuentos de energía y puntuaciones para Liga Super (1500 PC) en Pokémon GO.",
+        "priority": "0.9",
     },
     {
         "slug": "liga-ultra",
         "league": "ultra",
         "title": "Ranking Liga Ultra (2500 PC) · Pokémon GO PvP en español | VivreGO",
         "desc": "Mejores Pokémon, ataques recomendados, recuentos de energía y puntuaciones para Liga Ultra (2500 PC) en Pokémon GO.",
+        "priority": "0.9",
     },
     {
         "slug": "liga-master",
         "league": "master",
         "title": "Ranking Liga Master (Sin límite) · Pokémon GO PvP en español | VivreGO",
         "desc": "Mejores Pokémon a nivel 50, ataques recomendados y puntuaciones para Liga Master en Pokémon GO.",
+        "priority": "0.9",
     },
 ]
+
+for lg_key, m_info in meta_ligas.items():
+    if m_info.get("isCup") and m_info.get("active") and lg_key in datos_ligas:
+        slug_limpio = re.sub(r"[^a-z0-9-]+", "-", lg_key.lower()).strip("-")
+        if not slug_limpio:
+            continue
+        PAGINAS_ESTATICAS.append({
+            "slug": f"copa-{slug_limpio}",
+            "league": lg_key,
+            "title": f"Ranking {m_info['label']} · Pokémon GO PvP en español | VivreGO",
+            "desc": f"{m_info['desc']} Mejores Pokémon y ataques recomendados en español.",
+            "priority": "0.8",
+        })
+
+# Eliminar carpetas estáticas de copas que ya no estén activas
+slugs_copas_validos = {pg["slug"] for pg in PAGINAS_ESTATICAS if pg["slug"].startswith("copa-")}
+for vieja_copa_dir in BASE_DIR.glob("copa-*"):
+    if vieja_copa_dir.is_dir() and vieja_copa_dir.name not in slugs_copas_validos:
+        idx_file = vieja_copa_dir / "index.html"
+        if idx_file.exists():
+            idx_file.unlink()
+        try:
+            vieja_copa_dir.rmdir()
+        except OSError:
+            pass
 
 paginas_generadas = []
 for pg in PAGINAS_ESTATICAS:
@@ -1561,11 +1589,11 @@ for pg in PAGINAS_ESTATICAS:
     paginas_generadas.append(f"{pg['slug']}/index.html")
 
 # 3. Generar sitemap.xml en la raíz con las rutas estáticas generadas
-fecha_sitemap = datetime.now().strftime("%Y-%m-%d")
+fecha_sitemap = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 rutas_sitemap = [(f"{base_url_clean}/", "1.0", "daily")]
 for pg in PAGINAS_ESTATICAS:
     if pg["league"] in datos_ligas:
-        rutas_sitemap.append((f"{base_url_clean}/{pg['slug']}/", "0.9", "daily"))
+        rutas_sitemap.append((f"{base_url_clean}/{pg['slug']}/", pg.get("priority", "0.8"), "daily"))
 
 sitemap_entries = "\n".join(
     f"  <url>\n"
