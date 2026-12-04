@@ -1,4 +1,4 @@
-"""Genera los archivos JSON en data/, index.html y ataques_sin_traducir.txt a partir de PvPoke.
+"""Genera los archivos JSON en data/, index.html, páginas estáticas de liga, sitemap.xml y ataques_sin_traducir.txt a partir de PvPoke.
 
 Uso (en la carpeta raíz VibreGO con gamemaster.json, LICENSE.txt, template.html, eventos.json opcional y las subcarpetas rankings/ y training/):
     py build_data.py
@@ -19,17 +19,22 @@ Estructura opcional dentro de VibreGO/training:
     - training/analysis/<formato>/<pc>.json   (Análisis de equipos del meta)
     - training/teams/<formato>/<pc>.json      (Equipos de entrenamiento por liga/copa)
 
-Archivos generados en VibreGO/data:
+Archivos generados en VibreGO/:
     - data/dex.json
     - data/eventos.json
     - data/meta_teams.json
     - data/liga_<id>.json (uno por cada liga o copa activa)
+    - index.html
+    - liga-super/index.html, liga-ultra/index.html, liga-master/index.html (SEO estático Top 20)
+    - sitemap.xml
 
 Datos de PvPoke (MIT, Copyright (c) 2019 pvpoke). Conserva el aviso de licencia.
 """
 from datetime import datetime
+from html import escape as html_escape
 import json
 import math
+import os
 import re
 import struct
 import sys
@@ -46,22 +51,21 @@ TRAINING_DIR = BASE_DIR / "training"
 GAMEMASTER = BASE_DIR / "gamemaster.json"
 RANKING_SUPER = RANKINGS_DIR / "all" / "overall" / "rankings-1500.json"
 EVENTOS_JSON = BASE_DIR / "eventos.json"
-TEMPLATE_HTML = (
-    BASE_DIR / "template.html"
-    if (BASE_DIR / "template.html").exists()
-    else (
-        BASE_DIR / "template_7.html"
-        if (BASE_DIR / "template_7.html").exists()
-        else BASE_DIR / "template_6.html"
-    )
-)
+TEMPLATE_HTML = BASE_DIR / "template.html"
 OUTPUT_HTML = BASE_DIR / "index.html"
 TOP = 200
 MAX_META_TEAMS = 6
 
+# Ajusta aquí (o vía variable de entorno VIVREGO_SITE_URL) el dominio final de despliegue
+# antes de generar sitemap.xml y las etiquetas canonical para producción.
+SITE_BASE_URL = os.getenv("VIVREGO_SITE_URL", "https://vivrego.pages.dev").rstrip("/")
+
+# Claves de las copas temáticas en rotación activa actualmente (edita este conjunto según el calendario de GBL)
+COPAS_ACTIVAS_ACTUALES = {"mega", "little"}
+
 # Diccionario de traducción al español para carpetas de copas temáticas en rankings/
 NOMBRES_COPAS = {
-    "mega": "Liga Super: Edición Mega",
+    "mega": "Edición Mega",
     "little": "Copa Chica",
     "catch": "Copa Captura",
     "fantasy": "Copa Fantasía",
@@ -117,6 +121,65 @@ NOMBRES_COPAS = {
     "ultrapremier": "Copa Premier Ultra",
 }
 
+# Descripciones breves de reglas y tipos permitidos por copa temática
+# Usa {limite} para adaptar automáticamente el tope de PC ("hasta 1500 PC", "hasta 2500 PC" o "sin límite de PC")
+DESC_COPAS = {
+    "mega": "Formato competitivo permitiendo Megaevoluciones {limite}.",
+    "little": "Pokémon de primera etapa evolutiva {limite}.",
+    "catch": "Solo Pokémon atrapados durante la temporada actual {limite}.",
+    "fantasy": "Solo tipos Dragón, Hada y Acero {limite}.",
+    "retro": "Sin tipos Siniestro, Acero ni Hada {limite}.",
+    "remix": "Veta a los Pokémon más usados de la liga {limite}.",
+    "premier": "Formato competitivo sin Pokémon Legendarios ni Singulares {limite}.",
+    "willpower": "Solo tipos Lucha, Psíquico y Siniestro {limite}.",
+    "battlefrontiermaster": "Formato Master competitivo con reglas de torneo.",
+    "classic": "Combates sin Pokémon potenciados con Caramelos XL {limite}.",
+    "colormega": "Solo tipos Agua, Planta, Fuego y Eléctrico permitiendo Megaevoluciones {limite}.",
+    "copadiluvio": "Formato temático centrado en tipos Agua, Eléctrico y Bicho {limite}.",
+    "coupedusillage": "Copa temática con selección especial de tipos y especies {limite}.",
+    "fable": "Formato temático de criaturas míticas y tipos seleccionados {limite}.",
+    "gymbreakers": "Copa temática inspirada en atacantes de gimnasios {limite}.",
+    "halloweenmega": "Tipos Fantasma, Siniestro, Bicho, Veneno y Hada con Megaevoluciones {limite}.",
+    "laic2027": "Meta oficial del Campeonato Internacional de Latinoamérica 2027.",
+    "laic2027gbl": "Formato especial GBL del Internacional de Latinoamérica 2027.",
+    "ligaultra": "Formato temático especial con límite de 2500 PC.",
+    "spectral": "Copa temática centrada en tipos Fantasma y afines {limite}.",
+    "trail": "Copa temática de exploración con tipos seleccionados {limite}.",
+    "tsuki": "Copa temática lunar con restricciones especiales de tipos {limite}.",
+    "halloween": "Solo tipos Fantasma, Siniestro, Bicho, Veneno y Hada {limite}.",
+    "holiday": "Solo tipos Normal, Planta, Eléctrico, Hielo, Volador y Fantasma {limite}.",
+    "love": "Solo Pokémon de color rojo o rosa {limite}.",
+    "sunshine": "Solo tipos Normal, Fuego, Planta y Tierra {limite}.",
+    "electric": "Solo Pokémon de tipo Eléctrico {limite}.",
+    "psychic": "Solo Pokémon de tipo Psíquico {limite}.",
+    "fighting": "Solo Pokémon de tipo Lucha {limite}.",
+    "flying": "Solo Pokémon de tipo Volador {limite}.",
+    "mountain": "Solo tipos Hielo, Tierra, Roca y Acero {limite}.",
+    "spring": "Solo tipos Agua, Planta y Hada {limite}.",
+    "summer": "Solo tipos Normal, Fuego, Agua, Planta, Eléctrico y Bicho {limite}.",
+    "autumn": "Copa temática otoñal con tipos seleccionados {limite}.",
+    "winter": "Copa temática invernal centrada en Hielo y tipos afines {limite}.",
+    "fossil": "Solo tipos Agua, Roca y Acero {limite}.",
+    "element": "Solo primera etapa evolutiva de tipos Fuego, Agua y Planta {limite}.",
+    "jungle": "Solo tipos Normal, Planta, Eléctrico, Veneno, Tierra, Volador, Bicho y Siniestro {limite}.",
+    "kanto": "Solo Pokémon descubiertos originalmente en la región de Kanto {limite}.",
+    "johto": "Solo Pokémon descubiertos originalmente en la región de Johto {limite}.",
+    "hoenn": "Solo Pokémon descubiertos originalmente en la región de Hoenn {limite}.",
+    "sinnoh": "Solo Pokémon descubiertos originalmente en la región de Sinnoh {limite}.",
+    "unova": "Solo Pokémon descubiertos originalmente en la región de Teselia {limite}.",
+    "kalos": "Solo Pokémon descubiertos originalmente en la región de Kalos {limite}.",
+    "alola": "Solo Pokémon descubiertos originalmente en la región de Alola {limite}.",
+    "galar": "Solo Pokémon descubiertos originalmente en la región de Galar {limite}.",
+    "hisui": "Solo Pokémon descubiertos originalmente en la región de Hisui {limite}.",
+    "paldea": "Solo Pokémon descubiertos originalmente en la región de Paldea {limite}.",
+    "evolution": "Solo Pokémon que han evolucionado al menos una vez y aún pueden volver a hacerlo {limite}.",
+    "hisuian": "Solo Pokémon descubiertos originalmente en la región de Hisui {limite}.",
+    "greatremix": "Liga Super vetando a los Pokémon más populares del meta abierto.",
+    "ultraremix": "Liga Ultra vetando a los Pokémon más populares del meta abierto.",
+    "masterpremier": "Liga Master sin Pokémon Legendarios, Singulares ni Ultraentes.",
+    "ultrapremier": "Liga Ultra sin Pokémon Legendarios, Singulares ni Ultraentes.",
+}
+
 LIMITES_PC_SOPORTADOS = [500, 1500, 2500, 10000]
 
 ROLES_MAP = {
@@ -127,6 +190,48 @@ ROLES_MAP = {
     "chargers": "cargadores",
     "attackers": "atacantes",
     "consistency": "consistencia",
+}
+
+TIPOS_ES = {
+    "normal": "Normal",
+    "fire": "Fuego",
+    "water": "Agua",
+    "electric": "Eléctrico",
+    "grass": "Planta",
+    "ice": "Hielo",
+    "fighting": "Lucha",
+    "poison": "Veneno",
+    "ground": "Tierra",
+    "flying": "Volador",
+    "psychic": "Psíquico",
+    "bug": "Bicho",
+    "rock": "Roca",
+    "ghost": "Fantasma",
+    "dragon": "Dragón",
+    "dark": "Siniestro",
+    "steel": "Acero",
+    "fairy": "Hada",
+}
+
+TIPOS_COLOR = {
+    "normal": "#a8a878",
+    "fire": "#f08030",
+    "water": "#6890f0",
+    "electric": "#f8d030",
+    "grass": "#78c850",
+    "ice": "#98d8d8",
+    "fighting": "#c03028",
+    "poison": "#a040a0",
+    "ground": "#e0c068",
+    "flying": "#a890f0",
+    "psychic": "#f85888",
+    "bug": "#a8b820",
+    "rock": "#b8a038",
+    "ghost": "#705898",
+    "dragon": "#7038f8",
+    "dark": "#705848",
+    "steel": "#b8b8d0",
+    "fairy": "#ee99ac",
 }
 
 # Traducción de sufijos de formas (ordenados de más específicos a más generales)
@@ -303,7 +408,10 @@ ATAQUES_ES = {
     "WATERFALL": "Cascada",
     "PSYCHO_CUT": "Psicocorte",
     "SHADOW_BALL": "Bola Sombra",
-    "PLAY_ROUGH": "Juego Duro",
+    "PLAY_ROUGH": "Carantoña",
+    "PLAY_ROUGH_PLUS": "Carantoña+",
+    "PRESENT": "Presente",
+    "THUNDER_CAGE": "Electrojaula",
     "THUNDER": "Trueno",
     "SHADOW_SNEAK": "Sombra Vil",
     "DARK_PULSE": "Pulso Umbrío",
@@ -349,6 +457,7 @@ ATAQUES_ES = {
     "AIR_CUTTER": "Aire Afilado",
     "AQUA_TAIL": "Acua Cola",
     "BRICK_BREAK": "Demolición",
+    "BRICK_BREAK_PLUS": "Demolición+",
     "BRUTAL_SWING": "Giro Vil",
     "WEATHER_BALL_FIRE": "Meteorobola (Fuego)",
     "WEATHER_BALL_ROCK": "Meteorobola (Roca)",
@@ -360,6 +469,7 @@ ATAQUES_ES = {
     "GIGATON_HAMMER": "Martillo Colosal",
     "BULLDOZE": "Terratemblor",
     "MYSTICAL_FIRE": "Llama Embrujada",
+    "MYSTICAL_FIRE_PLUS": "Llama Embrujada+",
     "DRAIN_PUNCH": "Puño Drenaje",
     "DISCHARGE": "Chispazo",
     "NIGHT_SLASH": "Tajo Umbrío",
@@ -375,6 +485,8 @@ ATAQUES_ES = {
     "PSYCHO_BOOST": "Psicoataque",
     "HYDRO_CANNON": "Hidrocañón",
     "DRILL_PECK": "Pico Taladro",
+    "DRILL_PECK_PLUS": "Pico Taladro+",
+    "DYNAMIC_PUNCH_PLUS": "Puño Dinámico+",
     "GRASS_KNOT": "Hierba Lazo",
     "SWIFT": "Rapidez",
     "TWISTER": "Ciclón",
@@ -386,6 +498,7 @@ ATAQUES_ES = {
     "LEAF_BLADE": "Hoja Aguda",
     "SKY_ATTACK": "Ataque Aéreo",
     "ACID_SPRAY": "Bomba Ácida",
+    "ACID_SPRAY_PLUS": "Bomba Ácida+",
     "POISON_FANG": "Colmillo Veneno",
     "TRAILBLAZE": "Abrecaminos",
     "SCORCHING_SANDS": "Arenas Ardientes",
@@ -418,6 +531,7 @@ ATAQUES_ES = {
     "CONFUSION": "Confusión",
     "CROSS_POISON": "Veneno X",
     "CRUSH_GRIP": "Agarrón",
+    "DARKEST_LARIAT": "Lariat Oscuro",
     "DIG": "Excavar",
     "DISARMING_VOICE": "Voz Cautivadora",
     "DOOM_DESIRE": "Deseo Oculto",
@@ -429,16 +543,20 @@ ATAQUES_ES = {
     "DRAGON_PULSE": "Pulso Dragón",
     "DRAINING_KISS": "Beso Drenaje",
     "DYNAMAX_CANNON": "Cañón Dinamax",
+    "EXTRASENSORY": "Paranormal",
+    "FEATHER_DANCE": "Danza Pluma",
     "FEINT_ATTACK": "Finta",
     "FIRE_FANG": "Colmillo Ígneo",
     "FIRE_PUNCH": "Puño Fuego",
     "FIRE_SPIN": "Giro Fuego",
+    "FLAME_BURST": "Pirotecnia",
     "FLAME_CHARGE": "Nitrocarga",
     "FLAME_WHEEL": "Rueda Fuego",
     "FLYING_PRESS": "Plancha Voladora",
     "FOCUS_BLAST": "Onda Certera",
     "FORCE_PALM": "Palmeo",
     "FREEZE_SHOCK": "Rayo Gélido",
+    "FROST_BREATH": "Vaho Gélido",
     "FRUSTRATION": "Frustración",
     "FURY_CUTTER": "Corte Furia",
     "FUSION_BOLT": "Rayo Fusión",
@@ -450,7 +568,12 @@ ATAQUES_ES = {
     "GYRO_BALL": "Giro Bola",
     "HEAT_WAVE": "Onda Ígnea",
     "HEAVY_SLAM": "Cuerpo Pesado",
+    "HIDDEN_POWER_FIGHTING": "Poder Oculto (Lucha)",
+    "HIDDEN_POWER_FLYING": "Poder Oculto (Volador)",
+    "HIDDEN_POWER_GRASS": "Poder Oculto (Planta)",
+    "HIDDEN_POWER_GROUND": "Poder Oculto (Tierra)",
     "HIDDEN_POWER_ICE": "Poder Oculto (Hielo)",
+    "HIDDEN_POWER_ROCK": "Poder Oculto (Roca)",
     "HIGH_HORSEPOWER": "Fuerza Equina",
     "HORN_ATTACK": "Cornada",
     "HURRICANE": "Vendaval",
@@ -461,9 +584,11 @@ ATAQUES_ES = {
     "KOWTOW_CLEAVE": "Genuflexión",
     "LEAFAGE": "Follaje",
     "LEAF_STORM": "Lluevehojas",
+    "LEAF_TORNADO": "Ciclón de Hojas",
     "LICK": "Lengüetazo",
     "LIQUIDATION": "Hidroariete",
     "LOCK_ON": "Fijar Blanco",
+    "LOW_SWEEP": "Puntapié",
     "LUNGE": "Plancha",
     "LUSTER_PURGE": "Resplandor",
     "MAGICAL_LEAF": "Hoja Mágica",
@@ -473,17 +598,21 @@ ATAQUES_ES = {
     "METEOR_BEAM": "Rayo Meteórico",
     "METEOR_MASH": "Puño Meteoro",
     "MIND_BLOWN": "Cabeza Sorpresa",
+    "MIRROR_SHOT": "Disparo Espejo",
     "MIST_BALL": "Bola Neblina",
     "MOONBLAST_PLUS": "Fuerza Lunar+",
     "MOONGEIST_BEAM": "Rayo Umbrío",
+    "MUDDY_WATER": "Agua Lodosa",
     "NATURES_MADNESS": "Furia Natural",
     "NIGHT_SHADE_PLUS": "Tinieblas+",
     "OBLIVION_WING": "Ala Mortífera",
     "OBSTRUCT": "Obstrucción",
+    "OCTAZOOKA": "Pulpocañón",
     "ORIGIN_PULSE": "Pulso Primigenio",
     "OVERHEAT": "Sofoco",
     "PARABOLIC_CHARGE": "Carga Parábola",
     "PAYBACK": "Vendetta",
+    "PETAL_BLIZZARD": "Tormenta Floral",
     "POISON_JAB": "Puya Nociva",
     "PRECIPICE_BLADES": "Filo del Abismo",
     "PSYBEAM_PLUS": "Psicorrayo+",
@@ -509,6 +638,7 @@ ATAQUES_ES = {
     "SLUDGE": "Residuos",
     "SLUDGE_WAVE": "Onda Tóxica",
     "SMACK_DOWN": "Antiaéreo",
+    "SNIPE_SHOT": "Disparo Certero",
     "SPACIAL_REND": "Corte Vacío",
     "STOMP": "Pisotón",
     "STRUGGLE": "Combate",
@@ -521,6 +651,7 @@ ATAQUES_ES = {
     "THUNDER_FANG": "Colmillo Rayo",
     "THUNDER_PUNCH": "Puño Trueno",
     "TORCH_SONG": "Canto Ardiente",
+    "TRI_ATTACK": "Triataque",
     "UPPER_HAND": "Palma Rauda",
     "VICE_GRIP": "Agarre",
     "VOLT_TACKLE": "Placaje Eléctrico",
@@ -528,12 +659,14 @@ ATAQUES_ES = {
     "V_CREATE": "V de Fuego",
     "WATER_SHURIKEN": "Shuriken de Agua",
     "WRAP": "Constricción",
+    "YAWN": "Bostezo",
     "ZAP_CANNON": "Electrocañón",
     "AURORA_BEAM": "Rayo Aurora",
     "BULLET_PUNCH": "Puño Bala",
     "CRABHAMMER": "Martillazo",
     "DARK_PULSE_PLUS": "Pulso Umbrío+",
     "FELL_STINGER": "Aguijón Letal",
+    "FELL_STINGER_PLUS": "Aguijón Letal+",
     "FUTURE_SIGHT": "Premonición",
     "FUTURE_SIGHT_PLUS": "Premonición+",
     "GUNK_SHOT": "Lanza Mugre",
@@ -543,6 +676,7 @@ ATAQUES_ES = {
     "ICE_SHARD": "Canto Helado",
     "LIQUIDATION_PLUS": "Hidroariete+",
     "OMINOUS_WIND": "Viento Aciago",
+    "OMINOUS_WIND_PLUS": "Viento Aciago+",
     "OUTRAGE_PLUS": "Enfado+",
     "PLASMA_FISTS": "Puños Plasma",
     "POUND": "Destructor",
@@ -718,9 +852,15 @@ def nombre(s):
 def mov(m):
     """Construye el diccionario compacto de un movimiento con su nombre pretraducido al español."""
     mid = m["moveId"]
+    if mid in ATAQUES_ES:
+        nombre_es = ATAQUES_ES[mid]
+    elif mid.endswith("_PLUS") and mid[:-5] in ATAQUES_ES:
+        nombre_es = f"{ATAQUES_ES[mid[:-5]]}+"
+    else:
+        nombre_es = m["name"]
     return {
         "id": mid,
-        "n": ATAQUES_ES.get(mid, m["name"]),
+        "n": nombre_es,
         "t": m["type"],
         "p": m.get("power", 0),
         "e": m.get("energy", 0),
@@ -789,7 +929,7 @@ def construir_liga(cfg):
     no_elegibles = set(gm.get(cfg["ineligible_key"], [])) if cfg["ineligible_key"] else set()
     scores_por_especie = {}
     moveset_por_especie = {}
-    top_especies = []
+    especies_en_liga = []
     vistas = set()
 
     roles_a_cargar = []
@@ -806,11 +946,18 @@ def construir_liga(cfg):
                     roles_a_cargar.append((sub.name, fpath))
 
     for rol_es, fpath in roles_a_cargar:
-        with fpath.open(encoding="utf-8") as f:
-            lista_rol = json.load(f)
+        try:
+            with fpath.open(encoding="utf-8") as f:
+                lista_rol = json.load(f)
+        except Exception:
+            continue
 
-        conteo_rol = 0
+        if not isinstance(lista_rol, list):
+            continue
+
         for r in lista_rol:
+            if not isinstance(r, dict):
+                continue
             sid = r.get("speciesId")
             p = pokemon.get(sid)
             if not p or sid in no_elegibles or p.get("released") is False:
@@ -823,14 +970,12 @@ def construir_liga(cfg):
             if sid not in moveset_por_especie or rol_es == "general":
                 moveset_por_especie[sid] = ms
 
-            if conteo_rol < TOP:
-                conteo_rol += 1
-                if sid not in vistas:
-                    vistas.add(sid)
-                    top_especies.append(sid)
+            if sid not in vistas:
+                vistas.add(sid)
+                especies_en_liga.append(sid)
 
     salida = []
-    for sid in top_especies:
+    for sid in especies_en_liga:
         p = pokemon[sid]
         ms = moveset_por_especie[sid]
         rapido = mov(moves[ms[0]])
@@ -1128,27 +1273,159 @@ def guardar_json(ruta, contenido):
         json.dump(contenido, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def _formatear_limite_desc(plantilla, limite_txt):
+    """Inyecta el límite de PC dinámico en la descripción de la copa."""
+    if "{limite}" in plantilla:
+        return plantilla.format(limite=limite_txt)
+    if re.search(r"(?:hasta\s+\d+\s+PC|sin límite de PC)", plantilla):
+        return re.sub(r"(?:hasta\s+\d+\s+PC|sin límite de PC)", limite_txt, plantilla, count=1)
+    if plantilla.endswith("."):
+        return f"{plantilla[:-1]} {limite_txt}."
+    return f"{plantilla} {limite_txt}."
+
+
+def descripcion_liga(cfg):
+    """Devuelve la descripción específica de la copa adaptando dinámicamente su límite de PC."""
+    if not cfg["is_cup"]:
+        if cfg["key"] == "super":
+            return "Los mejores Pokémon y ataques del meta abierto a 1500 PC."
+        if cfg["key"] == "ultra":
+            return "Clasificación y movimientos recomendados hasta 2500 PC."
+        if cfg["key"] == "master":
+            return "Clasificación a nivel 50 sin límite de PC."
+    limite_txt = "sin límite de PC" if cfg["pc"] == 10000 else f"hasta {cfg['pc']} PC"
+    clave_copa = cfg["key"].lower()
+    folder_copa = cfg["folder"].lower()
+    if clave_copa in DESC_COPAS:
+        return _formatear_limite_desc(DESC_COPAS[clave_copa], limite_txt)
+    if folder_copa in DESC_COPAS:
+        return _formatear_limite_desc(DESC_COPAS[folder_copa], limite_txt)
+    return f"Formato temático con restricciones especiales {limite_txt}."
+
+
+def _ssr_tpill(t):
+    color = TIPOS_COLOR.get(t, "#888888")
+    label = TIPOS_ES.get(t, t.capitalize())
+    return f'<span class="pill"><i style="background:{color}"></i>{html_escape(label)}</span>'
+
+
+def _ssr_mpill(m):
+    color = TIPOS_COLOR.get(m["t"], "#888888")
+    star = "*" if m.get("x") else ""
+    return f'<span class="pill"><i style="background:{color}"></i>{html_escape(m["n"])}{star}</span>'
+
+
+def render_ssr_top20(lista_liga):
+    """Pre-renderiza en HTML estático el Top 20 de una liga para indexación SEO sin JS."""
+    if not lista_liga:
+        return ""
+    filas = []
+    for idx, p in enumerate(lista_liga[:20], start=1):
+        tags = []
+        if p["i"].endswith("_shadow"):
+            tags.append('<span class="tag red">Oscuro (+20 % coste)</span>')
+        if p["l"] > 40:
+            tags.append('<span class="tag red">Necesita Caramelos XL</span>')
+        tags_str = (" " + " ".join(tags)) if tags else ""
+        tipos_html = "".join(_ssr_tpill(t) for t in p.get("t", []))
+        rapido_html = _ssr_mpill(p["f"])
+        cargados_html = "".join(_ssr_mpill(m) for m in p.get("m", []))
+        score = p.get("sc", {}).get("general", "–")
+        filas.append(
+            f'<article class="row"><span class="rk">#{idx}</span>'
+            f'<div class="mid"><strong>{html_escape(p["n"])}</strong>{tags_str}'
+            f'<div class="pills">{tipos_html}</div>'
+            f'<div class="pills"><span class="mu">Rápido</span>{rapido_html}'
+            f'<span class="mu">Cargados</span>{cargados_html}</div></div>'
+            f'<span class="sc" title="Puntuación en el ranking de PvPoke">{html_escape(str(score))}</span></article>'
+        )
+    return "".join(filas)
+
+
+def render_html_page(
+    template_str,
+    league_meta_json,
+    ts_actualizacion,
+    lic_html,
+    page_title,
+    page_desc,
+    canonical_url,
+    data_base="",
+    init_view="inicio",
+    ssr_grid_html="",
+):
+    """Construye una página HTML completa reemplazando los placeholders de plantilla."""
+    html = template_str
+    if "/*__LEAGUE_META__*/{}" in html:
+        html = html.replace("/*__LEAGUE_META__*/{}", league_meta_json)
+    else:
+        html = html.replace("__LEAGUE_META__", league_meta_json)
+
+    html = html.replace("__PAGE_TITLE__", html_escape(page_title, quote=True))
+    html = html.replace("__PAGE_DESC__", html_escape(page_desc, quote=True))
+    html = html.replace("__CANONICAL_URL__", html_escape(canonical_url, quote=True))
+    html = html.replace("__DATA_BASE__", data_base)
+    html = html.replace("__INIT_VIEW__", init_view)
+    html = html.replace("__SSR_GRID__", ssr_grid_html)
+    html = html.replace("__TS__", ts_actualizacion)
+    html = html.replace("__LIC__", lic_html)
+
+    if init_view != "inicio":
+        html = html.replace('<section id="view-inicio" class="view">', '<section id="view-inicio" class="view" hidden>', 1)
+        html = html.replace('<section id="view-ranking" class="view" hidden>', '<section id="view-ranking" class="view">', 1)
+
+    return html
+
+
+copas_activas_norm = {c.strip().lower() for c in COPAS_ACTIVAS_ACTUALES}
+copas_orden_lista = [c.strip().lower() for c in COPAS_ACTIVAS_ACTUALES]
 datos_ligas = {}
 meta_ligas = {}
 meta_teams = {}
-for cfg in LIGAS_CFG:
+copas_omitidas = []
+
+ligas_principales_cfg = [c for c in LIGAS_CFG if not c["is_cup"]]
+copas_cfg = [c for c in LIGAS_CFG if c["is_cup"]]
+
+def _orden_copa(cfg):
+    k = cfg["key"].lower()
+    f = cfg["folder"].lower()
+    es_activa = k in copas_activas_norm or f in copas_activas_norm
+    if es_activa:
+        pos = min(
+            (copas_orden_lista.index(x) for x in (k, f) if x in copas_orden_lista),
+            default=999,
+        )
+        return (0, pos, cfg["label"].lower(), cfg["pc"])
+    return (1, 999, cfg["label"].lower(), cfg["pc"])
+
+copas_cfg_ordenadas = sorted(copas_cfg, key=_orden_copa)
+
+for cfg in ligas_principales_cfg + copas_cfg_ordenadas:
     res_liga = construir_liga(cfg)
-    if res_liga is not None:
+    if res_liga:
+        is_cup = bool(cfg["is_cup"])
+        es_activa = True if not is_cup else (
+            cfg["key"].lower() in copas_activas_norm or cfg["folder"].lower() in copas_activas_norm
+        )
         datos_ligas[cfg["key"]] = res_liga
         meta_ligas[cfg["key"]] = {
             "label": cfg["label"],
             "short": cfg["label"].split(" (")[0],
             "capTxt": "para Liga Master" if cfg["level_mode"] == "master50" else f"para {cfg['pc']} PC con su mejor IV",
-            "desc": f"Los mejores Pokémon y ataques recomendados en {cfg['label']}.",
+            "desc": descripcion_liga(cfg),
             "file": f"data/liga_{cfg['key']}.json",
-            "isCup": bool(cfg["is_cup"]),
+            "isCup": is_cup,
+            "active": es_activa,
         }
         especies_validas = {d["i"] for d in res_liga}
         equipos_liga = extraer_equipos_meta(cfg, especies_validas)
         if equipos_liga:
             meta_teams[cfg["key"]] = equipos_liga
+    elif cfg["is_cup"]:
+        copas_omitidas.append(cfg["key"])
 
-# Detectar ataques usados sin traducción centralizada en ATAQUES_ES
+# Detectar ataques usados sin traducción centralizada en ATAQUES_ES (excluyendo variantes _PLUS cuya base ya esté traducida)
 usados = set()
 for lista in datos_ligas.values():
     for d in lista:
@@ -1156,52 +1433,161 @@ for lista in datos_ligas.values():
         for m in d["m"]:
             usados.add(m["id"])
 
-faltantes = sorted((mid, moves[mid]["name"]) for mid in usados if mid not in ATAQUES_ES)
-with (BASE_DIR / "ataques_sin_traducir.txt").open("w", encoding="utf-8") as f_out:
-    for mid, mname in faltantes:
-        f_out.write(f'{mid}:"{mname}",\n')
+faltantes = sorted(
+    (mid, moves[mid]["name"])
+    for mid in usados
+    if mid not in ATAQUES_ES
+    and not (mid.endswith("_PLUS") and mid[:-5] in ATAQUES_ES)
+)
+ataques_txt = BASE_DIR / "ataques_sin_traducir.txt"
+if faltantes:
+    with ataques_txt.open("w", encoding="utf-8") as f_out:
+        for mid, mname in faltantes:
+            f_out.write(f'{mid}:"{mname}",\n')
+elif ataques_txt.exists():
+    ataques_txt.unlink()
 
 dex = construir_dex(gm.get("pokemon", []))
 eventos = cargar_eventos()
 
-# Exportar datos externos a la carpeta data/
+# Exportar datos externos a la carpeta data/ eliminando JSON huérfanos anteriores
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+archivos_liga_validos = {f"liga_{liga_id}.json" for liga_id in datos_ligas}
+archivos_huerfanos_eliminados = []
+for viejo_json in DATA_DIR.glob("liga_*.json"):
+    if viejo_json.name not in archivos_liga_validos:
+        try:
+            viejo_json.unlink()
+            archivos_huerfanos_eliminados.append(viejo_json.name)
+        except Exception as exc:
+            print(f"Aviso: No se pudo eliminar el archivo huérfano {viejo_json.name} ({exc}).")
+
 guardar_json(DATA_DIR / "dex.json", dex)
 guardar_json(DATA_DIR / "eventos.json", eventos)
 guardar_json(DATA_DIR / "meta_teams.json", meta_teams)
 for liga_id, lista_liga in datos_ligas.items():
     guardar_json(DATA_DIR / f"liga_{liga_id}.json", lista_liga)
 
-# Generar index.html inyectando __TS__ (caché y pie de página), __LEAGUE_META__ y __LIC__
+# Preparar valores comunes para las plantillas HTML
 with TEMPLATE_HTML.open(encoding="utf-8") as f:
-    html = f.read()
+    template_src = f.read()
 
 league_meta_json = json.dumps(meta_ligas, ensure_ascii=False, separators=(",", ":"))
-if "/*__LEAGUE_META__*/{}" in html:
-    html = html.replace("/*__LEAGUE_META__*/{}", league_meta_json)
-else:
-    html = html.replace("__LEAGUE_META__", league_meta_json)
-
 ts_actualizacion = str(gm.get("timestamp") or datetime.now().strftime("%Y-%m-%d %H:%M")).replace('"', "").strip()
-html = html.replace("__TS__", ts_actualizacion)
 
 with (BASE_DIR / "LICENSE.txt").open(encoding="utf-8") as f:
     lic = f.read().replace("&", "&amp;").replace("<", "&lt;")
-html = html.replace("__LIC__", lic)
 
+base_url_clean = SITE_BASE_URL.rstrip("/")
+
+# 1. Generar index.html en la raíz
+home_html = render_html_page(
+    template_str=template_src,
+    league_meta_json=league_meta_json,
+    ts_actualizacion=ts_actualizacion,
+    lic_html=lic,
+    page_title="VivreGO · Herramientas y rankings de Pokémon GO en español",
+    page_desc="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos, calculadora de tipos y calendario de eventos.",
+    canonical_url=f"{base_url_clean}/",
+    data_base="",
+    init_view="inicio",
+    ssr_grid_html="",
+)
 with OUTPUT_HTML.open("w", encoding="utf-8") as f:
-    f.write(html)
+    f.write(home_html)
+
+# 2. Generar subpáginas estáticas indexables con Top 20 pre-renderizado
+PAGINAS_ESTATICAS = [
+    {
+        "slug": "liga-super",
+        "league": "super",
+        "title": "Ranking Liga Super (1500 PC) · Pokémon GO PvP en español | VivreGO",
+        "desc": "Mejores Pokémon, ataques recomendados, recuentos de energía y puntuaciones para Liga Super (1500 PC) en Pokémon GO.",
+    },
+    {
+        "slug": "liga-ultra",
+        "league": "ultra",
+        "title": "Ranking Liga Ultra (2500 PC) · Pokémon GO PvP en español | VivreGO",
+        "desc": "Mejores Pokémon, ataques recomendados, recuentos de energía y puntuaciones para Liga Ultra (2500 PC) en Pokémon GO.",
+    },
+    {
+        "slug": "liga-master",
+        "league": "master",
+        "title": "Ranking Liga Master (Sin límite) · Pokémon GO PvP en español | VivreGO",
+        "desc": "Mejores Pokémon a nivel 50, ataques recomendados y puntuaciones para Liga Master en Pokémon GO.",
+    },
+]
+
+paginas_generadas = []
+for pg in PAGINAS_ESTATICAS:
+    lg_key = pg["league"]
+    if lg_key not in datos_ligas:
+        continue
+    sub_dir = BASE_DIR / pg["slug"]
+    sub_dir.mkdir(parents=True, exist_ok=True)
+    ssr_html = render_ssr_top20(datos_ligas[lg_key])
+    sub_html = render_html_page(
+        template_str=template_src,
+        league_meta_json=league_meta_json,
+        ts_actualizacion=ts_actualizacion,
+        lic_html=lic,
+        page_title=pg["title"],
+        page_desc=pg["desc"],
+        canonical_url=f"{base_url_clean}/{pg['slug']}/",
+        data_base="../",
+        init_view=f"ranking-{lg_key}",
+        ssr_grid_html=ssr_html,
+    )
+    with (sub_dir / "index.html").open("w", encoding="utf-8") as f:
+        f.write(sub_html)
+    paginas_generadas.append(f"{pg['slug']}/index.html")
+
+# 3. Generar sitemap.xml en la raíz con las rutas estáticas generadas
+fecha_sitemap = datetime.now().strftime("%Y-%m-%d")
+rutas_sitemap = [(f"{base_url_clean}/", "1.0", "daily")]
+for pg in PAGINAS_ESTATICAS:
+    if pg["league"] in datos_ligas:
+        rutas_sitemap.append((f"{base_url_clean}/{pg['slug']}/", "0.9", "daily"))
+
+sitemap_entries = "\n".join(
+    f"  <url>\n"
+    f"    <loc>{loc}</loc>\n"
+    f"    <lastmod>{fecha_sitemap}</lastmod>\n"
+    f"    <changefreq>{freq}</changefreq>\n"
+    f"    <priority>{prio}</priority>\n"
+    f"  </url>"
+    for loc, prio, freq in rutas_sitemap
+)
+sitemap_xml = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    f"{sitemap_entries}\n"
+    "</urlset>\n"
+)
+with (BASE_DIR / "sitemap.xml").open("w", encoding="utf-8") as f:
+    f.write(sitemap_xml)
 
 ligas_principales = [k for k, m in meta_ligas.items() if not m["isCup"]]
-copas_detectadas = [k for k, m in meta_ligas.items() if m["isCup"]]
+copas_activas = [k for k, m in meta_ligas.items() if m["isCup"] and m["active"]]
+copas_inactivas = [k for k, m in meta_ligas.items() if m["isCup"] and not m["active"]]
 resumen_ligas = ", ".join(f"{k}: {len(v)}" for k, v in datos_ligas.items())
 resumen_meta = ", ".join(f"{k}: {len(v)}" for k, v in meta_teams.items()) or "sin datos en training/"
 print(f"Generados JSON en {DATA_DIR.name}/ ({resumen_ligas}; dex: {len(dex)}).")
 print(f"Ligas principales ({len(ligas_principales)}): {', '.join(ligas_principales) or 'ninguna'}.")
-print(f"Copas temáticas ({len(copas_detectadas)}): {', '.join(copas_detectadas) or 'ninguna'}.")
+print(f"Copas activas ({len(copas_activas)}): {', '.join(copas_activas) or 'ninguna'}.")
+print(f"Copas inactivas ({len(copas_inactivas)}): {', '.join(copas_inactivas) or 'ninguna'}.")
+if archivos_huerfanos_eliminados:
+    print(f"Archivos liga_*.json huérfanos eliminados ({len(archivos_huerfanos_eliminados)}): {', '.join(sorted(archivos_huerfanos_eliminados))}.")
+if copas_omitidas:
+    print(f"Copas omitidas por estar vacías o sin datos válidos ({len(copas_omitidas)}): {', '.join(copas_omitidas)}.")
 print(f"Generado {OUTPUT_HTML.name} (actualización: {ts_actualizacion}).")
+if paginas_generadas:
+    print(f"Páginas estáticas SEO generadas: {', '.join(paginas_generadas)} y sitemap.xml.")
 print(f"Equipos del meta ({resumen_meta}).")
 print(f"Eventos cargados: {len(eventos)}.")
-print(f"Ataques sin traducir ({len(faltantes)}/{len(usados)}) guardados en ataques_sin_traducir.txt:")
-for mid, mname in faltantes:
-    print(f"  {mid}: {mname}")
+if faltantes:
+    print(f"Ataques sin traducir ({len(faltantes)}/{len(usados)}) guardados en ataques_sin_traducir.txt:")
+    for mid, mname in faltantes:
+        print(f"  {mid}: {mname}")
+else:
+    print(f"Todos los ataques ({len(usados)}/{len(usados)}) están traducidos; ataques_sin_traducir.txt no fue necesario.")
