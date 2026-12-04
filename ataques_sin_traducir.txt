@@ -1,2 +1,0 @@
-PRESENT:"Present",
-THUNDER_CAGE:"Thunder Cage",
