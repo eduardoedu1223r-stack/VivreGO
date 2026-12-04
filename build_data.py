@@ -30,7 +30,7 @@ Archivos generados en VibreGO/:
 
 Datos de PvPoke (MIT, Copyright (c) 2019 pvpoke). Conserva el aviso de licencia.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape as html_escape
 import json
 import math
@@ -1484,7 +1484,14 @@ with TEMPLATE_HTML.open(encoding="utf-8") as f:
     template_src = f.read()
 
 league_meta_json = json.dumps(meta_ligas, ensure_ascii=False, separators=(",", ":"))
-ts_actualizacion = str(gm.get("timestamp") or datetime.now().strftime("%Y-%m-%d %H:%M")).replace('"', "").strip()
+raw_ts = str(gm.get("timestamp") or "").replace('"', "").strip()
+if raw_ts:
+    ts_base = raw_ts.replace("T", " ").replace("Z", "").strip()
+    if len(ts_base) == 16:  # YYYY-MM-DD HH:MM sin segundos
+        ts_base += ":00"
+    ts_actualizacion = ts_base if "(UTC)" in ts_base else f"{ts_base} (UTC)"
+else:
+    ts_actualizacion = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S (UTC)")
 
 with (BASE_DIR / "LICENSE.txt").open(encoding="utf-8") as f:
     lic = f.read().replace("&", "&amp;").replace("<", "&lt;")
