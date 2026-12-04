@@ -1,5 +1,18 @@
-# Entradas que el workflow descarga en cada ejecución
+# .gitignore: lo que Git NO versiona (entradas descargadas y archivos locales/temporales).
+# No afecta a lo que Wrangler despliega: eso lo decide .assetsignore.
+
+# Entradas que el workflow descarga de PvPoke en cada ejecución
 gamemaster.json
 rankings/
 training/
 _pvpoke/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Herramientas locales
+.wrangler/
+node_modules/
+.env*
+.dev.vars*
