@@ -63,9 +63,13 @@ OUTPUT_HTML = BASE_DIR / "index.html"
 TOP = 200
 MAX_META_TEAMS = 6
 
-# Ajusta aquí (o vía variable de entorno VIVREGO_SITE_URL) el dominio final de despliegue
+# Ajusta aquí (o vía variable de entorno SITE_URL / VIVREGO_SITE_URL) el dominio final de despliegue
 # antes de generar sitemap.xml y las etiquetas canonical para producción.
-SITE_BASE_URL = os.getenv("VIVREGO_SITE_URL", "https://vivrego.pages.dev").rstrip("/")
+SITE_BASE_URL = (
+    os.getenv("SITE_URL")
+    or os.getenv("VIVREGO_SITE_URL")
+    or "https://vivrego.eduardoedu1223r.workers.dev"
+).strip().rstrip("/")
 
 CONFIG_JSON = BASE_DIR / "config.json"
 COPAS_ACTIVAS_ACTUALES = json.loads(CONFIG_JSON.read_text(encoding="utf-8"))["copas_activas"]
@@ -1356,6 +1360,7 @@ def render_html_page(
     lic_html,
     page_title,
     page_desc,
+    canonical_url="",
     data_base="",
     init_view="inicio",
     ssr_grid_html="",
@@ -1369,6 +1374,7 @@ def render_html_page(
 
     html = html.replace("__PAGE_TITLE__", html_escape(page_title, quote=True))
     html = html.replace("__PAGE_DESC__", html_escape(page_desc, quote=True))
+    html = html.replace("__CANONICAL_URL__", html_escape(canonical_url, quote=True))
     html = html.replace("__DATA_BASE__", data_base)
     html = html.replace("__INIT_VIEW__", init_view)
     html = html.replace("__SSR_GRID__", ssr_grid_html)
@@ -1483,6 +1489,8 @@ ts_actualizacion = str(gm.get("timestamp") or datetime.now().strftime("%Y-%m-%d 
 with (BASE_DIR / "LICENSE.txt").open(encoding="utf-8") as f:
     lic = f.read().replace("&", "&amp;").replace("<", "&lt;")
 
+base_url_clean = SITE_BASE_URL.rstrip("/")
+
 # 1. Generar index.html en la raíz
 home_html = render_html_page(
     template_str=template_src,
@@ -1491,6 +1499,7 @@ home_html = render_html_page(
     lic_html=lic,
     page_title="VivreGO · Herramientas y rankings de Pokémon GO en español",
     page_desc="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos, calculadora de tipos y calendario de eventos.",
+    canonical_url=f"{base_url_clean}/",
     data_base="",
     init_view="inicio",
     ssr_grid_html="",
@@ -1535,6 +1544,7 @@ for pg in PAGINAS_ESTATICAS:
         lic_html=lic,
         page_title=pg["title"],
         page_desc=pg["desc"],
+        canonical_url=f"{base_url_clean}/{pg['slug']}/",
         data_base="../",
         init_view=f"ranking-{lg_key}",
         ssr_grid_html=ssr_html,
@@ -1545,7 +1555,6 @@ for pg in PAGINAS_ESTATICAS:
 
 # 3. Generar sitemap.xml en la raíz con las rutas estáticas generadas
 fecha_sitemap = datetime.now().strftime("%Y-%m-%d")
-base_url_clean = SITE_BASE_URL.rstrip("/")
 rutas_sitemap = [(f"{base_url_clean}/", "1.0", "daily")]
 for pg in PAGINAS_ESTATICAS:
     if pg["league"] in datos_ligas:
