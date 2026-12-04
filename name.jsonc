@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Debe coincidir con el nombre del Worker en el panel de Cloudflare
+  "name": "vivrego",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    // La raíz del repo ES el sitio (build_data.py escribe aquí).
+    // Lo que NO debe publicarse se excluye en .assetsignore
+    "directory": "."
+  }
+}

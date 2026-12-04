@@ -1,0 +1,33 @@
+# Mismo formato que .gitignore. Lo anclado con "/" solo afecta a la raíz,
+# así que data/eventos.json (generado y necesario) NO se excluye.
+
+# Repositorio y automatización
+/.git
+/.github
+/.gitignore
+/.assetsignore
+/.wrangler
+/node_modules
+/scripts
+
+# Configuración de Cloudflare y de Node
+/wrangler.jsonc
+/wrangler.toml
+/package.json
+/package-lock.json
+
+# Código fuente y datos de entrada del build
+/build_data.py
+/template.html
+/config.json
+/eventos.json
+/gamemaster.json
+/rankings
+/training
+/_pvpoke
+
+# Archivos internos / secretos
+/ataques_sin_traducir.txt
+/README.md
+/.env*
+/.dev.vars*
