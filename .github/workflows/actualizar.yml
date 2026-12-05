@@ -174,7 +174,3 @@ EOF
           done
           echo "::error::No se pudo hacer push tras 3 intentos."
           exit 1
-```[cite: 20]
-
-### Argumento en contra de incluir `scripts/**` en `paths`
-Incluir todo `scripts/**` dispara el workflow ante cualquier edición dentro de `scripts/` (incluidos archivos auxiliares o pruebas que no requieran reconstruir `dist/` de inmediato), aumentando el consumo de minutos de GitHub Actions y commits automáticos en `dist/` si hay cambios en la rama `main`[cite: 20].
