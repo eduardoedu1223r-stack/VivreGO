@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-12-05T06:06:29.330248+00:00",
+  "timestamp_utc": "2026-12-05T06:07:52.263960+00:00",
   "estado": "OK_CON_ADVERTENCIAS",
   "resumen": {
     "pokemon_cargados": 1753,
@@ -12,171 +12,171 @@
   "formatos_incompletos": {},
   "warnings": [
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\overall\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/overall/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\leads\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/leads/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\closers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/closers/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\switches\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/switches/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\chargers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/chargers/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\attackers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/attackers/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\consistency\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/all/consistency/rankings-1500.json",
       "detalle": "Truncado de 1157 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\overall\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/overall/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\leads\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/leads/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\closers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/closers/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\switches\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/switches/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\chargers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/chargers/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\attackers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/attackers/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\consistency\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/all/consistency/rankings-2500.json",
       "detalle": "Truncado de 853 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\overall\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/overall/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\leads\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/leads/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\closers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/closers/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\switches\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/switches/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\chargers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/chargers/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\attackers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/attackers/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\all\\consistency\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/all/consistency/rankings-10000.json",
       "detalle": "Truncado de 410 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\overall\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/overall/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\leads\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/leads/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\closers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/closers/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\switches\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/switches/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\chargers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/chargers/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\attackers\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/attackers/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\consistency\\rankings-1500.json",
+      "archivo": "datos_pvpoke/rankings/mega/consistency/rankings-1500.json",
       "detalle": "Truncado de 1221 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\overall\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/overall/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\leads\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/leads/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\closers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/closers/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\switches\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/switches/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\chargers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/chargers/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\attackers\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/attackers/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\consistency\\rankings-2500.json",
+      "archivo": "datos_pvpoke/rankings/mega/consistency/rankings-2500.json",
       "detalle": "Truncado de 917 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\overall\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/overall/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\leads\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/leads/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\closers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/closers/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\switches\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/switches/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\chargers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/chargers/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\attackers\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/attackers/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     },
     {
-      "archivo": "datos_pvpoke\\rankings\\mega\\consistency\\rankings-10000.json",
+      "archivo": "datos_pvpoke/rankings/mega/consistency/rankings-10000.json",
       "detalle": "Truncado de 474 a 250 entradas"
     }
   ],
