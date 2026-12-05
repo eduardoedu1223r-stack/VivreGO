@@ -143,11 +143,9 @@ jobs:
           if [ -n "$untracked_fuera" ]; then
             echo "::warning::Archivos sin seguimiento fuera de dist/ y datos_pvpoke/; se eliminan antes de comprometer dist/:"
             printf '%s\n' "$untracked_fuera" | head -40
-            while IFS= read -r ruta_untracked; do
+            printf '%s\n' "$untracked_fuera" | while IFS= read -r ruta_untracked; do
               [ -n "$ruta_untracked" ] && rm -rf -- "$ruta_untracked"
-            done <<EOF
-$untracked_fuera
-EOF
+            done
           fi
 
           # Diagnóstico: qué cambió en el repositorio tras la limpieza previa al commit
