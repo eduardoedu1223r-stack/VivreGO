@@ -146,10 +146,11 @@ jobs:
           # Red de seguridad antes de stagear y comprometer: los cambios en archivos versionados
           # fuera de dist/ se descartan y los archivos sin seguimiento fuera de dist/
           # (excepto datos_pvpoke/) se limpian para que no contaminen el árbol ni bloqueen el rebase.
-          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-            echo "::warning::Cambios inesperados en archivos versionados; se descartan antes de comprometer dist/:"
-            git status --short --untracked-files=no | head -40
-            git restore .
+          cambios_fuera_dist="$(git status --porcelain --untracked-files=no -- . ':!dist' ':!dist/**')"
+          if [ -n "$cambios_fuera_dist" ]; then
+            echo "::warning::Cambios inesperados en archivos versionados fuera de dist/; se descartan antes de comprometer dist/:"
+            printf '%s\n' "$cambios_fuera_dist" | head -40
+            git restore -- . ':!dist' ':!dist/**'
           fi
 
           untracked_fuera="$(git ls-files --others --exclude-standard -- ':!dist' ':!dist/**' ':!datos_pvpoke' ':!datos_pvpoke/**')"
