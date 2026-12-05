@@ -894,28 +894,29 @@ def main():
             ligas_data_map = {}
 
             for fmt_key, fmt_info in rankings_out.items():
-                slug = fmt_info["slug"]
+                slug_base = fmt_info["slug"]
+                cp = fmt_info["cp"]
                 lista_liga = construir_liga_modular(fmt_info, pokemon_map, moves_map)
                 if not lista_liga:
                     continue
-                if slug not in ligas_modular_slugs:
-                    ligas_modular_slugs.append(slug)
-                ligas_data_map[slug] = lista_liga
+                slug_salida = f"{slug_base}-{cp}" if slug_base in ligas_data_map else slug_base
+                if slug_salida not in ligas_modular_slugs:
+                    ligas_modular_slugs.append(slug_salida)
+                ligas_data_map[slug_salida] = lista_liga
 
-                with open(os.path.join(tmp_data_dir, f"liga_{slug}.json"), "w", encoding="utf-8") as f:
+                with open(os.path.join(tmp_data_dir, f"liga_{slug_salida}.json"), "w", encoding="utf-8") as f:
                     json.dump(lista_liga, f, ensure_ascii=False, separators=(",", ":"))
 
-                cp = fmt_info["cp"]
                 es_copa = not fmt_info["es_principal"]
                 cap_txt = "para Liga Master" if cp >= 10000 else f"para {cp} PC con su mejor IV"
-                extra_leagues_meta[slug] = {
+                extra_leagues_meta[slug_salida] = {
                     "label": fmt_info["nombre"] if cp >= 10000 else f"{fmt_info['nombre']} ({cp} PC)",
                     "short": fmt_info["nombre"].replace("Liga ", ""),
                     "capTxt": cap_txt,
                     "desc": fmt_info.get("desc") or f"Clasificación y ataques recomendados hasta {cp} PC.",
                     "isCup": es_copa,
                     "active": True,
-                    "file": f"data/liga_{slug}.json",
+                    "file": f"data/liga_{slug_salida}.json",
                 }
 
             licencia_txt = leer_licencia(data_dir=origen_datos)
