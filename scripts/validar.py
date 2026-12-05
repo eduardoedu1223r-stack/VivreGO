@@ -4,79 +4,36 @@ Uso:
     python scripts/validar.py fuentes            # config/config.json, config/eventos.json, LICENSE.txt, scripts/template.html, scripts/build_data.py
     python scripts/validar.py pvpoke <src/data>  # datos descargados, ANTES de copiarlos a datos_pvpoke/
     python scripts/validar.py proyecto           # datos ya copiados en datos_pvpoke/, antes de build_data.py
-
-Por qué valida tanto: build_data.py ignora en silencio los rankings ilegibles
-(construir_liga hace `except Exception: continue`), así que un archivo truncado
-publicaría datos incompletos sin ningún error.
 """
-import importlib.util
-import json
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent      # raíz del repositorio
+ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 SCRIPTS_DIR = ROOT / "scripts"
 PVPOKE_DIR = ROOT / "datos_pvpoke"
 
-# Deben coincidir con build_data.py (LIMITES_PC_SOPORTADOS y ligas principales)
-PC_SOPORTADOS = (500, 1500, 2500, 10000)
-LIGAS_PRINCIPALES = {"super", "ultra", "master"}
-PC_LIGAS_PRINCIPALES = (1500, 2500, 10000)
-MIN_POKEMON_LIGA = 50
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-
-def _cargar_modulo_formats_php():
-    """Carga `scripts/formats_php.py` con soporte para ejecución directa o aislada."""
-    if str(SCRIPTS_DIR) not in sys.path:
-        sys.path.insert(0, str(SCRIPTS_DIR))
-    try:
-        import formats_php as mod  # type: ignore
-        return mod
-    except ImportError:
-        mod_path = SCRIPTS_DIR / "formats_php.py"
-        spec = importlib.util.spec_from_file_location("formats_php", mod_path)
-        if spec is None or spec.loader is None:
-            raise
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-
-
-_MOD_FORMATS_PHP = _cargar_modulo_formats_php()
-MIN_FORMATOS_PHP = _MOD_FORMATS_PHP.MIN_FORMATOS_PHP
-_limpiar_comentarios_php = _MOD_FORMATS_PHP._limpiar_comentarios_php
-_encontrar_cierre_delimitador = _MOD_FORMATS_PHP._encontrar_cierre_delimitador
-_extraer_cuerpo_formats_php = _MOD_FORMATS_PHP._extraer_cuerpo_formats_php
-_extraer_bloques_elemento_php = _MOD_FORMATS_PHP._extraer_bloques_elemento_php
-_leer_valor_clave_php = _MOD_FORMATS_PHP._leer_valor_clave_php
-_interpretar_booleano_php = _MOD_FORMATS_PHP._interpretar_booleano_php
-_normalizar_slug_copa = _MOD_FORMATS_PHP._normalizar_slug_copa
-parsear_formats_php = _MOD_FORMATS_PHP.parsear_formats_php
-_parsear_formats_php = parsear_formats_php
+from formats_php import (  # noqa: E402
+    FormatsPhpError,
+    _normalizar_slug_copa,
+    cargar_y_validar_formats_php,
+)
+from esquemas_pvpoke import (  # noqa: E402
+    LIGAS_PRINCIPALES,
+    MIN_POKEMON_LIGA,
+    PC_LIGAS_PRINCIPALES,
+    PC_SOPORTADOS,
+    leer_json_validado,
+    validar_estructura_gamemaster,
+    validar_estructura_ranking,
+)
 
 errores, avisos = [], []
-
-
-def cargar_json(ruta, etiqueta):
-    try:
-        return json.loads(Path(ruta).read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        errores.append(f"{etiqueta}: no existe ({ruta}).")
-    except ValueError as exc:
-        errores.append(f"{etiqueta}: JSON mal formado ({exc}).")
-    return None
-
-
-def len_lista(ruta):
-    """Longitud de una lista JSON, o None si no existe, está corrupta o no es una lista."""
-    try:
-        datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return len(datos) if isinstance(datos, list) else None
 
 
 def fecha(valor, etiqueta):
@@ -88,11 +45,9 @@ def fecha(valor, etiqueta):
 
 
 def validar_config():
-    cfg = cargar_json(CONFIG_DIR / "config.json", "config/config.json")
-    if cfg is None:
-        return
-    if not isinstance(cfg, dict):
-        errores.append("config/config.json: debe ser un objeto JSON { ... }.")
+    cfg, err = leer_json_validado(CONFIG_DIR / "config.json", tipo_esperado=dict)
+    if err:
+        errores.append(f"config/config.json: {err}.")
         return
 
     modo = str(cfg.get("modo") or "manual").strip().lower()
@@ -120,12 +75,11 @@ def validar_eventos():
     if not ruta.exists():
         avisos.append("config/eventos.json no existe: el calendario saldrá vacío.")
         return
-    eventos = cargar_json(ruta, "config/eventos.json")
-    if eventos is None:
+    eventos, err = leer_json_validado(ruta, tipo_esperado=list)
+    if err:
+        errores.append(f"config/eventos.json: {err}.")
         return
-    if not isinstance(eventos, list):
-        errores.append("config/eventos.json: debe ser una lista [ ... ].")
-        return
+
     for i, ev in enumerate(eventos, 1):
         et = f"config/eventos.json, evento #{i}"
         if not isinstance(ev, dict):
@@ -145,7 +99,6 @@ def validar_eventos():
 
 
 def _resolver_copas_activas(base, cfg):
-    """Determina la lista de copas activas según config.json y formats.php en base."""
     modo = str(cfg.get("modo") or "manual").strip().lower()
     ignorar_raw = cfg.get("ignorar_copas", [])
     ignorar = {_normalizar_slug_copa(x) for x in ignorar_raw if _normalizar_slug_copa(x)}
@@ -158,21 +111,11 @@ def _resolver_copas_activas(base, cfg):
         if ruta_formats is None:
             errores.append(f'config/config.json tiene modo="auto" pero no existe formats.php en {base}.')
             return []
-        try:
-            contenido_php = ruta_formats.read_text(encoding="utf-8")
-        except OSError as exc:
-            errores.append(f"{ruta_formats.name}: no se pudo leer ({exc}).")
-            return []
 
-        formatos = parsear_formats_php(contenido_php)
-        if not formatos:
-            errores.append(f"{ruta_formats.name}: no se encontraron entradas válidas en $formats.")
-            return []
-        if len(formatos) < MIN_FORMATOS_PHP:
-            errores.append(
-                f"{ruta_formats.name}: solo se parsearon {len(formatos)} entrada(s) en $formats "
-                f"(mínimo esperado: {MIN_FORMATOS_PHP}; ¿la estructura de formats.php cambió o está truncada?)."
-            )
+        try:
+            formatos = cargar_y_validar_formats_php(ruta_formats)
+        except FormatsPhpError as exc:
+            errores.append(f"{ruta_formats.name}: {exc}")
             return []
 
         detectadas = set()
@@ -180,9 +123,7 @@ def _resolver_copas_activas(base, cfg):
             cup = _normalizar_slug_copa(item.get("cup"))
             if not cup or cup == "all":
                 continue
-            if item.get("showCup") is not True:
-                continue
-            if item.get("hideRankings") is True:
+            if item.get("showCup") is not True or item.get("hideRankings") is True:
                 continue
 
             cp = item.get("cp")
@@ -205,30 +146,23 @@ def _resolver_copas_activas(base, cfg):
     copas_raw = cfg.get("copas_activas")
     if not isinstance(copas_raw, list):
         return []
-    resultado = []
-    for c in copas_raw:
-        if not isinstance(c, str):
-            continue
-        limpia = c.strip()
-        if limpia and _normalizar_slug_copa(limpia) not in ignorar:
-            resultado.append(limpia)
-    return resultado
+    return [
+        c.strip()
+        for c in copas_raw
+        if isinstance(c, str) and c.strip() and _normalizar_slug_copa(c.strip()) not in ignorar
+    ]
 
 
 def validar_copas(base):
-    """Cada copa activa (manual o detectada por formats.php) debe existir en rankings/,
-    con datos legibles, tal como la reconoce build_data.py."""
-    try:
-        cfg = json.loads((CONFIG_DIR / "config.json").read_text(encoding="utf-8"))
-        if not isinstance(cfg, dict):
-            return
-    except (OSError, ValueError, TypeError):
-        return  # el modo 'fuentes' ya informa de un config.json roto
+    cfg, err = leer_json_validado(CONFIG_DIR / "config.json", tipo_esperado=dict)
+    if err:
+        return  # 'fuentes' ya informa de config.json roto
 
     copas = _resolver_copas_activas(base, cfg)
     raiz = base / "rankings"
     if not raiz.is_dir():
         return
+
     carpetas = {}
     for d in raiz.iterdir():
         if d.is_dir() and d.name != "all":
@@ -237,6 +171,7 @@ def validar_copas(base):
                 for pc in PC_SOPORTADOS
                 if (d / "overall" / f"rankings-{pc}.json").exists()
             }
+
     disponibles = ", ".join(sorted(k for k, v in carpetas.items() if v)) or "ninguna"
     for copa in copas:
         slug = _normalizar_slug_copa(copa)
@@ -254,50 +189,65 @@ def validar_copas(base):
                 f'Copa activa "{copa}" no existe en rankings/ con un PC soportado '
                 f"{PC_SOPORTADOS} (¿typo, falta en ignorar_copas o PvPoke la retiró?). Disponibles: {disponibles}."
             )
-        elif not any((len_lista(c) or 0) > 0 for c in candidatos):
-            errores.append(f'Copa activa "{copa}" existe en rankings/ pero su ranking está vacío o ilegible.')
+            continue
+
+        alguna_valida = False
+        for c in candidatos:
+            raw, err_rk = leer_json_validado(c, tipo_esperado=list)
+            if not err_rk:
+                _, _, err_esq = validar_estructura_ranking(raw, min_entradas=1)
+                if not err_esq:
+                    alguna_valida = True
+                    break
+        if not alguna_valida:
+            errores.append(f'Copa activa "{copa}" existe en rankings/ pero su ranking está vacío, corrupto o sin esquema válido.')
 
 
 def validar_datos(base, ruta_gm):
     base = Path(base)
-    gm = cargar_json(ruta_gm, "gamemaster.json")
-    if isinstance(gm, dict):
-        for clave in ("pokemon", "moves"):
-            if not isinstance(gm.get(clave), list) or len(gm[clave]) < 100:
-                errores.append(f'gamemaster.json: «{clave}» ausente o sospechosamente corto (¿descarga truncada?).')
-    elif gm is not None:
-        errores.append("gamemaster.json: se esperaba un objeto JSON.")
+    gm, err_gm = leer_json_validado(ruta_gm, tipo_esperado=dict)
+    if err_gm:
+        errores.append(f"gamemaster.json: {err_gm}.")
+    else:
+        errores.extend(validar_estructura_gamemaster(gm))
 
     raiz = base / "rankings"
     if not raiz.is_dir():
         errores.append(f"{raiz}: no existe.")
         return
 
-    # Ligas principales: build_data las lee de rankings/all/overall/. Si faltan o están cortas,
-    # la liga sale vacía o ausente sin avisar.
+    # Ligas principales: rankings/all/overall/rankings-{1500,2500,10000}.json
     for pc in PC_LIGAS_PRINCIPALES:
         ruta = raiz / "all" / "overall" / f"rankings-{pc}.json"
-        if not ruta.exists():
-            errores.append(f"rankings/all/overall/rankings-{pc}.json: no existe.")
+        raw, err_rk = leer_json_validado(ruta, tipo_esperado=list)
+        if err_rk:
+            errores.append(f"rankings/all/overall/rankings-{pc}.json: {err_rk}.")
             continue
-        n = len_lista(ruta)
-        if n is None:
-            errores.append(f"rankings/all/overall/rankings-{pc}.json: ilegible o no es una lista.")
-        elif n < MIN_POKEMON_LIGA:
-            errores.append(f"rankings/all/overall/rankings-{pc}.json: solo {n} entradas (¿descarga truncada?).")
+        _, descartadas, err_esq = validar_estructura_ranking(raw, min_entradas=MIN_POKEMON_LIGA)
+        if err_esq:
+            errores.append(f"rankings/all/overall/rankings-{pc}.json: {err_esq}.")
+        elif descartadas:
+            avisos.append(f"rankings/all/overall/rankings-{pc}.json: {descartadas} entrada(s) con esquema inválido.")
 
-    # Todos los rankings (cualquier rol): build_data ignora en silencio los ilegibles
+    # Todos los rankings (cualquier rol)
     archivos = sorted(raiz.glob("*/*/rankings-*.json"))
     if len(archivos) < 3:
         errores.append(f"rankings/: solo {len(archivos)} archivos de ranking; se esperaban muchos más.")
-    ilegibles = [f for f in archivos if len_lista(f) is None]
-    if ilegibles:
-        ejemplos = ", ".join(str(f.relative_to(base)) for f in ilegibles[:8])
-        resto = f" (y {len(ilegibles) - 8} más)" if len(ilegibles) > 8 else ""
-        errores.append(
-            f"rankings/: {len(ilegibles)} archivo(s) ilegible(s) o que no son lista "
-            f"(¿descarga truncada?): {ejemplos}{resto}."
-        )
+
+    invalidos = []
+    for f in archivos:
+        raw, err_rk = leer_json_validado(f, tipo_esperado=list)
+        if err_rk:
+            invalidos.append(f"{f.relative_to(base)} ({err_rk})")
+            continue
+        _, _, err_esq = validar_estructura_ranking(raw, min_entradas=1)
+        if err_esq:
+            invalidos.append(f"{f.relative_to(base)} ({err_esq})")
+
+    if invalidos:
+        ejemplos = ", ".join(invalidos[:6])
+        resto = f" (y {len(invalidos) - 6} más)" if len(invalidos) > 6 else ""
+        errores.append(f"rankings/: {len(invalidos)} archivo(s) corrupto(s) o con esquema inválido: {ejemplos}{resto}.")
 
     validar_copas(base)
 
@@ -310,12 +260,21 @@ def main():
     if modo == "fuentes":
         validar_config()
         validar_eventos()
-        for ruta_req in (ROOT / "LICENSE.txt", SCRIPTS_DIR / "template.html", SCRIPTS_DIR / "build_data.py"):
+        for ruta_req in (
+            ROOT / "LICENSE.txt",
+            SCRIPTS_DIR / "template.html",
+            SCRIPTS_DIR / "build_data.py",
+            SCRIPTS_DIR / "formats_php.py",
+            SCRIPTS_DIR / "esquemas_pvpoke.py",
+        ):
             if not ruta_req.exists():
                 errores.append(f"Falta {ruta_req.relative_to(ROOT).as_posix()}.")
     elif modo == "pvpoke":
-        origen = Path(sys.argv[2])
-        validar_datos(origen, origen / "gamemaster.json")
+        if len(sys.argv) < 3:
+            errores.append("Uso: python scripts/validar.py pvpoke <ruta_datos>")
+        else:
+            origen = Path(sys.argv[2])
+            validar_datos(origen, origen / "gamemaster.json")
     elif modo == "proyecto":
         validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json")
     else:
@@ -331,4 +290,5 @@ def main():
     print(f"Validación '{modo}' correcta.")
 
 
-main()
+if __name__ == "__main__":
+    main()
