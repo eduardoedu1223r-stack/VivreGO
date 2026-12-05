@@ -1,41 +1,40 @@
-"""Genera los archivos JSON en data/, index.html, páginas estáticas de liga, sitemap.xml y ataques_sin_traducir.txt a partir de PvPoke.
+"""Genera el sitio público de VivreGO en dist/ a partir de los datos de PvPoke.
 
-Uso (en la carpeta raíz VibreGO con gamemaster.json, LICENSE.txt, template.html, eventos.json opcional y las subcarpetas rankings/ y training/):
-    py build_data.py
+Uso (desde cualquier carpeta; las rutas se calculan respecto al repositorio):
+    python scripts/build_data.py
 
-Nota importante sobre ejecución local:
-    Debido a que index.html carga los datos mediante fetch() desde data/*.json,
-    debes abrirlo a través de un servidor HTTP local (por ejemplo: `py -m http.server`)
-    y no directamente con el protocolo `file://` (doble clic sobre el archivo), ya que
-    los navegadores bloquean las peticiones fetch() locales por seguridad (CORS).
+Entradas (ninguna se publica):
+    - config/config.json        copas activas ("modo": "auto"|"manual", "ignorar_copas", "copas_activas")
+    - config/eventos.json       calendario de eventos (opcional)
+    - scripts/template.html     plantilla de las páginas
+    - LICENSE.txt               aviso de licencia (raíz del repositorio)
+    - datos_pvpoke/gamemaster.json
+    - datos_pvpoke/formats.php  (opcional, usado en modo "auto")
+    - datos_pvpoke/rankings/    rankings/all/<rol>/rankings-<pc>.json y rankings/<copa>/<rol>/rankings-<pc>.json
+    - datos_pvpoke/training/    (opcional) analysis/ y teams/ por formato y PC
 
-Estructura esperada dentro de VibreGO/rankings:
-    - rankings/all/<rol>/rankings-1500.json   (Liga Super)
-    - rankings/all/<rol>/rankings-2500.json   (Liga Ultra, opcional)
-    - rankings/all/<rol>/rankings-10000.json  (Liga Master, opcional)
-    - rankings/<copa>/<rol>/rankings-<pc>.json (Copas temáticas detectadas automáticamente)
+Salida pública (solo esto se despliega en Cloudflare, ver wrangler.jsonc):
+    - dist/index.html
+    - dist/sitemap.xml
+    - dist/data/dex.json, eventos.json, meta_teams.json, liga_<id>.json
+    - dist/liga-super/, dist/liga-ultra/, dist/liga-master/, dist/copa-*/ (SEO estático Top 20)
+    - Se eliminan en dist/ las carpetas liga-*/copa-* y los liga_*.json que ya no correspondan.
 
-Estructura opcional dentro de VibreGO/training:
-    - training/analysis/<formato>/<pc>.json   (Análisis de equipos del meta)
-    - training/teams/<formato>/<pc>.json      (Equipos de entrenamiento por liga/copa)
+Informe local (no público): datos_pvpoke/ataques_sin_traducir.txt, solo si hay ataques sin traducir.
 
-Archivos generados en VibreGO/:
-    - data/dex.json
-    - data/eventos.json
-    - data/meta_teams.json
-    - data/liga_<id>.json (uno por cada liga o copa activa)
-    - index.html
-    - liga-super/index.html, liga-ultra/index.html, liga-master/index.html (SEO estático Top 20)
-    - sitemap.xml
+Nota sobre ejecución local: index.html carga los datos con fetch() desde data/*.json,
+así que sírvelo por HTTP (por ejemplo: `python -m http.server -d dist`) y no con file://.
 
 Datos de PvPoke (MIT, Copyright (c) 2019 pvpoke). Conserva el aviso de licencia.
 """
 from datetime import datetime, timezone
 from html import escape as html_escape
+import importlib.util
 import json
 import math
 import os
 import re
+import shutil
 import struct
 import sys
 from pathlib import Path
@@ -44,22 +43,34 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-RANKINGS_DIR = BASE_DIR / "rankings"
-TRAINING_DIR = BASE_DIR / "training"
-GAMEMASTER = BASE_DIR / "gamemaster.json"
-RANKING_SUPER = RANKINGS_DIR / "all" / "overall" / "rankings-1500.json"
-EVENTOS_JSON = BASE_DIR / "eventos.json"
+SCRIPT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SCRIPT_DIR.parent                 # raíz del repositorio
+CONFIG_DIR = ROOT_DIR / "config"
+PVPOKE_DIR = ROOT_DIR / "datos_pvpoke"       # datos crudos de PvPoke (ignorados por Git)
+DIST_DIR = ROOT_DIR / "dist"                 # salida pública: lo único que se despliega
+
+CONFIG_JSON = CONFIG_DIR / "config.json"
+EVENTOS_JSON = CONFIG_DIR / "eventos.json"
 TEMPLATE_HTML = next(
     (
-        BASE_DIR / name
+        SCRIPT_DIR / name
         for name in ("template.html", "template_12.html", "template_11.html", "template_8.html", "template_7.html", "template_6.html", "template_5.html")
-        if (BASE_DIR / name).exists()
+        if (SCRIPT_DIR / name).exists()
     ),
-    BASE_DIR / "template.html",
+    SCRIPT_DIR / "template.html",
 )
-OUTPUT_HTML = BASE_DIR / "index.html"
+LICENSE_TXT = ROOT_DIR / "LICENSE.txt"
+
+GAMEMASTER = PVPOKE_DIR / "gamemaster.json"
+FORMATS_PHP = PVPOKE_DIR / "formats.php"
+RANKINGS_DIR = PVPOKE_DIR / "rankings"
+TRAINING_DIR = PVPOKE_DIR / "training"
+RANKING_SUPER = RANKINGS_DIR / "all" / "overall" / "rankings-1500.json"
+
+DATA_DIR = DIST_DIR / "data"
+OUTPUT_HTML = DIST_DIR / "index.html"
+SITEMAP_XML = DIST_DIR / "sitemap.xml"
+ATAQUES_TXT = PVPOKE_DIR / "ataques_sin_traducir.txt"   # informe local, no público
 TOP = 200
 MAX_META_TEAMS = 6
 
@@ -71,8 +82,111 @@ SITE_BASE_URL = (
     or "https://vivrego.eduardoedu1223r.workers.dev"
 ).strip().rstrip("/")
 
-CONFIG_JSON = BASE_DIR / "config.json"
-COPAS_ACTIVAS_ACTUALES = json.loads(CONFIG_JSON.read_text(encoding="utf-8"))["copas_activas"]
+
+def _cargar_modulo_formats_php():
+    """Carga `scripts/formats_php.py` con soporte para ejecución directa o aislada."""
+    if str(SCRIPT_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPT_DIR))
+    try:
+        import formats_php as mod  # type: ignore
+        return mod
+    except ImportError:
+        mod_path = SCRIPT_DIR / "formats_php.py"
+        spec = importlib.util.spec_from_file_location("formats_php", mod_path)
+        if spec is None or spec.loader is None:
+            raise
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+
+_MOD_FORMATS_PHP = _cargar_modulo_formats_php()
+MIN_FORMATOS_PHP = _MOD_FORMATS_PHP.MIN_FORMATOS_PHP
+_limpiar_comentarios_php = _MOD_FORMATS_PHP._limpiar_comentarios_php
+_encontrar_cierre_delimitador = _MOD_FORMATS_PHP._encontrar_cierre_delimitador
+_extraer_cuerpo_formats_php = _MOD_FORMATS_PHP._extraer_cuerpo_formats_php
+_extraer_bloques_elemento_php = _MOD_FORMATS_PHP._extraer_bloques_elemento_php
+_leer_valor_clave_php = _MOD_FORMATS_PHP._leer_valor_clave_php
+_interpretar_booleano_php = _MOD_FORMATS_PHP._interpretar_booleano_php
+_normalizar_slug_copa = _MOD_FORMATS_PHP._normalizar_slug_copa
+parsear_formats_php = _MOD_FORMATS_PHP.parsear_formats_php
+
+
+def obtener_copas_activas():
+    """Resuelve la lista de copas activas desde config/config.json y datos_pvpoke/formats.php."""
+    try:
+        cfg = json.loads(CONFIG_JSON.read_text(encoding="utf-8"))
+        if not isinstance(cfg, dict):
+            raise ValueError("config.json debe contener un objeto JSON")
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Error en {CONFIG_JSON}: {exc}")
+
+    modo = str(cfg.get("modo") or "manual").strip().lower()
+    if modo not in ("auto", "manual"):
+        raise SystemExit(f'Error en {CONFIG_JSON}: "modo" debe ser "auto" o "manual" (recibido: {modo!r})')
+
+    ignorar_raw = cfg.get("ignorar_copas", [])
+    if not isinstance(ignorar_raw, list) or not all(isinstance(x, str) for x in ignorar_raw):
+        raise SystemExit(f'Error en {CONFIG_JSON}: "ignorar_copas" debe ser una lista de textos')
+    ignorar = {_normalizar_slug_copa(x) for x in ignorar_raw if _normalizar_slug_copa(x)}
+
+    if modo == "auto":
+        if not FORMATS_PHP.exists():
+            print(f"Aviso: {FORMATS_PHP.name} no encontrado; usando 'copas_activas' de respaldo.")
+        else:
+            try:
+                contenido_php = FORMATS_PHP.read_text(encoding="utf-8")
+                formatos = parsear_formats_php(contenido_php)
+                if len(formatos) < MIN_FORMATOS_PHP:
+                    raise ValueError(
+                        f"se parsearon solo {len(formatos)} entradas en $formats (estructura de formats.php alterada o truncada)"
+                    )
+
+                detectadas = set()
+                for item in formatos:
+                    cup = _normalizar_slug_copa(item.get("cup"))
+                    if not cup or cup == "all":
+                        continue
+                    if item.get("showCup") is not True:
+                        continue
+                    if item.get("hideRankings") is True:
+                        continue
+
+                    cp = item.get("cp")
+                    cp_int = cp if isinstance(cp, int) and not isinstance(cp, bool) else None
+                    clave = f"{cup}_{cp_int}" if cp_int is not None else cup
+
+                    if cup in ignorar or clave in ignorar:
+                        continue
+                    detectadas.add(clave)
+
+                return sorted(
+                    detectadas,
+                    key=lambda s: (
+                        (s.rsplit("_", 1)[0], int(s.rsplit("_", 1)[1]))
+                        if "_" in s and s.rsplit("_", 1)[1].isdigit()
+                        else (s, 0)
+                    ),
+                )
+            except (OSError, ValueError) as exc:
+                print(f"Aviso: No se pudo leer {FORMATS_PHP.name} ({exc}). Usando 'copas_activas' de respaldo.")
+
+    copas_respaldo = cfg.get("copas_activas")
+    if not isinstance(copas_respaldo, list) or not all(isinstance(c, str) for c in copas_respaldo):
+        raise SystemExit(f'Error en {CONFIG_JSON}: "copas_activas" debe ser una lista de textos')
+
+    vistas = set()
+    resultado = []
+    for c in copas_respaldo:
+        slug = c.strip()
+        slug_norm = _normalizar_slug_copa(slug)
+        if slug and slug_norm not in ignorar and slug_norm not in vistas:
+            vistas.add(slug_norm)
+            resultado.append(slug)
+    return resultado
+
+
+COPAS_ACTIVAS_ACTUALES = obtener_copas_activas()
 
 # Diccionario de traducción al español para carpetas de copas temáticas en rankings/
 NOMBRES_COPAS = {
@@ -838,7 +952,7 @@ def descubrir_ligas_y_copas():
 
 LIGAS_CFG = descubrir_ligas_y_copas()
 
-for req in (GAMEMASTER, RANKING_SUPER, TEMPLATE_HTML, BASE_DIR / "LICENSE.txt"):
+for req in (GAMEMASTER, RANKING_SUPER, TEMPLATE_HTML, LICENSE_TXT):
     if not req.exists():
         raise FileNotFoundError(f"Falta el archivo requerido: {req}")
 
@@ -1388,8 +1502,8 @@ def render_html_page(
     return html
 
 
-copas_activas_norm = {c.strip().lower() for c in COPAS_ACTIVAS_ACTUALES}
-copas_orden_lista = [c.strip().lower() for c in COPAS_ACTIVAS_ACTUALES]
+copas_activas_norm = {_normalizar_slug_copa(c) for c in COPAS_ACTIVAS_ACTUALES}
+copas_orden_lista = [_normalizar_slug_copa(c) for c in COPAS_ACTIVAS_ACTUALES]
 datos_ligas = {}
 meta_ligas = {}
 meta_teams = {}
@@ -1398,9 +1512,10 @@ copas_omitidas = []
 ligas_principales_cfg = [c for c in LIGAS_CFG if not c["is_cup"]]
 copas_cfg = [c for c in LIGAS_CFG if c["is_cup"]]
 
+
 def _orden_copa(cfg):
-    k = cfg["key"].lower()
-    f = cfg["folder"].lower()
+    k = _normalizar_slug_copa(cfg["key"])
+    f = _normalizar_slug_copa(cfg["folder"])
     es_activa = k in copas_activas_norm or f in copas_activas_norm
     if es_activa:
         pos = min(
@@ -1410,6 +1525,7 @@ def _orden_copa(cfg):
         return (0, pos, cfg["label"].lower(), cfg["pc"])
     return (1, 999, cfg["label"].lower(), cfg["pc"])
 
+
 copas_cfg_ordenadas = sorted(copas_cfg, key=_orden_copa)
 
 for cfg in ligas_principales_cfg + copas_cfg_ordenadas:
@@ -1417,7 +1533,8 @@ for cfg in ligas_principales_cfg + copas_cfg_ordenadas:
     if res_liga:
         is_cup = bool(cfg["is_cup"])
         es_activa = True if not is_cup else (
-            cfg["key"].lower() in copas_activas_norm or cfg["folder"].lower() in copas_activas_norm
+            _normalizar_slug_copa(cfg["key"]) in copas_activas_norm
+            or _normalizar_slug_copa(cfg["folder"]) in copas_activas_norm
         )
         datos_ligas[cfg["key"]] = res_liga
         meta_ligas[cfg["key"]] = {
@@ -1450,7 +1567,7 @@ faltantes = sorted(
     if mid not in ATAQUES_ES
     and not (mid.endswith("_PLUS") and mid[:-5] in ATAQUES_ES)
 )
-ataques_txt = BASE_DIR / "ataques_sin_traducir.txt"
+ataques_txt = ATAQUES_TXT
 if faltantes:
     with ataques_txt.open("w", encoding="utf-8") as f_out:
         for mid, mname in faltantes:
@@ -1461,7 +1578,7 @@ elif ataques_txt.exists():
 dex = construir_dex(gm.get("pokemon", []))
 eventos = cargar_eventos()
 
-# Exportar datos externos a la carpeta data/ eliminando JSON huérfanos anteriores
+# Exportar datos externos a dist/data/ eliminando JSON huérfanos anteriores
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 archivos_liga_validos = {f"liga_{liga_id}.json" for liga_id in datos_ligas}
 archivos_huerfanos_eliminados = []
@@ -1493,12 +1610,12 @@ if raw_ts:
 else:
     ts_actualizacion = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S (UTC)")
 
-with (BASE_DIR / "LICENSE.txt").open(encoding="utf-8") as f:
+with LICENSE_TXT.open(encoding="utf-8") as f:
     lic = f.read().replace("&", "&amp;").replace("<", "&lt;")
 
 base_url_clean = SITE_BASE_URL.rstrip("/")
 
-# 1. Generar index.html en la raíz
+# 1. Generar dist/index.html
 home_html = render_html_page(
     template_str=template_src,
     league_meta_json=league_meta_json,
@@ -1552,24 +1669,21 @@ for lg_key, m_info in meta_ligas.items():
             "priority": "0.8",
         })
 
-# Eliminar carpetas estáticas de copas que ya no estén activas
-slugs_copas_validos = {pg["slug"] for pg in PAGINAS_ESTATICAS if pg["slug"].startswith("copa-")}
-for vieja_copa_dir in BASE_DIR.glob("copa-*"):
-    if vieja_copa_dir.is_dir() and vieja_copa_dir.name not in slugs_copas_validos:
-        idx_file = vieja_copa_dir / "index.html"
-        if idx_file.exists():
-            idx_file.unlink()
-        try:
-            vieja_copa_dir.rmdir()
-        except OSError:
-            pass
+# 2b. Limpiar en dist/ las carpetas liga-*/copa-* huérfanas (ligas o copas que ya no se generan)
+slugs_validos = {pg["slug"] for pg in PAGINAS_ESTATICAS if pg["league"] in datos_ligas}
+carpetas_huerfanas_eliminadas = []
+for patron in ("liga-*", "copa-*"):
+    for carpeta in DIST_DIR.glob(patron):
+        if carpeta.is_dir() and carpeta.name not in slugs_validos:
+            shutil.rmtree(carpeta)
+            carpetas_huerfanas_eliminadas.append(carpeta.name)
 
 paginas_generadas = []
 for pg in PAGINAS_ESTATICAS:
     lg_key = pg["league"]
     if lg_key not in datos_ligas:
         continue
-    sub_dir = BASE_DIR / pg["slug"]
+    sub_dir = DIST_DIR / pg["slug"]
     sub_dir.mkdir(parents=True, exist_ok=True)
     ssr_html = render_ssr_top20(datos_ligas[lg_key])
     sub_html = render_html_page(
@@ -1588,7 +1702,7 @@ for pg in PAGINAS_ESTATICAS:
         f.write(sub_html)
     paginas_generadas.append(f"{pg['slug']}/index.html")
 
-# 3. Generar sitemap.xml en la raíz con las rutas estáticas generadas
+# 3. Generar dist/sitemap.xml con las rutas estáticas generadas
 fecha_sitemap = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 rutas_sitemap = [(f"{base_url_clean}/", "1.0", "daily")]
 for pg in PAGINAS_ESTATICAS:
@@ -1610,7 +1724,7 @@ sitemap_xml = (
     f"{sitemap_entries}\n"
     "</urlset>\n"
 )
-with (BASE_DIR / "sitemap.xml").open("w", encoding="utf-8") as f:
+with SITEMAP_XML.open("w", encoding="utf-8") as f:
     f.write(sitemap_xml)
 
 ligas_principales = [k for k, m in meta_ligas.items() if not m["isCup"]]
@@ -1618,21 +1732,23 @@ copas_activas = [k for k, m in meta_ligas.items() if m["isCup"] and m["active"]]
 copas_inactivas = [k for k, m in meta_ligas.items() if m["isCup"] and not m["active"]]
 resumen_ligas = ", ".join(f"{k}: {len(v)}" for k, v in datos_ligas.items())
 resumen_meta = ", ".join(f"{k}: {len(v)}" for k, v in meta_teams.items()) or "sin datos en training/"
-print(f"Generados JSON en {DATA_DIR.name}/ ({resumen_ligas}; dex: {len(dex)}).")
+print(f"Generados JSON en {DATA_DIR.relative_to(ROOT_DIR)}/ ({resumen_ligas}; dex: {len(dex)}).")
 print(f"Ligas principales ({len(ligas_principales)}): {', '.join(ligas_principales) or 'ninguna'}.")
 print(f"Copas activas ({len(copas_activas)}): {', '.join(copas_activas) or 'ninguna'}.")
 print(f"Copas inactivas ({len(copas_inactivas)}): {', '.join(copas_inactivas) or 'ninguna'}.")
 if archivos_huerfanos_eliminados:
     print(f"Archivos liga_*.json huérfanos eliminados ({len(archivos_huerfanos_eliminados)}): {', '.join(sorted(archivos_huerfanos_eliminados))}.")
+if carpetas_huerfanas_eliminadas:
+    print(f"Carpetas huérfanas eliminadas de dist/ ({len(carpetas_huerfanas_eliminadas)}): {', '.join(sorted(carpetas_huerfanas_eliminadas))}.")
 if copas_omitidas:
     print(f"Copas omitidas por estar vacías o sin datos válidos ({len(copas_omitidas)}): {', '.join(copas_omitidas)}.")
-print(f"Generado {OUTPUT_HTML.name} (actualización: {ts_actualizacion}).")
+print(f"Generado {OUTPUT_HTML.relative_to(ROOT_DIR)} (actualización: {ts_actualizacion}).")
 if paginas_generadas:
     print(f"Páginas estáticas SEO generadas: {', '.join(paginas_generadas)} y sitemap.xml.")
 print(f"Equipos del meta ({resumen_meta}).")
 print(f"Eventos cargados: {len(eventos)}.")
 if faltantes:
-    print(f"Ataques sin traducir ({len(faltantes)}/{len(usados)}) guardados en ataques_sin_traducir.txt:")
+    print(f"Ataques sin traducir ({len(faltantes)}/{len(usados)}) guardados en {ATAQUES_TXT.relative_to(ROOT_DIR)}:")
     for mid, mname in faltantes:
         print(f"  {mid}: {mname}")
 else:

@@ -1,0 +1,15 @@
+{
+  "modo": "auto",
+  "ignorar_copas": [
+    "custom",
+    "championshipseries",
+    "battlefrontiermaster",
+    "spectral",
+    "cauldron",
+    "fable",
+    "gymbreakers",
+    "laic2027",
+    "laic2027gbl"
+  ],
+  "copas_activas": ["mega"]
+}

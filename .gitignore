@@ -1,18 +1,17 @@
-# .gitignore: lo que Git NO versiona (entradas descargadas y archivos locales/temporales).
-# No afecta a lo que Wrangler despliega: eso lo decide .assetsignore.
+# Datos crudos de PvPoke: el workflow los descarga en cada ejecución
+datos_pvpoke/
 
-# Entradas que el workflow descarga de PvPoke en cada ejecución
-gamemaster.json
-rankings/
-training/
-_pvpoke/
+# Informe local de traducciones pendientes (por si aparece fuera de datos_pvpoke/)
+ataques_sin_traducir.txt
 
 # Caché de Python
 __pycache__/
-*.pyc
+*.py[cod]
 
 # Herramientas locales
 .wrangler/
 node_modules/
 .env*
 .dev.vars*
+
+# dist/ NO se ignora: es la salida pública que el bot versiona y Cloudflare despliega.

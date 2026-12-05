@@ -4,18 +4,25 @@ on:
   schedule:
     - cron: "0 9 * * 1,4"        # lunes y jueves, 09:00 UTC
   workflow_dispatch:
-  push:                           # al editar eventos/config en main: validar y reconstruir
+  push:                           # al editar eventos, config o scripts en main: validar y reconstruir
     branches: [main]
-    paths: ["eventos.json", "config.json"]
+    paths:
+      - "config/eventos.json"
+      - "config/config.json"
+      - "scripts/**"
   pull_request:                   # al proponer cambios en una rama: SOLO validar, sin build
-    paths: ["eventos.json", "config.json"]
+    paths:
+      - "config/eventos.json"
+      - "config/config.json"
+      - "scripts/**"
 
 permissions:
   contents: write
 
 env:
-  # Define la variable SITE_URL en Settings > Variables si cambias de dominio
-  VIVREGO_SITE_URL: ${{ vars.SITE_URL || 'https://vivrego.pages.dev' }}
+  # Cambia la variable SITE_URL en Settings > Secrets and variables > Actions > Variables
+  # si el dominio de Cloudflare es otro.
+  VIVREGO_SITE_URL: ${{ vars.SITE_URL || 'https://vivrego.eduardoedu1223r.workers.dev' }}
 
 jobs:
   validar:
@@ -26,7 +33,7 @@ jobs:
         with:
           python-version: "3.12"
       # Falla en segundos, antes de descargar nada de PvPoke
-      - name: Validar config.json y eventos.json
+      - name: Validar config/ y archivos del proyecto
         run: python scripts/validar.py fuentes
 
   build:
@@ -45,7 +52,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Restaurar caché de datos_pvpoke/
+        uses: actions/cache@v4
+        with:
+          path: datos_pvpoke
+          key: datos_pvpoke-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            datos_pvpoke-${{ runner.os }}-
+            datos_pvpoke-
+
       - name: Descargar datos de PvPoke
+        id: descargar_pvpoke
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: pvpoke/pvpoke
@@ -53,62 +71,99 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             src/data/gamemaster.json
+            src/data/gamemaster/formats.php
             src/data/rankings
             src/data/training
 
-      # Validar lo descargado (incluye las copas de config.json) ANTES de tocar el proyecto
+      - name: Verificar descarga o respaldo en datos_pvpoke/
+        id: estado_pvpoke
+        shell: bash
+        run: |
+          if [ "${{ steps.descargar_pvpoke.outcome }}" = "success" ] && [ -f "_pvpoke/src/data/gamemaster.json" ] && [ -d "_pvpoke/src/data/rankings" ]; then
+            echo "usar_descarga=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          rm -rf _pvpoke
+
+          if [ -s "datos_pvpoke/gamemaster.json" ] && [ -d "datos_pvpoke/rankings" ] && [ -n "$(find datos_pvpoke/rankings -maxdepth 3 -name 'rankings-*.json' -print -quit 2>/dev/null)" ]; then
+            echo "::warning::Falló la descarga de pvpoke/pvpoke; se reutilizarán los datos existentes en datos_pvpoke/ (restaurados desde caché o del runner)."
+            if [ -f "config/config.json" ] && [ ! -s "datos_pvpoke/formats.php" ]; then
+              modo_auto="$(python3 -c 'import json; from pathlib import Path; raw = json.loads(Path("config/config.json").read_text(encoding="utf-8")); print("1" if isinstance(raw, dict) and str(raw.get("modo") or "").strip().lower() == "auto" else "0")' 2>/dev/null || echo "0")"
+              if [ "$modo_auto" = "1" ]; then
+                echo "::warning::config/config.json está en modo \"auto\" pero datos_pvpoke/formats.php no existe o está vacío: build_data.py usará el respaldo de copas_activas y validar.py proyecto podría fallar."
+              fi
+            fi
+            echo "usar_descarga=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "::error::Falló la descarga de pvpoke/pvpoke y no existen datos válidos previos en datos_pvpoke/ (ni en caché ni en el runner)."
+          exit 1
+
+      # Validar lo descargado (incluye las copas de config/config.json) ANTES de tocar el proyecto
       - name: Validar datos descargados
+        if: steps.estado_pvpoke.outputs.usar_descarga == 'true'
         run: python scripts/validar.py pvpoke _pvpoke/src/data
 
-      - name: Copiar datos al proyecto
+      - name: Copiar datos a datos_pvpoke/
+        if: steps.estado_pvpoke.outputs.usar_descarga == 'true'
         run: |
-          cp _pvpoke/src/data/gamemaster.json ./gamemaster.json
-          rm -rf rankings training
-          cp -r _pvpoke/src/data/rankings ./rankings
-          [ -d _pvpoke/src/data/training ] && cp -r _pvpoke/src/data/training ./training || true
+          mkdir -p datos_pvpoke
+          cp _pvpoke/src/data/gamemaster.json datos_pvpoke/gamemaster.json
+          [ -f _pvpoke/src/data/gamemaster/formats.php ] && cp _pvpoke/src/data/gamemaster/formats.php datos_pvpoke/formats.php || true
+          rm -rf datos_pvpoke/rankings datos_pvpoke/training
+          cp -r _pvpoke/src/data/rankings datos_pvpoke/rankings
+          [ -d _pvpoke/src/data/training ] && cp -r _pvpoke/src/data/training datos_pvpoke/training || true
           rm -rf _pvpoke
 
       - name: Validar proyecto
         run: python scripts/validar.py proyecto
 
-      - name: Generar sitio
-        run: python build_data.py
+      - name: Generar sitio en dist/
+        run: python scripts/build_data.py
 
-      # Solo se versionan los archivos generados
-      - name: Commit y push (solo rutas generadas)
+      # Solo se versiona dist/ (salida pública). "add -A -- dist/" ya registra también los
+      # archivos que build_data.py haya eliminado dentro de dist/ (ligas o copas huérfanas).
+      - name: Commit y push (solo dist/)
         run: |
           git config user.name "vivrego-bot"
           git config user.email "bot@users.noreply.github.com"
 
-          # Diagnóstico: qué cambió tras el build (queda en el log)
-          echo "--- git status tras el build ---"
+          # Red de seguridad antes de stagear y comprometer: los cambios en archivos versionados
+          # fuera de dist/ se descartan y los archivos sin seguimiento fuera de dist/
+          # (excepto datos_pvpoke/) se limpian para que no contaminen el árbol ni bloqueen el rebase.
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "::warning::Cambios inesperados en archivos versionados; se descartan antes de comprometer dist/:"
+            git status --short --untracked-files=no | head -40
+            git restore .
+          fi
+
+          untracked_fuera="$(git ls-files --others --exclude-standard -- ':!dist' ':!dist/**' ':!datos_pvpoke' ':!datos_pvpoke/**')"
+          if [ -n "$untracked_fuera" ]; then
+            echo "::warning::Archivos sin seguimiento fuera de dist/ y datos_pvpoke/; se eliminan antes de comprometer dist/:"
+            printf '%s\n' "$untracked_fuera" | head -40
+            while IFS= read -r ruta_untracked; do
+              [ -n "$ruta_untracked" ] && rm -rf -- "$ruta_untracked"
+            done <<EOF
+$untracked_fuera
+EOF
+          fi
+
+          # Diagnóstico: qué cambió en el repositorio tras la limpieza previa al commit
+          echo "--- git status tras limpieza previa al commit ---"
           git status --short | head -40
 
-          # Solo rutas generadas. Se omite la que no exista ni esté versionada
-          # (ataques_sin_traducir.txt solo se crea si hay ataques sin traducir).
-          for ruta in data index.html 'liga-*' sitemap.xml ataques_sin_traducir.txt; do
-            if git ls-files --error-unmatch -- "$ruta" >/dev/null 2>&1 || compgen -G "$ruta" >/dev/null; then
-              git add -A -- "$ruta"
-            fi
-          done
+          git add -A -- dist/
 
           if git diff --cached --quiet; then
             echo "Sin cambios que publicar."
             exit 0
           fi
-          git commit -m "Actualización automática de datos"
-
-          # Red de seguridad: un cambio en archivos versionados que NO son rutas generadas
-          # (p. ej. rankings/ o gamemaster.json si siguen versionados) no se publica y
-          # bloquearía el rebase ("You have unstaged changes"). Se avisa y se descarta.
-          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-            echo "::warning::Cambios inesperados en archivos versionados; se descartan antes del rebase:"
-            git status --short --untracked-files=no | head -40
-            git restore .
-          fi
+          git commit -m "Actualización automática de dist/"
 
           # En un rebase, -X theirs da prioridad a NUESTRO commit (el recién generado)
-          # si un archivo generado entra en conflicto con el remoto.
+          # si un archivo de dist/ entra en conflicto con el remoto.
           for intento in 1 2 3; do
             if git pull --rebase -X theirs origin main && git push origin HEAD:main; then
               exit 0
@@ -119,3 +174,7 @@ jobs:
           done
           echo "::error::No se pudo hacer push tras 3 intentos."
           exit 1
+```[cite: 20]
+
+### Argumento en contra de incluir `scripts/**` en `paths`
+Incluir todo `scripts/**` dispara el workflow ante cualquier edición dentro de `scripts/` (incluidos archivos auxiliares o pruebas que no requieran reconstruir `dist/` de inmediato), aumentando el consumo de minutos de GitHub Actions y commits automáticos en `dist/` si hay cambios en la rama `main`[cite: 20].
