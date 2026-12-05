@@ -1,10 +1,10 @@
-import os
 import json
+import os
 import re
-import sys
 import shutil
+import sys
 from datetime import datetime, timezone
-from formats_php import cargar_copas_desde_php
+from formats_php import FormatsPhpError, cargar_copas_desde_php
 
 # ==========================================
 # CONFIGURACION BASE
@@ -16,6 +16,8 @@ DIST_DIR     = os.path.join(PROJECT_ROOT, "dist")
 TMP_DIST_DIR = os.path.join(PROJECT_ROOT, ".dist_tmp")
 OLD_DIST_DIR = os.path.join(PROJECT_ROOT, ".dist_old")
 SITE_URL     = "https://vivrego.eduardoedu1223r.workers.dev"
+MAX_RANK_ENTRIES = 250
+MAX_SSR_ROWS     = 100
 
 LIGAS_PRINCIPALES = {
     "great":  {"nombre": "Liga Super",  "slug": "super",  "cp": 1500,  "desc": "Meta abierto hasta 1500 PC"},
@@ -71,17 +73,15 @@ class DataAuditor:
     def __init__(self):
         self.fatales = []
         self.warnings = []
-        self.formatos = {}  # {fmt_key: {"roles_ok": {}, "roles_faltantes": [], "roles_invalidos": []}}
+        self.formatos = {}
 
     def registrar_fatal(self, archivo, detalle):
-        msg = f"[FATAL] {archivo}: {detalle}"
         self.fatales.append({"archivo": archivo, "detalle": detalle})
-        print(f"  {msg}")
+        print(f"  [FATAL] {archivo}: {detalle}")
 
     def registrar_warn(self, archivo, detalle):
-        msg = f"[WARN]  {archivo}: {detalle}"
         self.warnings.append({"archivo": archivo, "detalle": detalle})
-        print(f"  {msg}")
+        print(f"  [WARN]  {archivo}: {detalle}")
 
     def init_formato(self, fmt_key, nombre, es_principal=False):
         self.formatos[fmt_key] = {
@@ -212,7 +212,8 @@ def validar_registro_ranking(r):
         return False
     if "speciesId" not in r or "score" not in r:
         return False
-    return isinstance(r["score"], (int, float)) and r["score"] > 0
+    score = r["score"]
+    return isinstance(score, (int, float)) and not isinstance(score, bool) and score > 0
 
 
 # ==========================================
@@ -273,11 +274,16 @@ def esc_html(s):
 
 
 def cargar_config(auditor):
-    ruta = os.path.join(SCRIPT_DIR, "config.json")
-    cfg = leer_json_estricto(ruta, auditor, obligatorio=False, tipo_esperado=dict)
-    if not cfg:
-        return {"modo_copas": "auto", "copas_activas": [], "copas_ignoradas": []}
-    return cfg
+    candidatos = [
+        os.path.join(SCRIPT_DIR, "config.json"),
+        os.path.join(PROJECT_ROOT, "config", "config.json"),
+    ]
+    for ruta in candidatos:
+        if os.path.exists(ruta):
+            cfg = leer_json_estricto(ruta, auditor, obligatorio=False, tipo_esperado=dict)
+            if isinstance(cfg, dict):
+                return cfg
+    return {"modo_copas": "auto", "copas_activas": [], "copas_ignoradas": []}
 
 
 # ==========================================
@@ -356,16 +362,40 @@ def cargar_pvpoke(auditor):
         auditor.registrar_fatal("gamemaster/formats.php", "Archivo esencial para detectar copas no encontrado")
         raise BuildError("Falta formats.php")
 
-    copas_php = cargar_copas_desde_php(php_path)
+    try:
+        copas_php = cargar_copas_desde_php(php_path)
+    except FormatsPhpError as exc:
+        auditor.registrar_fatal("gamemaster/formats.php", str(exc))
+        raise BuildError(f"Error en formats.php: {exc}") from exc
+
     copas_activas = {}
-    if cfg.get("modo_copas") == "manual":
+    modo_copas = str(cfg.get("modo_copas") or cfg.get("modo") or "auto").strip().lower()
+    ignoradas = set(cfg.get("copas_ignoradas") or cfg.get("ignorar_copas") or [])
+
+    if modo_copas == "manual":
         for c in cfg.get("copas_activas", []):
-            cid = c["id"]
-            copas_activas[cid] = {"nombre": c["nombre"], "cp": c.get("cp", 1500), "desc": c.get("desc", "Copa tematica")}
+            if isinstance(c, dict) and c.get("id"):
+                cid = c["id"]
+                if cid not in ignoradas:
+                    copas_activas[cid] = {
+                        "nombre": c.get("nombre", cid),
+                        "slug": c.get("slug", cid),
+                        "cp": c.get("cp", 1500),
+                        "desc": c.get("desc", "Copa tematica"),
+                    }
+            elif isinstance(c, str) and c.strip() and c.strip() not in ignoradas:
+                cid = c.strip()
+                base_info = copas_php.get(cid, {})
+                copas_activas[cid] = {
+                    "nombre": base_info.get("nombre", cid),
+                    "slug": base_info.get("slug", cid),
+                    "cp": base_info.get("cp", 1500),
+                    "desc": base_info.get("desc", "Copa tematica"),
+                }
     else:
-        ignoradas = set(cfg.get("copas_ignoradas", []))
         for cid, info in copas_php.items():
-            if cid not in ignoradas and os.path.isdir(os.path.join(rk_dir, cid)):
+            slug_dir = info.get("slug", cid)
+            if cid not in ignoradas and slug_dir not in ignoradas and os.path.isdir(os.path.join(rk_dir, slug_dir)):
                 copas_activas[cid] = info
 
     todos_formatos = {}
@@ -377,6 +407,7 @@ def cargar_pvpoke(auditor):
     rankings_out = {}
     for fmt_key, fmt_info in todos_formatos.items():
         cp = fmt_info["cp"]
+        carpeta_copa = fmt_info.get("slug", fmt_key)
         es_principal = fmt_info["es_principal"]
         auditor.init_formato(fmt_key, fmt_info["nombre"], es_principal=es_principal)
         rankings_out[fmt_key] = {
@@ -389,7 +420,7 @@ def cargar_pvpoke(auditor):
         }
 
         for rol_key, _rol_nombre in ROLES_PVPOKE:
-            fpath = os.path.join(rk_dir, fmt_key, rol_key, f"rankings-{cp}.json")
+            fpath = os.path.join(rk_dir, carpeta_copa, rol_key, f"rankings-{cp}.json")
             rel_fpath = os.path.relpath(fpath, PROJECT_ROOT)
 
             if not os.path.exists(fpath):
@@ -403,9 +434,12 @@ def cargar_pvpoke(auditor):
                 auditor.registrar_rol(fmt_key, rol_key, "invalido", motivo="JSON corrupto o estructura incorrecta")
                 continue
 
+            if len(raw_rk) > MAX_RANK_ENTRIES:
+                auditor.registrar_warn(rel_fpath, f"Truncado de {len(raw_rk)} a {MAX_RANK_ENTRIES} entradas")
+
             lista_limpia = []
             invalidos_rk = 0
-            for idx, r in enumerate(raw_rk[:250], start=1):
+            for idx, r in enumerate(raw_rk[:MAX_RANK_ENTRIES], start=1):
                 if not validar_registro_ranking(r):
                     invalidos_rk += 1
                     continue
@@ -478,7 +512,11 @@ def cargar_pvpoke(auditor):
 # CARGA DE EVENTOS Y CONTRATO MODULAR (template-v3)
 # ==========================================
 def cargar_eventos(auditor):
-    ruta = os.path.join(SCRIPT_DIR, "eventos.json")
+    candidatos = [
+        os.path.join(SCRIPT_DIR, "eventos.json"),
+        os.path.join(PROJECT_ROOT, "config", "eventos.json"),
+    ]
+    ruta = next((r for r in candidatos if os.path.exists(r)), candidatos[0])
     raw = leer_json_estricto(ruta, auditor, obligatorio=True, tipo_esperado=list)
     if raw is None:
         raise BuildError("Falta eventos.json o tiene formato invalido.")
@@ -486,12 +524,12 @@ def cargar_eventos(auditor):
     validos = []
     for i, ev in enumerate(raw):
         if not isinstance(ev, dict) or not all(k in ev for k in ("titulo", "inicio", "fin", "tipo")):
-            auditor.registrar_warn("src/eventos.json", f"Evento en indice {i} omitido por faltar titulo/inicio/fin/tipo")
+            auditor.registrar_warn("eventos.json", f"Evento en indice {i} omitido por faltar titulo/inicio/fin/tipo")
             continue
         validos.append(ev)
 
     if not validos:
-        auditor.registrar_fatal("src/eventos.json", "Ningun evento valido tras validar estructura")
+        auditor.registrar_fatal("eventos.json", "Ningun evento valido tras validar estructura")
         raise BuildError("eventos.json no contiene eventos validos.")
     return validos
 
@@ -592,7 +630,7 @@ def render_ssr_grid_modular(lista_liga, league_slug, league_meta):
         return '<p class="mu">No hay datos cargados para esta liga todavía.</p>'
     cap_txt = league_meta.get("capTxt", "con su mejor IV")
     filas = []
-    for idx, p in enumerate(lista_liga[:100], start=1):
+    for idx, p in enumerate(lista_liga[:MAX_SSR_ROWS], start=1):
         tags = []
         if p["i"].endswith("_shadow"):
             tags.append('<span class="tag red">Oscuro (+20 % coste)</span>')
@@ -655,8 +693,8 @@ def generar_ssr_top20(rankings_out, pokemon_map, moves_map, auditor):
         fast_name = moves_map.get(item["fast"], {}).get("nombre", item["fast"])
         ch_names = " / ".join(moves_map.get(c, {}).get("nombre", c) for c in item["charged"])
         filas.append(
-            f"<tr><td>#{item['rank']}</td><td><strong>{item['nombre']}</strong> ({'/'.join(tipos)})</td>"
-            f"<td>{item['score']}</td><td>{fast_name} + {ch_names}</td></tr>"
+            f"<tr><td>#{item['rank']}</td><td><strong>{esc_html(item['nombre'])}</strong> ({esc_html('/'.join(tipos))})</td>"
+            f"<td>{esc_html(str(item['score']))}</td><td>{esc_html(fast_name)} + {esc_html(ch_names)}</td></tr>"
         )
     return (
         "<section id='ssr-top20' class='sr-only' aria-label='Top 20 Liga Super'>"
@@ -679,6 +717,7 @@ def leer_licencia():
     for cand in (
         os.path.join(DATA_DIR, "LICENSE"),
         os.path.join(PROJECT_ROOT, "LICENSE"),
+        os.path.join(PROJECT_ROOT, "LICENSE.txt"),
         os.path.join(SCRIPT_DIR, "LICENSE"),
     ):
         if os.path.exists(cand):
@@ -691,7 +730,6 @@ def leer_licencia():
 # VALIDACION EN DISCO E INTERCAMBIO SEGURO
 # ==========================================
 def validar_dist_temporal(tmp_dir, modo_modular, ligas_esperadas):
-    """Valida todos los artefactos en .dist_tmp antes de tocar dist/."""
     index_path = os.path.join(tmp_dir, "index.html")
     sitemap_path = os.path.join(tmp_dir, "sitemap.xml")
 
@@ -738,7 +776,6 @@ def limpiar_directorio_si_existe(path):
 
 
 def publicar_dist_atomico(tmp_dir, dist_dir, old_dir):
-    """Sustituye dist/ por .dist_tmp/ de forma segura en Windows y Linux."""
     limpiar_directorio_si_existe(old_dir)
     had_prev = os.path.exists(dist_dir)
 
@@ -753,7 +790,6 @@ def publicar_dist_atomico(tmp_dir, dist_dir, old_dir):
     try:
         os.rename(tmp_dir, dist_dir)
     except OSError as e:
-        # Rollback inmediato si falla mover .dist_tmp -> dist
         if had_prev and os.path.exists(old_dir) and not os.path.exists(dist_dir):
             try:
                 os.rename(old_dir, dist_dir)
@@ -761,7 +797,6 @@ def publicar_dist_atomico(tmp_dir, dist_dir, old_dir):
                 pass
         raise BuildError(f"Fallo al promover .dist_tmp/ a dist/ (rollback ejecutado): {e}")
 
-    # Limpieza no critica del respaldo anterior
     try:
         limpiar_directorio_si_existe(old_dir)
     except OSError as e:
@@ -786,7 +821,6 @@ def main():
         with open(tpl_path, "r", encoding="utf-8") as f:
             tpl_html = f.read()
 
-        # Preparar directorio temporal limpio hermano de dist/
         limpiar_directorio_si_existe(TMP_DIST_DIR)
         os.makedirs(TMP_DIST_DIR, exist_ok=True)
 
@@ -798,7 +832,6 @@ def main():
             tmp_data_dir = os.path.join(TMP_DIST_DIR, "data")
             os.makedirs(tmp_data_dir, exist_ok=True)
 
-            # 1. Exportar dex.json, eventos.json y meta_teams.json
             dex_compacto = construir_dex_compacto(pokemon_map)
             with open(os.path.join(tmp_data_dir, "dex.json"), "w", encoding="utf-8") as f:
                 json.dump(dex_compacto, f, ensure_ascii=False, separators=(",", ":"))
@@ -807,7 +840,6 @@ def main():
             with open(os.path.join(tmp_data_dir, "meta_teams.json"), "w", encoding="utf-8") as f:
                 json.dump(meta_teams, f, ensure_ascii=False, separators=(",", ":"))
 
-            # 2. Exportar liga_<slug>.json y construir metadatos de ligas/copas
             extra_leagues_meta = {}
             ligas_data_map = {}
 
@@ -816,7 +848,8 @@ def main():
                 lista_liga = construir_liga_modular(fmt_info, pokemon_map, moves_map)
                 if not lista_liga:
                     continue
-                ligas_modular_slugs.append(slug)
+                if slug not in ligas_modular_slugs:
+                    ligas_modular_slugs.append(slug)
                 ligas_data_map[slug] = lista_liga
 
                 with open(os.path.join(tmp_data_dir, f"liga_{slug}.json"), "w", encoding="utf-8") as f:
@@ -880,11 +913,10 @@ def main():
                 f.write(generar_sitemap(rutas_sitemap))
 
         else:
-            # Modo plantilla monolitica legacy
             html = tpl_html
             reemplazos = {
                 "__RANKINGS_DATA__": json.dumps(rankings_out, ensure_ascii=False, separators=(",", ":")),
-                "__POKEMON_DATA__":  json.dumps(pokemon_map, ensure_ascii=False, separators=(",", ":")),
+                "__POKEMON_DATA__":  json.path_dumps if hasattr(json, "path_dumps") else json.dumps(pokemon_map, ensure_ascii=False, separators=(",", ":")),
                 "__MOVES_DATA__":    json.dumps(moves_map, ensure_ascii=False, separators=(",", ":")),
                 "__EVENTOS_DATA__":  json.dumps(eventos, ensure_ascii=False, separators=(",", ":")),
                 "__SSR_CONTENT__":   generar_ssr_top20(rankings_out, pokemon_map, moves_map, auditor),
@@ -903,16 +935,13 @@ def main():
             with open(os.path.join(TMP_DIST_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
                 f.write(generar_sitemap(rutas_legacy))
 
-        # Copiar assets estaticos si existen
         for asset in ("favicon.svg", "robots.txt", "ads.txt"):
             src_asset = os.path.join(SCRIPT_DIR, asset)
             if os.path.exists(src_asset):
                 shutil.copy2(src_asset, os.path.join(TMP_DIST_DIR, asset))
 
-        # Validar todo en .dist_tmp antes de sustituir dist/
         validar_dist_temporal(TMP_DIST_DIR, modo_modular, ligas_modular_slugs)
 
-        # Generar reporte dentro de .dist_tmp antes del intercambio
         auditor.generar_informe(
             total_pokemon=len(pokemon_map),
             total_movs=len(moves_map),
@@ -920,7 +949,6 @@ def main():
             output_path=os.path.join(TMP_DIST_DIR, "build_report.json"),
         )
 
-        # Intercambio seguro: dist/ -> .dist_old/ y .dist_tmp/ -> dist/
         publicar_dist_atomico(TMP_DIST_DIR, DIST_DIR, OLD_DIST_DIR)
         print("\nCompilacion segura finalizada correctamente en dist/.")
 
