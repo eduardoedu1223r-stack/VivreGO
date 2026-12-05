@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos, calculadora de tipos y calendario de eventos.">
+<meta name="description" content="Rankings de Pokémon GO PvP actualizados, calculadora de rango IV, analizador de equipos, tabla de tipos y calendario de eventos en español.">
 <meta name="theme-color" content="#eef3ef" id="meta-theme-color">
 <link rel="canonical" href="https://vivrego.eduardoedu1223r.workers.dev/">
-<meta property="og:title" content="VivreGO · Herramientas y rankings de Pokémon GO en español">
-<meta property="og:description" content="Rankings PvP de Pokémon GO en español, calculadora de IV y rango para Liga Super, Ultra y Master, analizador de equipos, calculadora de tipos y calendario de eventos.">
+<meta property="og:title" content="VivreGO — Pokémon GO PvP en español: rankings, calculadora IV y equipos">
+<meta property="og:description" content="Rankings de Pokémon GO PvP actualizados, calculadora de rango IV, analizador de equipos, tabla de tipos y calendario de eventos en español.">
 <meta property="og:url" content="https://vivrego.eduardoedu1223r.workers.dev/">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
-<title>VivreGO · Herramientas y rankings de Pokémon GO en español</title>
+<title>VivreGO — Pokémon GO PvP en español: rankings, calculadora IV y equipos</title>
 <script>
 (()=>{
   try{
@@ -154,6 +154,7 @@ input[type=search]{flex:1 1 220px}
 .below-top-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .below-top-list{display:grid;gap:8px}
 .below-top-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.rk-more-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:4px}
 .type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .type-group{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px}
 .type-group.tg-dbl-wk{border-left-color:var(--red)}
@@ -424,7 +425,8 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
     </div>
-    <div class="grid scroll-pane" id="grid"></div>
+    <p id="rk-role-notice" class="mu" style="margin:-6px 0 14px" hidden></p>
+    <div class="grid scroll-pane" id="grid"><article class="row"><span class="rk">#1</span><div class="mid"><strong>Melmetal</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Thunder Shock</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8b8d0"></i>Double Iron Bash*</span><span class="pill"><i style="background:#c03028"></i>Dynamic Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">94</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Thunder Shock: +9 de energía, 2 turnos.</p><ul><li><strong>Double Iron Bash</strong> (Acero), 70 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Dynamic Punch</strong> (Lucha), 90 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#2</span><div class="mid"><strong>Mimikyu (Busted)</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Shadow Sneak</span><span class="pill"><i style="background:#ee99ac"></i>Play Rough</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">93.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Shadow Sneak</strong> (Fantasma), 75 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li><li><strong>Play Rough</strong> (Hada), 90 de daño, 60 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#3</span><div class="mid"><strong>Altaria</strong><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#ee99ac"></i>Moonblast*</span><span class="pill"><i style="background:#f08030"></i>Flamethrower</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">92.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Moonblast</strong> (Hada), 90 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li><li><strong>Flamethrower</strong> (Fuego), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#4</span><div class="mid"><strong>Cramorant</strong><div class="pills"><span class="pill"><i style="background:#a890f0"></i>Volador</span><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a890f0"></i>Peck</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Surf</span><span class="pill"><i style="background:#a890f0"></i>Fly</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">92.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Peck: +8 de energía, 2 turnos.</p><ul><li><strong>Surf</strong> (Agua), 75 de daño, 45 de energía: 6 rápidos · 12 turnos (6,0 s)</li><li><strong>Fly</strong> (Volador), 80 de daño, 45 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#5</span><div class="mid"><strong>Florges</strong><div class="pills"><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Fairy Wind</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Chilling Water*</span><span class="pill"><i style="background:#ee99ac"></i>Moonblast</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fairy Wind: +9 de energía, 2 turnos.</p><ul><li><strong>Chilling Water</strong> (Agua), 60 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Moonblast</strong> (Hada), 90 de daño, 50 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#6</span><div class="mid"><strong>Dunsparce</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#b8a038"></i>Rollout</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Drill Run</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Rollout: +13 de energía, 3 turnos.</p><ul><li><strong>Drill Run</strong> (Tierra), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#7</span><div class="mid"><strong>Corsola (Galar)</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Astonish</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Night Shade</span><span class="pill"><i style="background:#b8a038"></i>Power Gem</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Astonish: +10 de energía, 3 turnos.</p><ul><li><strong>Night Shade</strong> (Fantasma), 70 de daño, 45 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Power Gem</strong> (Roca), 85 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#8</span><div class="mid"><strong>Corviknight</strong><div class="pills"><span class="pill"><i style="background:#a890f0"></i>Volador</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Sand Attack</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a890f0"></i>Air Cutter*</span><span class="pill"><i style="background:#b8b8d0"></i>Iron Head*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sand Attack: +4 de energía, 1 turno.</p><ul><li><strong>Air Cutter</strong> (Volador), 60 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Iron Head</strong> (Acero), 85 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#9</span><div class="mid"><strong>Quagsire (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Aqua Tail*</span><span class="pill"><i style="background:#b8a038"></i>Stone Edge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Aqua Tail</strong> (Agua), 55 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Stone Edge</strong> (Roca), 100 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#10</span><div class="mid"><strong>Vigoroth</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Scratch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Brick Break</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Scratch: +4 de energía, 1 turno.</p><ul><li><strong>Brick Break</strong> (Lucha), 50 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#11</span><div class="mid"><strong>Altaria (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#ee99ac"></i>Moonblast*</span><span class="pill"><i style="background:#f08030"></i>Flamethrower</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Moonblast</strong> (Hada), 90 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li><li><strong>Flamethrower</strong> (Fuego), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#12</span><div class="mid"><strong>Quagsire</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Aqua Tail*</span><span class="pill"><i style="background:#b8a038"></i>Stone Edge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Aqua Tail</strong> (Agua), 55 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Stone Edge</strong> (Roca), 100 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#13</span><div class="mid"><strong>Hydreigon (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing*</span><span class="pill"><i style="background:#a890f0"></i>Fly</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Fly</strong> (Volador), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#14</span><div class="mid"><strong>Ninetales (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#f08030"></i>Fuego</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f08030"></i>Ember*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f08030"></i>Weather Ball (Fire)</span><span class="pill"><i style="background:#78c850"></i>Energy Ball*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Ember: +9 de energía, 2 turnos.</p><ul><li><strong>Weather Ball (Fire)</strong> (Fuego), 60 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Energy Ball</strong> (Planta), 80 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#15</span><div class="mid"><strong>Stunfisk (Galar)</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span><span class="pill"><i style="background:#e0c068"></i>Earthquake</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Earthquake</strong> (Tierra), 120 de daño, 65 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#16</span><div class="mid"><strong>Marowak</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Slap</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Bone Club</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Slap: +10 de energía, 3 turnos.</p><ul><li><strong>Bone Club</strong> (Tierra), 55 de daño, 35 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#17</span><div class="mid"><strong>Corviknight (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a890f0"></i>Volador</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Sand Attack</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a890f0"></i>Air Cutter*</span><span class="pill"><i style="background:#b8b8d0"></i>Iron Head*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sand Attack: +4 de energía, 1 turno.</p><ul><li><strong>Air Cutter</strong> (Volador), 60 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Iron Head</strong> (Acero), 85 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#18</span><div class="mid"><strong>Vigoroth (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Scratch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Brick Break</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Scratch: +4 de energía, 1 turno.</p><ul><li><strong>Brick Break</strong> (Lucha), 50 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#19</span><div class="mid"><strong>Tinkaton</strong><div class="pills"><span class="pill"><i style="background:#ee99ac"></i>Hada</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Fairy Wind</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8b8d0"></i>Gigaton Hammer*</span><span class="pill"><i style="background:#e0c068"></i>Bulldoze</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">91.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fairy Wind: +9 de energía, 2 turnos.</p><ul><li><strong>Gigaton Hammer</strong> (Acero), 130 de daño, 60 de energía: 7 rápidos · 14 turnos (7,0 s)</li><li><strong>Bulldoze</strong> (Tierra), 80 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#20</span><div class="mid"><strong>Clefable</strong><div class="pills"><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Fairy Wind</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f08030"></i>Mystical Fire</span><span class="pill"><i style="background:#ee99ac"></i>Moonblast</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fairy Wind: +9 de energía, 2 turnos.</p><ul><li><strong>Mystical Fire</strong> (Fuego), 60 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Moonblast</strong> (Hada), 90 de daño, 50 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#21</span><div class="mid"><strong>Clodsire</strong><div class="pills"><span class="pill"><i style="background:#a040a0"></i>Veneno</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a040a0"></i>Poison Sting</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Earthquake</span><span class="pill"><i style="background:#b8a038"></i>Stone Edge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Poison Sting: +9 de energía, 2 turnos.</p><ul><li><strong>Earthquake</strong> (Tierra), 120 de daño, 65 de energía: 8 rápidos · 16 turnos (8,0 s)</li><li><strong>Stone Edge</strong> (Roca), 100 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#22</span><div class="mid"><strong>Marowak (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Slap</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Bone Club</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Slap: +10 de energía, 3 turnos.</p><ul><li><strong>Bone Club</strong> (Tierra), 55 de daño, 35 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#23</span><div class="mid"><strong>Sableye (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Foul Play</span><span class="pill"><i style="background:#c03028"></i>Drain Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Foul Play</strong> (Siniestro), 65 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Drain Punch</strong> (Lucha), 40 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#24</span><div class="mid"><strong>Stunfisk</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Thunder Shock</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Mud Bomb</span><span class="pill"><i style="background:#f8d030"></i>Discharge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Thunder Shock: +9 de energía, 2 turnos.</p><ul><li><strong>Mud Bomb</strong> (Tierra), 75 de daño, 50 de energía: 6 rápidos · 12 turnos (6,0 s)</li><li><strong>Discharge</strong> (Eléctrico), 55 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#25</span><div class="mid"><strong>Thievul</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Sucker Punch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Night Slash</span><span class="pill"><i style="background:#98d8d8"></i>Icy Wind*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sucker Punch: +7 de energía, 2 turnos.</p><ul><li><strong>Night Slash</strong> (Siniestro), 50 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Icy Wind</strong> (Hielo), 60 de daño, 45 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#26</span><div class="mid"><strong>Jellicent</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Hex</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Surf</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Hex: +13 de energía, 3 turnos.</p><ul><li><strong>Surf</strong> (Agua), 75 de daño, 45 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#27</span><div class="mid"><strong>Rillaboom</strong><div class="pills"><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Scratch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#78c850"></i>Drum Beating</span><span class="pill"><i style="background:#e0c068"></i>Earth Power</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Scratch: +4 de energía, 1 turno.</p><ul><li><strong>Drum Beating</strong> (Planta), 60 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Earth Power</strong> (Tierra), 90 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#28</span><div class="mid"><strong>Azumarill</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#6890f0"></i>Bubble</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Ice Beam</span><span class="pill"><i style="background:#ee99ac"></i>Play Rough</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Bubble: +11 de energía, 3 turnos.</p><ul><li><strong>Ice Beam</strong> (Hielo), 90 de daño, 55 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Play Rough</strong> (Hada), 90 de daño, 60 de energía: 6 rápidos · 18 turnos (9,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#29</span><div class="mid"><strong>Umbreon</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Snarl</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Dark Pulse</span><span class="pill"><i style="background:#a8a878"></i>Last Resort*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Snarl: +13 de energía, 3 turnos.</p><ul><li><strong>Dark Pulse</strong> (Siniestro), 80 de daño, 45 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Last Resort</strong> (Normal), 90 de daño, 55 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#30</span><div class="mid"><strong>Araquanid</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#a8b820"></i>Bicho</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Infestation</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Water Pulse</span><span class="pill"><i style="background:#f85888"></i>Mirror Coat</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Infestation: +12 de energía, 3 turnos.</p><ul><li><strong>Water Pulse</strong> (Agua), 80 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Mirror Coat</strong> (Psíquico), 75 de daño, 45 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#31</span><div class="mid"><strong>Guzzlord</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Tail</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing</span><span class="pill"><i style="background:#a040a0"></i>Sludge Bomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Tail: +12 de energía, 3 turnos.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 3 rápidos · 9 turnos (4,5 s)</li><li><strong>Sludge Bomb</strong> (Veneno), 80 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#32</span><div class="mid"><strong>Annihilape (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Low Kick</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Rage Fist*</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Low Kick: +8 de energía, 2 turnos.</p><ul><li><strong>Rage Fist</strong> (Fantasma), 55 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#33</span><div class="mid"><strong>Charjabug</strong><div class="pills"><span class="pill"><i style="background:#a8b820"></i>Bicho</span><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Volt Switch*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8b820"></i>X-Scissor</span><span class="pill"><i style="background:#f8d030"></i>Discharge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Volt Switch: +16 de energía, 4 turnos.</p><ul><li><strong>X-Scissor</strong> (Bicho), 65 de daño, 40 de energía: 3 rápidos · 12 turnos (6,0 s)</li><li><strong>Discharge</strong> (Eléctrico), 55 de daño, 40 de energía: 3 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#34</span><div class="mid"><strong>Electrode (Hisui)</strong><div class="pills"><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Thunder Shock</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f8d030"></i>Wild Charge</span><span class="pill"><i style="background:#78c850"></i>Energy Ball</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Thunder Shock: +9 de energía, 2 turnos.</p><ul><li><strong>Wild Charge</strong> (Eléctrico), 100 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Energy Ball</strong> (Planta), 80 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#35</span><div class="mid"><strong>Machamp (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Karate Chop*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Cross Chop</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Karate Chop: +9 de energía, 2 turnos.</p><ul><li><strong>Cross Chop</strong> (Lucha), 60 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#36</span><div class="mid"><strong>Ninetales</strong><div class="pills"><span class="pill"><i style="background:#f08030"></i>Fuego</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f08030"></i>Ember*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f08030"></i>Weather Ball (Fire)</span><span class="pill"><i style="background:#78c850"></i>Energy Ball*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Ember: +9 de energía, 2 turnos.</p><ul><li><strong>Weather Ball (Fire)</strong> (Fuego), 60 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Energy Ball</strong> (Planta), 80 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#37</span><div class="mid"><strong>Deoxys (Defense)</strong><div class="pills"><span class="pill"><i style="background:#f85888"></i>Psíquico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Low Kick</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f85888"></i>Psycho Boost</span><span class="pill"><i style="background:#f8d030"></i>Thunderbolt</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Low Kick: +8 de energía, 2 turnos.</p><ul><li><strong>Psycho Boost</strong> (Psíquico), 85 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Thunderbolt</strong> (Eléctrico), 90 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#38</span><div class="mid"><strong>Empoleon</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#b8b8d0"></i>Metal Sound</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#a890f0"></i>Drill Peck</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Metal Sound: +8 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Drill Peck</strong> (Volador), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#39</span><div class="mid"><strong>Fearow</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a890f0"></i>Peck</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a890f0"></i>Drill Peck</span><span class="pill"><i style="background:#e0c068"></i>Drill Run</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Peck: +8 de energía, 2 turnos.</p><ul><li><strong>Drill Peck</strong> (Volador), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Drill Run</strong> (Tierra), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#40</span><div class="mid"><strong>Malamar (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#f85888"></i>Psíquico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Foul Play</span><span class="pill"><i style="background:#c03028"></i>Superpower</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Foul Play</strong> (Siniestro), 65 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Superpower</strong> (Lucha), 85 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#41</span><div class="mid"><strong>Sableye</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Foul Play</span><span class="pill"><i style="background:#b8a038"></i>Power Gem</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Foul Play</strong> (Siniestro), 65 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Power Gem</strong> (Roca), 85 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#42</span><div class="mid"><strong>Charjabug (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a8b820"></i>Bicho</span><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Volt Switch*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8b820"></i>X-Scissor</span><span class="pill"><i style="background:#f8d030"></i>Discharge</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Volt Switch: +16 de energía, 4 turnos.</p><ul><li><strong>X-Scissor</strong> (Bicho), 65 de daño, 40 de energía: 3 rápidos · 12 turnos (6,0 s)</li><li><strong>Discharge</strong> (Eléctrico), 55 de daño, 40 de energía: 3 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#43</span><div class="mid"><strong>Empoleon (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#b8b8d0"></i>Metal Sound</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#a890f0"></i>Drill Peck</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">90</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Metal Sound: +8 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Drill Peck</strong> (Volador), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#44</span><div class="mid"><strong>Cradily</strong><div class="pills"><span class="pill"><i style="background:#b8a038"></i>Roca</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Infestation</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span><span class="pill"><i style="background:#78c850"></i>Grass Knot</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Infestation: +12 de energía, 3 turnos.</p><ul><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Grass Knot</strong> (Planta), 90 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#45</span><div class="mid"><strong>Feraligatr</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#98d8d8"></i>Ice Beam</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Beam</strong> (Hielo), 90 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#46</span><div class="mid"><strong>Furret</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Sucker Punch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8a878"></i>Swift</span><span class="pill"><i style="background:#c03028"></i>Brick Break</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sucker Punch: +7 de energía, 2 turnos.</p><ul><li><strong>Swift</strong> (Normal), 55 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Brick Break</strong> (Lucha), 50 de daño, 40 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#47</span><div class="mid"><strong>Malamar</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#f85888"></i>Psíquico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Superpower</span><span class="pill"><i style="background:#705848"></i>Foul Play</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Superpower</strong> (Lucha), 85 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Foul Play</strong> (Siniestro), 65 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#48</span><div class="mid"><strong>Dondozo</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#6890f0"></i>Waterfall</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Surf</span><span class="pill"><i style="background:#7038f8"></i>Outrage</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Waterfall: +10 de energía, 3 turnos.</p><ul><li><strong>Surf</strong> (Agua), 75 de daño, 45 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Outrage</strong> (Dragón), 110 de daño, 60 de energía: 6 rápidos · 18 turnos (9,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#49</span><div class="mid"><strong>Annihilape</strong><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Low Kick</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Rage Fist*</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Low Kick: +8 de energía, 2 turnos.</p><ul><li><strong>Rage Fist</strong> (Fantasma), 55 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#50</span><div class="mid"><strong>Araquanid (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#a8b820"></i>Bicho</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Infestation</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Water Pulse</span><span class="pill"><i style="background:#f85888"></i>Mirror Coat</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Infestation: +12 de energía, 3 turnos.</p><ul><li><strong>Water Pulse</strong> (Agua), 80 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Mirror Coat</strong> (Psíquico), 75 de daño, 45 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#51</span><div class="mid"><strong>Hippowdon</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Sand Attack</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8a038"></i>Weather Ball (Rock)</span><span class="pill"><i style="background:#e0c068"></i>Earth Power</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sand Attack: +4 de energía, 1 turno.</p><ul><li><strong>Weather Ball (Rock)</strong> (Roca), 60 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Earth Power</strong> (Tierra), 90 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#52</span><div class="mid"><strong>Mantine</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a890f0"></i>Wing Attack</span><span class="mu">Cargados</span><span class="pill"><i style="background:#7038f8"></i>Twister</span><span class="pill"><i style="background:#6890f0"></i>Water Pulse</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Wing Attack: +8 de energía, 2 turnos.</p><ul><li><strong>Twister</strong> (Dragón), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Water Pulse</strong> (Agua), 80 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#53</span><div class="mid"><strong>Medicham</strong><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span><span class="pill"><i style="background:#f85888"></i>Psíquico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psycho Cut</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span><span class="pill"><i style="background:#c03028"></i>Dynamic Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psycho Cut: +9 de energía, 2 turnos.</p><ul><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Dynamic Punch</strong> (Lucha), 90 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#54</span><div class="mid"><strong>Cradily (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#b8a038"></i>Roca</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Infestation</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span><span class="pill"><i style="background:#78c850"></i>Grass Knot</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Infestation: +12 de energía, 3 turnos.</p><ul><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Grass Knot</strong> (Planta), 90 de daño, 50 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#55</span><div class="mid"><strong>Hydreigon</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing*</span><span class="pill"><i style="background:#a890f0"></i>Fly</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Fly</strong> (Volador), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#56</span><div class="mid"><strong>Lapras</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Sparkling Aria</span><span class="pill"><i style="background:#98d8d8"></i>Ice Beam*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Sparkling Aria</strong> (Agua), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Ice Beam</strong> (Hielo), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#57</span><div class="mid"><strong>Lopunny</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Low Kick</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Triple Axel</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Low Kick: +8 de energía, 2 turnos.</p><ul><li><strong>Triple Axel</strong> (Hielo), 60 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#58</span><div class="mid"><strong>Kingdra</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Surf</span><span class="pill"><i style="background:#a8a878"></i>Swift</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Surf</strong> (Agua), 75 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Swift</strong> (Normal), 55 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#59</span><div class="mid"><strong>Pyukumuku</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#6890f0"></i>Soak</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f85888"></i>Mirror Coat</span><span class="pill"><i style="background:#a8a878"></i>none</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Soak: +8 de energía, 2 turnos.</p><ul><li><strong>Mirror Coat</strong> (Psíquico), 75 de daño, 45 de energía: 6 rápidos · 12 turnos (6,0 s)</li><li><strong>none</strong> (Normal), 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#60</span><div class="mid"><strong>Hippowdon (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Sand Attack</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8a038"></i>Weather Ball (Rock)</span><span class="pill"><i style="background:#e0c068"></i>Earth Power</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sand Attack: +4 de energía, 1 turno.</p><ul><li><strong>Weather Ball (Rock)</strong> (Roca), 60 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Earth Power</strong> (Tierra), 90 de daño, 50 de energía: 13 rápidos · 13 turnos (6,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#61</span><div class="mid"><strong>Kingdra (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Surf</span><span class="pill"><i style="background:#a8a878"></i>Swift</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Surf</strong> (Agua), 75 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Swift</strong> (Normal), 55 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#62</span><div class="mid"><strong>Blastoise</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Bite</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#a8a878"></i>Skull Bash</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Bite: +4 de energía, 1 turno.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Skull Bash</strong> (Normal), 130 de daño, 75 de energía: 19 rápidos · 19 turnos (9,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#63</span><div class="mid"><strong>Diggersby</strong><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Dig</span><span class="pill"><i style="background:#a8a878"></i>Return</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Dig</strong> (Tierra), 70 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Return</strong> (Normal), 130 de daño, 70 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#64</span><div class="mid"><strong>Feraligatr (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#98d8d8"></i>Ice Beam</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Beam</strong> (Hielo), 90 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#65</span><div class="mid"><strong>Jumpluff</strong><div class="pills"><span class="pill"><i style="background:#78c850"></i>Planta</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Fairy Wind</span><span class="mu">Cargados</span><span class="pill"><i style="background:#78c850"></i>Energy Ball</span><span class="pill"><i style="background:#a890f0"></i>Acrobatics*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fairy Wind: +9 de energía, 2 turnos.</p><ul><li><strong>Energy Ball</strong> (Planta), 80 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Acrobatics</strong> (Volador), 110 de daño, 55 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#66</span><div class="mid"><strong>Dragonair (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8a878"></i>Wrap</span><span class="pill"><i style="background:#6890f0"></i>Aqua Tail</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Wrap</strong> (Normal), 70 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Aqua Tail</strong> (Agua), 55 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#67</span><div class="mid"><strong>Forretress (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a8b820"></i>Bicho</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Volt Switch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Sand Tomb</span><span class="pill"><i style="background:#b8a038"></i>Rock Tomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Volt Switch: +16 de energía, 4 turnos.</p><ul><li><strong>Sand Tomb</strong> (Tierra), 55 de daño, 45 de energía: 3 rápidos · 12 turnos (6,0 s)</li><li><strong>Rock Tomb</strong> (Roca), 75 de daño, 50 de energía: 4 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#68</span><div class="mid"><strong>Mandibuzz</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Snarl</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Dark Pulse</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Snarl: +13 de energía, 3 turnos.</p><ul><li><strong>Dark Pulse</strong> (Siniestro), 80 de daño, 45 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#69</span><div class="mid"><strong>Ninetales (Alola)</strong><div class="pills"><span class="pill"><i style="background:#98d8d8"></i>Hielo</span><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#98d8d8"></i>Powder Snow</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Weather Ball (Ice)</span><span class="pill"><i style="background:#6890f0"></i>Chilling Water*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Powder Snow: +8 de energía, 2 turnos.</p><ul><li><strong>Weather Ball (Ice)</strong> (Hielo), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Chilling Water</strong> (Agua), 60 de daño, 45 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#70</span><div class="mid"><strong>Seismitoad</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Earth Power</span><span class="pill"><i style="background:#98d8d8"></i>Icy Wind</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Earth Power</strong> (Tierra), 90 de daño, 50 de energía: 6 rápidos · 12 turnos (6,0 s)</li><li><strong>Icy Wind</strong> (Hielo), 60 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#71</span><div class="mid"><strong>Snorlax (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8a878"></i>Body Slam</span><span class="pill"><i style="background:#c03028"></i>Superpower</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Body Slam</strong> (Normal), 65 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Superpower</strong> (Lucha), 85 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#72</span><div class="mid"><strong>Turtonator</strong><div class="pills"><span class="pill"><i style="background:#f08030"></i>Fuego</span><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f08030"></i>Incinerate</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing</span><span class="pill"><i style="background:#7038f8"></i>Dragon Claw</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Incinerate: +20 de energía, 5 turnos.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 2 rápidos · 10 turnos (5,0 s)</li><li><strong>Dragon Claw</strong> (Dragón), 80 de daño, 50 de energía: 3 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#73</span><div class="mid"><strong>Gligar</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Fury Cutter</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Night Slash</span><span class="pill"><i style="background:#e0c068"></i>Dig</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fury Cutter: +4 de energía, 1 turno.</p><ul><li><strong>Night Slash</strong> (Siniestro), 50 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Dig</strong> (Tierra), 70 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#74</span><div class="mid"><strong>Morpeko (Full Belly)</strong><div class="pills"><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span><span class="pill"><i style="background:#705848"></i>Siniestro</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Thunder Shock</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f8d030"></i>Aura Wheel</span><span class="pill"><i style="background:#f85888"></i>Psychic Fangs</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Thunder Shock: +9 de energía, 2 turnos.</p><ul><li><strong>Aura Wheel</strong> (Eléctrico), 100 de daño, 45 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Psychic Fangs</strong> (Psíquico), 40 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#75</span><div class="mid"><strong>Ninetales (Alola) (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#98d8d8"></i>Hielo</span><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#98d8d8"></i>Powder Snow</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Weather Ball (Ice)</span><span class="pill"><i style="background:#6890f0"></i>Chilling Water*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">89</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Powder Snow: +8 de energía, 2 turnos.</p><ul><li><strong>Weather Ball (Ice)</strong> (Hielo), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Chilling Water</strong> (Agua), 60 de daño, 45 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#76</span><div class="mid"><strong>Dusclops (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Hex</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span><span class="pill"><i style="background:#705898"></i>Shadow Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Hex: +13 de energía, 3 turnos.</p><ul><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Shadow Punch</strong> (Fantasma), 55 de daño, 35 de energía: 3 rápidos · 9 turnos (4,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#77</span><div class="mid"><strong>Lapras (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Sparkling Aria</span><span class="pill"><i style="background:#98d8d8"></i>Ice Beam*</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Sparkling Aria</strong> (Agua), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Ice Beam</strong> (Hielo), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#78</span><div class="mid"><strong>Swampert</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#e0c068"></i>Earthquake</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Earthquake</strong> (Tierra), 120 de daño, 65 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#79</span><div class="mid"><strong>Forretress</strong><div class="pills"><span class="pill"><i style="background:#a8b820"></i>Bicho</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Volt Switch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#e0c068"></i>Sand Tomb</span><span class="pill"><i style="background:#b8a038"></i>Rock Tomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Volt Switch: +16 de energía, 4 turnos.</p><ul><li><strong>Sand Tomb</strong> (Tierra), 55 de daño, 45 de energía: 3 rápidos · 12 turnos (6,0 s)</li><li><strong>Rock Tomb</strong> (Roca), 75 de daño, 50 de energía: 4 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#80</span><div class="mid"><strong>Machamp</strong><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Karate Chop*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Cross Chop</span><span class="pill"><i style="background:#b8a038"></i>Rock Slide</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Karate Chop: +9 de energía, 2 turnos.</p><ul><li><strong>Cross Chop</strong> (Lucha), 60 de daño, 35 de energía: 4 rápidos · 8 turnos (4,0 s)</li><li><strong>Rock Slide</strong> (Roca), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#81</span><div class="mid"><strong>Swampert (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#e0c068"></i>Tierra</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Mud Shot</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Hydro Cannon*</span><span class="pill"><i style="background:#e0c068"></i>Earthquake</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Mud Shot: +9 de energía, 2 turnos.</p><ul><li><strong>Hydro Cannon</strong> (Agua), 80 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Earthquake</strong> (Tierra), 120 de daño, 65 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 12.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#82</span><div class="mid"><strong>Dewgong</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#98d8d8"></i>Ice Shard*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Icy Wind*</span><span class="pill"><i style="background:#e0c068"></i>Drill Run</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.5</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Ice Shard: +10 de energía, 3 turnos.</p><ul><li><strong>Icy Wind</strong> (Hielo), 60 de daño, 45 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Drill Run</strong> (Tierra), 70 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#83</span><div class="mid"><strong>Doublade</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Sacred Sword</span><span class="pill"><i style="background:#b8b8d0"></i>Iron Head</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Sacred Sword</strong> (Lucha), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Iron Head</strong> (Acero), 85 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#84</span><div class="mid"><strong>Moltres (Galar)</strong><div class="pills"><span class="pill"><i style="background:#705848"></i>Siniestro</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705848"></i>Sucker Punch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a890f0"></i>Fly</span><span class="pill"><i style="background:#a890f0"></i>Brave Bird</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.4</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Sucker Punch: +7 de energía, 2 turnos.</p><ul><li><strong>Fly</strong> (Volador), 80 de daño, 45 de energía: 7 rápidos · 14 turnos (7,0 s)</li><li><strong>Brave Bird</strong> (Volador), 130 de daño, 55 de energía: 8 rápidos · 16 turnos (8,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#85</span><div class="mid"><strong>Dusclops</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Hex</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span><span class="pill"><i style="background:#705898"></i>Shadow Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Hex: +13 de energía, 3 turnos.</p><ul><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 4 rápidos · 12 turnos (6,0 s)</li><li><strong>Shadow Punch</strong> (Fantasma), 55 de daño, 35 de energía: 3 rápidos · 9 turnos (4,5 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#86</span><div class="mid"><strong>Muk (Alola)</strong><div class="pills"><span class="pill"><i style="background:#a040a0"></i>Veneno</span><span class="pill"><i style="background:#705848"></i>Siniestro</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a040a0"></i>Poison Jab</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Poison Jab: +7 de energía, 2 turnos.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#87</span><div class="mid"><strong>Pachirisu</strong><div class="pills"><span class="pill"><i style="background:#f8d030"></i>Eléctrico</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f8d030"></i>Volt Switch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#f8d030"></i>Thunderbolt</span><span class="pill"><i style="background:#f8d030"></i>Thunder Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.3</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Volt Switch: +16 de energía, 4 turnos.</p><ul><li><strong>Thunderbolt</strong> (Eléctrico), 90 de daño, 55 de energía: 4 rápidos · 16 turnos (8,0 s)</li><li><strong>Thunder Punch</strong> (Eléctrico), 60 de daño, 40 de energía: 3 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#88</span><div class="mid"><strong>Aegislash (Filo)</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psycho Cut</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span><span class="pill"><i style="background:#b8b8d0"></i>Gyro Ball</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psycho Cut: +6 de energía, 2 turnos.</p><ul><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 9 rápidos · 18 turnos (9,0 s)</li><li><strong>Gyro Ball</strong> (Acero), 80 de daño, 50 de energía: 9 rápidos · 18 turnos (9,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#89</span><div class="mid"><strong>Dusknoir (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Astonish</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Dynamic Punch</span><span class="pill"><i style="background:#705898"></i>Shadow Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Astonish: +10 de energía, 3 turnos.</p><ul><li><strong>Dynamic Punch</strong> (Lucha), 90 de daño, 45 de energía: 5 rápidos · 15 turnos (7,5 s)</li><li><strong>Shadow Punch</strong> (Fantasma), 55 de daño, 35 de energía: 4 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#90</span><div class="mid"><strong>Shelgon (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#7038f8"></i>Twister</span><span class="pill"><i style="background:#f08030"></i>Flamethrower</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Twister</strong> (Dragón), 70 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li><li><strong>Flamethrower</strong> (Fuego), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#91</span><div class="mid"><strong>Ursaluna (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#a8a878"></i>Normal</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Scratch</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8a878"></i>Swift</span><span class="pill"><i style="background:#f08030"></i>Fire Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Scratch: +4 de energía, 1 turno.</p><ul><li><strong>Swift</strong> (Normal), 55 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Fire Punch</strong> (Fuego), 60 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#92</span><div class="mid"><strong>Aromatisse</strong><div class="pills"><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Fairy Wind</span><span class="mu">Cargados</span><span class="pill"><i style="background:#ee99ac"></i>Moonblast</span><span class="pill"><i style="background:#f85888"></i>Psyshock</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fairy Wind: +9 de energía, 2 turnos.</p><ul><li><strong>Moonblast</strong> (Hada), 90 de daño, 50 de energía: 6 rápidos · 12 turnos (6,0 s)</li><li><strong>Psyshock</strong> (Psíquico), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#93</span><div class="mid"><strong>Dragonair</strong><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Aqua Tail</span><span class="pill"><i style="background:#7038f8"></i>Dragon Pulse</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">88</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Aqua Tail</strong> (Agua), 55 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Dragon Pulse</strong> (Dragón), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#94</span><div class="mid"><strong>Regidrago</strong><div class="pills"><span class="pill"><i style="background:#7038f8"></i>Dragón</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#7038f8"></i>Dragon Breath*</span><span class="mu">Cargados</span><span class="pill"><i style="background:#7038f8"></i>Dragon Energy*</span><span class="pill"><i style="background:#a8a878"></i>Vise Grip</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.9</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Dragon Breath: +4 de energía, 1 turno.</p><ul><li><strong>Dragon Energy</strong> (Dragón), 90 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li><li><strong>Vise Grip</strong> (Normal), 70 de daño, 40 de energía: 10 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#95</span><div class="mid"><strong>Flamigo</strong><div class="pills"><span class="pill"><i style="background:#a890f0"></i>Volador</span><span class="pill"><i style="background:#c03028"></i>Lucha</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a890f0"></i>Peck</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Upper Hand</span><span class="pill"><i style="background:#98d8d8"></i>Triple Axel</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Peck: +8 de energía, 2 turnos.</p><ul><li><strong>Upper Hand</strong> (Lucha), 70 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Triple Axel</strong> (Hielo), 60 de daño, 40 de energía: 5 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#96</span><div class="mid"><strong>Gligar (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Fury Cutter</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Night Slash</span><span class="pill"><i style="background:#e0c068"></i>Dig</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Fury Cutter: +4 de energía, 1 turno.</p><ul><li><strong>Night Slash</strong> (Siniestro), 50 de daño, 35 de energía: 9 rápidos · 9 turnos (4,5 s)</li><li><strong>Dig</strong> (Tierra), 70 de daño, 45 de energía: 12 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 90.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#97</span><div class="mid"><strong>Runerigus</strong><div class="pills"><span class="pill"><i style="background:#e0c068"></i>Tierra</span><span class="pill"><i style="background:#705898"></i>Fantasma</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Shadow Claw</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing</span><span class="pill"><i style="background:#b8a038"></i>Rock Tomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Shadow Claw: +8 de energía, 2 turnos.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Rock Tomb</strong> (Roca), 75 de daño, 50 de energía: 7 rápidos · 14 turnos (7,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#98</span><div class="mid"><strong>Gourgeist (Large)</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f08030"></i>Incinerate</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span><span class="pill"><i style="background:#78c850"></i>Seed Bomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Incinerate: +20 de energía, 5 turnos.</p><ul><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 3 rápidos · 15 turnos (7,5 s)</li><li><strong>Seed Bomb</strong> (Planta), 55 de daño, 40 de energía: 2 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#99</span><div class="mid"><strong>Gourgeist (Super)</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f08030"></i>Incinerate</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Shadow Ball</span><span class="pill"><i style="background:#78c850"></i>Seed Bomb</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Incinerate: +20 de energía, 5 turnos.</p><ul><li><strong>Shadow Ball</strong> (Fantasma), 90 de daño, 50 de energía: 3 rápidos · 15 turnos (7,5 s)</li><li><strong>Seed Bomb</strong> (Planta), 55 de daño, 40 de energía: 2 rápidos · 10 turnos (5,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article><article class="row"><span class="rk">#100</span><div class="mid"><strong>Muk (Alola) (Oscuro)</strong> <span class="tag red">Oscuro (+20 % coste)</span><div class="pills"><span class="pill"><i style="background:#a040a0"></i>Veneno</span><span class="pill"><i style="background:#705848"></i>Siniestro</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a040a0"></i>Poison Jab</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705848"></i>Brutal Swing</span><span class="pill"><i style="background:#98d8d8"></i>Ice Punch</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">87.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Poison Jab: +7 de energía, 2 turnos.</p><ul><li><strong>Brutal Swing</strong> (Siniestro), 60 de daño, 35 de energía: 5 rápidos · 10 turnos (5,0 s)</li><li><strong>Ice Punch</strong> (Hielo), 60 de daño, 40 de energía: 6 rápidos · 12 turnos (6,0 s)</li></ul><p class="mu">Nivel 40 para 1500 PC con su mejor IV. Desbloquear el 2.º cargado: 60.000 de polvo estelar.</p></details></article></div>
     <details class="box about-rk">
       <summary><strong>Acerca de las clasificaciones</strong></summary>
       <ul>
@@ -441,13 +443,13 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 2026-12-03 14:55:11 (UTC).
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 05/12/2026 01:06.
 <details><summary>Licencia de PvPoke (MIT)</summary><pre>MIT License
 
    Copyright (c) 2019 pvpoke
 
    Permission is hereby granted, free of charge, to any person obtaining a copy
-   of this software and associated documentation files (the "Software"), to deal
+   of this software and associated documentation files (the &quot;Software&quot;), to deal
    in the Software without restriction, including without limitation the rights
    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
    copies of the Software, and to permit persons to whom the Software is
@@ -456,7 +458,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    The above copyright notice and this permission notice shall be included in all
    copies or substantial portions of the Software.
 
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
@@ -465,14 +467,35 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    SOFTWARE.</pre></details></div></footer>
 
 <script>
-const DATA_TS="2026-12-03 14:55:11 (UTC)";
+const DATA_TS="05/12/2026 01:06";
 const DATA_BASE="";
 const INIT_VIEW="inicio";
 const DATA={};
-const EXTRA_LEAGUES={"super":{"label":"Liga Super (1500 PC)","short":"Liga Super","capTxt":"para 1500 PC con su mejor IV","desc":"Los mejores Pokémon y ataques del meta abierto a 1500 PC.","file":"data/liga_super.json","isCup":false,"active":true},"ultra":{"label":"Liga Ultra (2500 PC)","short":"Liga Ultra","capTxt":"para 2500 PC con su mejor IV","desc":"Clasificación y movimientos recomendados hasta 2500 PC.","file":"data/liga_ultra.json","isCup":false,"active":true},"master":{"label":"Liga Master (Sin límite)","short":"Liga Master","capTxt":"para Liga Master","desc":"Clasificación a nivel 50 sin límite de PC.","file":"data/liga_master.json","isCup":false,"active":true},"mega_1500":{"label":"Edición Mega (1500 PC)","short":"Edición Mega","capTxt":"para 1500 PC con su mejor IV","desc":"Formato competitivo permitiendo Megaevoluciones hasta 1500 PC.","file":"data/liga_mega_1500.json","isCup":true,"active":true},"mega_2500":{"label":"Edición Mega (2500 PC)","short":"Edición Mega","capTxt":"para 2500 PC con su mejor IV","desc":"Formato competitivo permitiendo Megaevoluciones hasta 2500 PC.","file":"data/liga_mega_2500.json","isCup":true,"active":true},"mega_10000":{"label":"Edición Mega (Sin límite)","short":"Edición Mega","capTxt":"para Liga Master","desc":"Formato competitivo permitiendo Megaevoluciones sin límite de PC.","file":"data/liga_mega_10000.json","isCup":true,"active":true},"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura","capTxt":"para 1500 PC con su mejor IV","desc":"Solo Pokémon atrapados durante la temporada actual hasta 1500 PC.","file":"data/liga_catch.json","isCup":true,"active":false},"cauldron":{"label":"Copa Cauldron (2500 PC)","short":"Copa Cauldron","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático con restricciones especiales hasta 2500 PC.","file":"data/liga_cauldron.json","isCup":true,"active":false},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica","capTxt":"para 500 PC con su mejor IV","desc":"Pokémon de primera etapa evolutiva hasta 500 PC.","file":"data/liga_little.json","isCup":true,"active":false},"chrysalis":{"label":"Copa Chrysalis (1500 PC)","short":"Copa Chrysalis","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático con restricciones especiales hasta 1500 PC.","file":"data/liga_chrysalis.json","isCup":true,"active":false},"classic_1500":{"label":"Copa Clásica (1500 PC)","short":"Copa Clásica","capTxt":"para 1500 PC con su mejor IV","desc":"Combates sin Pokémon potenciados con Caramelos XL hasta 1500 PC.","file":"data/liga_classic_1500.json","isCup":true,"active":false},"classic_2500":{"label":"Copa Clásica (2500 PC)","short":"Copa Clásica","capTxt":"para 2500 PC con su mejor IV","desc":"Combates sin Pokémon potenciados con Caramelos XL hasta 2500 PC.","file":"data/liga_classic_2500.json","isCup":true,"active":false},"classic_500":{"label":"Copa Clásica (500 PC)","short":"Copa Clásica","capTxt":"para 500 PC con su mejor IV","desc":"Combates sin Pokémon potenciados con Caramelos XL hasta 500 PC.","file":"data/liga_classic_500.json","isCup":true,"active":false},"classic_10000":{"label":"Copa Clásica (Sin límite)","short":"Copa Clásica","capTxt":"para Liga Master","desc":"Combates sin Pokémon potenciados con Caramelos XL sin límite de PC.","file":"data/liga_classic_10000.json","isCup":true,"active":false},"colormega":{"label":"Copa Color: Edición Mega (1500 PC)","short":"Copa Color: Edición Mega","capTxt":"para 1500 PC con su mejor IV","desc":"Solo tipos Agua, Planta, Fuego y Eléctrico permitiendo Megaevoluciones hasta 1500 PC.","file":"data/liga_colormega.json","isCup":true,"active":false},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático centrado en tipos Agua, Eléctrico y Bicho hasta 1500 PC.","file":"data/liga_copadiluvio.json","isCup":true,"active":false},"spectral":{"label":"Copa Espectral (1500 PC)","short":"Copa Espectral","capTxt":"para 1500 PC con su mejor IV","desc":"Copa temática centrada en tipos Fantasma y afines hasta 1500 PC.","file":"data/liga_spectral.json","isCup":true,"active":false},"coupedusillage":{"label":"Copa Estela (Sin límite)","short":"Copa Estela","capTxt":"para Liga Master","desc":"Copa temática con selección especial de tipos y especies sin límite de PC.","file":"data/liga_coupedusillage.json","isCup":true,"active":false},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía","capTxt":"para 1500 PC con su mejor IV","desc":"Solo tipos Dragón, Hada y Acero hasta 1500 PC.","file":"data/liga_fantasy.json","isCup":true,"active":false},"fable":{"label":"Copa Fábula (1500 PC)","short":"Copa Fábula","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático de criaturas míticas y tipos seleccionados hasta 1500 PC.","file":"data/liga_fable.json","isCup":true,"active":false},"halloweenmega":{"label":"Copa Halloween: Edición Mega (1500 PC)","short":"Copa Halloween: Edición Mega","capTxt":"para 1500 PC con su mejor IV","desc":"Tipos Fantasma, Siniestro, Bicho, Veneno y Hada con Megaevoluciones hasta 1500 PC.","file":"data/liga_halloweenmega.json","isCup":true,"active":false},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier","capTxt":"para 1500 PC con su mejor IV","desc":"Formato competitivo sin Pokémon Legendarios ni Singulares hasta 1500 PC.","file":"data/liga_premier_1500.json","isCup":true,"active":false},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier","capTxt":"para 2500 PC con su mejor IV","desc":"Formato competitivo sin Pokémon Legendarios ni Singulares hasta 2500 PC.","file":"data/liga_premier_2500.json","isCup":true,"active":false},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier","capTxt":"para 500 PC con su mejor IV","desc":"Formato competitivo sin Pokémon Legendarios ni Singulares hasta 500 PC.","file":"data/liga_premier_500.json","isCup":true,"active":false},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier","capTxt":"para Liga Master","desc":"Formato competitivo sin Pokémon Legendarios ni Singulares sin límite de PC.","file":"data/liga_premier_10000.json","isCup":true,"active":false},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix","capTxt":"para 1500 PC con su mejor IV","desc":"Veta a los Pokémon más usados de la liga hasta 1500 PC.","file":"data/liga_remix.json","isCup":true,"active":false},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro","capTxt":"para 1500 PC con su mejor IV","desc":"Sin tipos Siniestro, Acero ni Hada hasta 1500 PC.","file":"data/liga_retro.json","isCup":true,"active":false},"gymbreakers":{"label":"Copa Rompegimnasios (1500 PC)","short":"Copa Rompegimnasios","capTxt":"para 1500 PC con su mejor IV","desc":"Copa temática inspirada en atacantes de gimnasios hasta 1500 PC.","file":"data/liga_gymbreakers.json","isCup":true,"active":false},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero","capTxt":"para 1500 PC con su mejor IV","desc":"Copa temática de exploración con tipos seleccionados hasta 1500 PC.","file":"data/liga_trail.json","isCup":true,"active":false},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki","capTxt":"para 1500 PC con su mejor IV","desc":"Copa temática lunar con restricciones especiales de tipos hasta 1500 PC.","file":"data/liga_tsuki.json","isCup":true,"active":false},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad","capTxt":"para 1500 PC con su mejor IV","desc":"Solo tipos Lucha, Psíquico y Siniestro hasta 1500 PC.","file":"data/liga_willpower.json","isCup":true,"active":false},"battlefrontiermaster":{"label":"Frente Batalla (Master)","short":"Frente Batalla","capTxt":"para Liga Master","desc":"Formato Master competitivo con reglas de torneo sin límite de PC.","file":"data/liga_battlefrontiermaster.json","isCup":true,"active":false},"laic2027":{"label":"LAIC 2027 (1500 PC)","short":"LAIC 2027","capTxt":"para 1500 PC con su mejor IV","desc":"Meta oficial del Campeonato Internacional de Latinoamérica 2027 hasta 1500 PC.","file":"data/liga_laic2027.json","isCup":true,"active":false},"laic2027gbl":{"label":"LAIC 2027 (GBL) (1500 PC)","short":"LAIC 2027","capTxt":"para 1500 PC con su mejor IV","desc":"Formato especial GBL del Internacional de Latinoamérica 2027 hasta 1500 PC.","file":"data/liga_laic2027gbl.json","isCup":true,"active":false},"ligaultra":{"label":"Liga Ultra Especial (2500 PC)","short":"Liga Ultra Especial","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático especial con límite de 2500 PC hasta 2500 PC.","file":"data/liga_ligaultra.json","isCup":true,"active":false}};
+const EXTRA_LEAGUES={"super":{"label":"Liga Super (1500 PC)","short":"Super","capTxt":"para 1500 PC con su mejor IV","desc":"Meta abierto hasta 1500 PC","isCup":false,"active":true,"file":"data/liga_super.json"},"ultra":{"label":"Liga Ultra (2500 PC)","short":"Ultra","capTxt":"para 2500 PC con su mejor IV","desc":"Meta abierto hasta 2500 PC","isCup":false,"active":true,"file":"data/liga_ultra.json"},"master":{"label":"Liga Master","short":"Master","capTxt":"para Liga Master","desc":"Sin limite de PC","isCup":false,"active":true,"file":"data/liga_master.json"},"mega":{"label":"Mega Master League (10000 PC)","short":"Mega Master League (10000 PC)","capTxt":"para Liga Master","desc":"Copa temática hasta 10000 PC","isCup":true,"active":true,"file":"data/liga_mega.json"}};
 let META_TEAMS={};
 let EVENTS=[];
 let DEX=[];
+
+/* UTILIDADES DE RENDIMIENTO (DEBOUNCE + WEAKMAP) */
+function debounce(fn,wait=140){
+  let timer=null;
+  const debounced=(...args)=>{
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(()=>{timer=null;fn(...args)},wait);
+  };
+  debounced.cancel=()=>{if(timer){clearTimeout(timer);timer=null}};
+  return debounced;
+}
+const SEARCH_INDEX_CACHE=new WeakMap();
+function getSearchBlob(p){
+  if(!p||typeof p!=="object")return"";
+  let cached=SEARCH_INDEX_CACHE.get(p);
+  if(cached===undefined){
+    cached=norm((p.n||"")+" "+tn(Array.isArray(p.t)?p.t:[]));
+    SEARCH_INDEX_CACHE.set(p,cached);
+  }
+  return cached;
+}
 
 /* GESTIÓN DE TEMA CLARO / OSCURO */
 const THEME_KEY="vivrego:theme";
@@ -505,7 +528,15 @@ const LEAGUE_STATE={};
 let DEX_STATE="idle";
 let DEX_PROMISE=null;
 let EVENTS_STATE="idle";
+let EVENTS_LOAD_SEQ=0;
 let CAL_FILTER="all";
+
+function isExpectedDataShape(relUrl,data){
+  if(relUrl==="data/meta_teams.json"){
+    return Boolean(data&&typeof data==="object"&&!Array.isArray(data));
+  }
+  return Array.isArray(data);
+}
 
 function saveToStorage(storageKey,data,relUrl=""){
   try{
@@ -530,9 +561,12 @@ function fetchJson(relUrl){
     const cached=localStorage.getItem(storageKey);
     if(cached!==null){
       const parsed=JSON.parse(cached);
-      const hit=Promise.resolve(parsed);
-      FETCH_CACHE.set(url,hit);
-      return hit;
+      if(isExpectedDataShape(relUrl,parsed)){
+        const hit=Promise.resolve(parsed);
+        FETCH_CACHE.set(url,hit);
+        return hit;
+      }
+      localStorage.removeItem(storageKey);
     }
   }catch(_){
     try{localStorage.removeItem(storageKey)}catch(__){}
@@ -543,6 +577,9 @@ function fetchJson(relUrl){
       return r.json();
     })
     .then(data=>{
+      if(!isExpectedDataShape(relUrl,data)){
+        throw new Error("Formato JSON inesperado en "+relUrl);
+      }
       saveToStorage(storageKey,data,relUrl);
       return data;
     })
@@ -564,6 +601,7 @@ function ensureLeague(lg){
   LEAGUE_STATE[lg]="loading";
   const p=fetchJson(relUrl)
     .then(list=>{
+      invalidateLeagueRankCache(lg);
       DATA[lg]=Array.isArray(list)?list:[];
       LEAGUE_STATE[lg]="ready";
       return DATA[lg];
@@ -580,18 +618,19 @@ function ensureLeague(lg){
 function retryLeague(lg){
   if(!lg)return;
   LEAGUE_PROMISES.delete(lg);
+  invalidateLeagueRankCache(lg);
   LEAGUE_STATE[lg]="loading";
-  if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid();
+  if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid(true);
   if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
   if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
   ensureLeague(lg)
     .then(()=>{
-      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid()}
+      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}
       if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
       if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
     })
     .catch(()=>{
-      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid();
+      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid(true);
       if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
       if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
     });
@@ -626,12 +665,14 @@ function retryDex(){
 }
 
 function loadInitialEventsAndMeta(){
+  const seq=++EVENTS_LOAD_SEQ;
   EVENTS_STATE="loading";
   render();news();tick();
   Promise.allSettled([
     fetchJson("data/eventos.json"),
     fetchJson("data/meta_teams.json")
   ]).then(([evRes,mtRes])=>{
+    if(seq!==EVENTS_LOAD_SEQ)return;
     if(evRes.status==="fulfilled"&&Array.isArray(evRes.value)){
       EVENTS=evRes.value;
       EVENTS_STATE="ready";
@@ -640,7 +681,7 @@ function loadInitialEventsAndMeta(){
     }
     render();news();tick();
 
-    if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){
+    if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"&&!Array.isArray(mtRes.value)){
       META_TEAMS=mtRes.value;
       if(!$("view-equipo").hidden)team();
     }
@@ -650,7 +691,12 @@ function loadInitialEventsAndMeta(){
 const TY=["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
 const TN={normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"};
 const CH=Object.fromEntries(Object.entries({normal:"|rock steel|ghost",fire:"grass ice bug steel|fire water rock dragon|",water:"fire ground rock|water grass dragon|",electric:"water flying|electric grass dragon|ground",grass:"water ground rock|fire grass poison flying bug dragon steel|",ice:"grass ground flying dragon|fire water ice steel|",fighting:"normal ice rock dark steel|poison flying psychic bug fairy|ghost",poison:"grass fairy|poison ground rock ghost|steel",ground:"fire electric poison rock steel|grass bug|flying",flying:"grass fighting bug|electric rock steel|",psychic:"fighting poison|psychic steel|dark",bug:"grass psychic dark|fire fighting poison flying ghost steel fairy|",rock:"fire ice flying bug|fighting ground steel|",ghost:"psychic ghost|dark|normal",dragon:"dragon|steel|fairy",dark:"psychic ghost|fighting dark fairy|",steel:"ice rock fairy|fire water electric steel|",fairy:"fighting dragon dark|fire poison steel|"}).map(([k,v])=>[k,v.split("|").map(x=>x.split(" ").filter(Boolean))]));
-const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString("es"),mn=m=>m.n,tn=a=>a.map(t=>TN[t]).join(" / ");
+const $=i=>document.getElementById(i);
+const fmt=n=>{
+  const num=Number(n);
+  return Number.isFinite(num)?num.toLocaleString("es"):"sin dato";
+};
+const mn=m=>m.n,tn=a=>a.map(t=>TN[t]).join(" / ");
 const mx=(a,d)=>d.reduce((m,x)=>CH[a][0].includes(x)?m*1.6:CH[a][1].includes(x)?m*.625:CH[a][2].includes(x)?m*.390625:m,1);
 const TC={normal:"#a8a878",fire:"#f08030",water:"#6890f0",electric:"#f8d030",grass:"#78c850",ice:"#98d8d8",fighting:"#c03028",poison:"#a040a0",ground:"#e0c068",flying:"#a890f0",psychic:"#f85888",bug:"#a8b820",rock:"#b8a038",ghost:"#705898",dragon:"#7038f8",dark:"#705848",steel:"#b8b8d0",fairy:"#ee99ac"};
 const pill=m=>`<span class="pill"><i style="background:${TC[m.t]}"></i>${mn(m)}${m.x?"*":""}</span>`,tpill=t=>`<span class="pill"><i style="background:${TC[t]}"></i>${TN[t]}</span>`;
@@ -672,6 +718,84 @@ const ROLES=[
 ];
 let ACTIVE_RANKING_LEAGUE="super";
 let ACTIVE_SPECIES_FILTER="";
+const RANKING_PAGE_SIZE=50;
+const RANKED_ROLE_CACHE=new Map();
+
+function invalidateLeagueRankCache(lg){
+  if(!lg)return;
+  const prefix=`${lg}:`;
+  Array.from(RANKED_ROLE_CACHE.keys()).forEach(k=>{
+    if(k.startsWith(prefix))RANKED_ROLE_CACHE.delete(k);
+  });
+}
+
+function getRankedByRole(lg,roleKey="general"){
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  if(!list.length)return[];
+  if(LEAGUE_STATE[lg]==="ready"){
+    const cacheKey=`${lg}:${roleKey}`;
+    if(RANKED_ROLE_CACHE.has(cacheKey))return RANKED_ROLE_CACHE.get(cacheKey);
+    const computed=list
+      .filter(p=>p&&p.sc&&p.sc[roleKey]!=null&&Number.isFinite(Number(p.sc[roleKey])))
+      .slice()
+      .sort((a,b)=>Number(b.sc[roleKey])-Number(a.sc[roleKey]))
+      .map((p,idx)=>({p,rk:idx+1}));
+    RANKED_ROLE_CACHE.set(cacheKey,computed);
+    return computed;
+  }
+  return list
+    .filter(p=>p&&p.sc&&p.sc[roleKey]!=null&&Number.isFinite(Number(p.sc[roleKey])))
+    .slice()
+    .sort((a,b)=>Number(b.sc[roleKey])-Number(a.sc[roleKey]))
+    .map((p,idx)=>({p,rk:idx+1}));
+}
+
+let RANKING_STATE={items:[],rendered:0,role:"general",lg:"super"};
+let RANKING_OBSERVER=null;
+
+function disconnectRankingObserver(){
+  if(RANKING_OBSERVER){
+    RANKING_OBSERVER.disconnect();
+    RANKING_OBSERVER=null;
+  }
+}
+
+function attachRankingObserver(sentinel){
+  disconnectRankingObserver();
+  if(!sentinel||!("IntersectionObserver" in window))return;
+  const pane=$("grid");
+  const isScrollablePane=pane&&pane.scrollHeight>pane.clientHeight+10;
+  RANKING_OBSERVER=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)){
+      renderMoreRankingRows();
+    }
+  },{
+    root:isScrollablePane?pane:null,
+    rootMargin:"260px 0px"
+  });
+  RANKING_OBSERVER.observe(sentinel);
+}
+
+function renderMoreRankingRows(){
+  const{items,rendered,role,lg}=RANKING_STATE;
+  const g=$("grid");
+  const prevBar=g.querySelector(".rk-more-bar");
+  if(prevBar)prevBar.remove();
+  disconnectRankingObserver();
+
+  if(rendered>=items.length)return;
+  const nextEnd=Math.min(rendered+RANKING_PAGE_SIZE,items.length);
+  const chunkHtml=items.slice(rendered,nextEnd).map(({p,rk})=>card(p,rk,role,lg)).join("");
+  g.insertAdjacentHTML("beforeend",chunkHtml);
+  RANKING_STATE.rendered=nextEnd;
+
+  const remaining=items.length-nextEnd;
+  if(remaining>0){
+    const nextBatch=Math.min(RANKING_PAGE_SIZE,remaining);
+    g.insertAdjacentHTML("beforeend",`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>${nextEnd}</strong> de <strong>${items.length}</strong> Pokémon</span><button type="button" class="btn-sm" data-load-more-rk="1">Cargar ${nextBatch} más</button></div>`);
+    attachRankingObserver(g.querySelector(".rk-more-bar"));
+  }
+}
 
 function getLeagueKeys(){
   const extraKeys=Object.keys(EXTRA_LEAGUES);
@@ -732,34 +856,100 @@ function initSelectors(){
   $("tleague").innerHTML=buildGroupedLeagueOptionsHtml(true);
 }
 
+function getAvailableRoleKeys(list){
+  if(!Array.isArray(list)||!list.length)return new Set();
+  const avail=new Set();
+  ROLES.forEach(r=>{
+    const hasScore=list.some(p=>p&&p.sc&&p.sc[r.key]!=null&&Number.isFinite(Number(p.sc[r.key])));
+    if(hasScore)avail.add(r.key);
+  });
+  return avail;
+}
+
+function updateRoleNotice(lg,list,requestedRole=null){
+  const notice=$("rk-role-notice");
+  if(!notice)return;
+  if(LEAGUE_STATE[lg]!=="ready"||!Array.isArray(list)||!list.length){
+    notice.hidden=true;
+    notice.textContent="";
+    return;
+  }
+  const avail=getAvailableRoleKeys(list);
+  const missing=ROLES.filter(r=>!avail.has(r.key));
+  if(!missing.length){
+    notice.hidden=true;
+    notice.textContent="";
+    return;
+  }
+  const missingLabels=missing.map(r=>r.label).join(", ");
+  if(requestedRole&&!avail.has(requestedRole)){
+    const reqObj=ROLES.find(r=>r.key===requestedRole);
+    const reqLabel=reqObj?reqObj.label:requestedRole;
+    notice.textContent=`Aviso: El rol «${reqLabel}» fue omitido por datos incompletos en este formato. Mostrando «General». (Roles no disponibles: ${missingLabels}).`;
+  }else if(avail.size<=1){
+    notice.textContent="Aviso: Este formato solo dispone de la clasificación General (los roles específicos fueron omitidos por datos incompletos).";
+  }else{
+    notice.textContent=`Roles omitidos por datos incompletos en este formato: ${missingLabels}.`;
+  }
+  notice.hidden=false;
+}
+
 function syncRoleOptions(){
-  const lg=ACTIVE_RANKING_LEAGUE,list=DATA[lg],prev=$("rrole").value;
-  const avail=list?ROLES.filter(r=>list.some(p=>p.sc&&p.sc[r.key]!=null&&Number.isFinite(Number(p.sc[r.key])))):ROLES;
-  const opts=avail.length?avail:[ROLES[0]];
-  $("rrole").innerHTML=opts.map(r=>`<option value="${r.key}">${r.label}</option>`).join("");
-  if(opts.some(r=>r.key===prev))$("rrole").value=prev;
+  const lg=ACTIVE_RANKING_LEAGUE,list=DATA[lg],prev=$("rrole").value||"general";
+  if(!Array.isArray(list)||!list.length){
+    $("rrole").innerHTML=ROLES.map(r=>`<option value="${r.key}">${esc(r.label)}</option>`).join("");
+    if(ROLES.some(r=>r.key===prev))$("rrole").value=prev;
+    updateRoleNotice(lg,list,null);
+    return;
+  }
+  const avail=getAvailableRoleKeys(list);
+  $("rrole").innerHTML=ROLES.map(r=>{
+    const ok=avail.has(r.key);
+    return `<option value="${r.key}"${ok?"":" disabled"}>${esc(r.label)}${ok?"":" (no disponible)"}</option>`;
+  }).join("");
+
+  if(avail.has(prev)){
+    $("rrole").value=prev;
+    updateRoleNotice(lg,list,null);
+  }else{
+    const fallback=avail.has("general")?"general":(ROLES.find(r=>avail.has(r.key))||ROLES[0]).key;
+    $("rrole").value=fallback;
+    updateRoleNotice(lg,list,prev);
+  }
 }
 
 function tagsHtml(p){
   const out=[];
-  if(p.i.endsWith("_shadow"))out.push('<span class="tag red">Oscuro (+20 % coste)</span>');
-  if(p.l>40)out.push('<span class="tag red">Necesita Caramelos XL</span>');
+  if(p.i&&p.i.endsWith("_shadow"))out.push('<span class="tag red">Oscuro (+20 % coste)</span>');
+  if(Number(p.l)>40)out.push('<span class="tag red">Necesita Caramelos XL</span>');
   return out.length?" "+out.join(" "):"";
 }
 
 function card(p,rankNum,roleKey,leagueKey){
   const g=p.f.g,u=p.f.u,score=p.sc&&p.sc[roleKey]!=null&&Number.isFinite(Number(p.sc[roleKey]))?p.sc[roleKey]:"–";
   const capTxt=LEAGUES[leagueKey]?LEAGUES[leagueKey].capTxt:"con su mejor IV";
-  return `<article class="row"><span class="rk">#${rankNum}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${p.t.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(p.f)}<span class="mu">Cargados</span>${p.m.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu">${esc(mn(p.f))}: +${g} de energía, ${u} ${u===1?"turno":"turnos"}.</p><ul>${p.m.map(m=>{const c=Math.ceil(m.e/g),t=c*u;return `<li><strong>${esc(mn(m))}</strong> (${TN[m.t]}), ${m.p!=null?m.p+" de daño, ":""}${m.e} de energía: ${c} rápidos · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`}).join("")}</ul><p class="mu">Nivel ${p.l} ${capTxt}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
+  const lvlNum=Number(p.l);
+  const lvlTxt=Number.isFinite(lvlNum)?`Nivel ${lv(lvlNum)} `:"";
+  const costTxt=(p.c==null||!Number.isFinite(Number(p.c)))?"sin dato":fmt(p.c)+" de polvo estelar";
+  return `<article class="row"><span class="rk">#${rankNum}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${p.t.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(p.f)}<span class="mu">Cargados</span>${p.m.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu">${esc(mn(p.f))}: +${g} de energía, ${u} ${u===1?"turno":"turnos"}.</p><ul>${p.m.map(m=>{const c=Math.ceil(m.e/g),t=c*u;return `<li><strong>${esc(mn(m))}</strong> (${TN[m.t]}), ${m.p!=null?m.p+" de daño, ":""}${m.e} de energía: ${c} rápidos · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`}).join("")}</ul><p class="mu">${lvlTxt}${capTxt}. Desbloquear el 2.º cargado: ${costTxt}.</p></details></article>`;
 }
 
-function grid(){
-  const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=$("q").value.trim().toLowerCase();
+function grid(reset=true){
+  if(reset!==true&&reset!==false)reset=true;
+  if(!reset){
+    renderMoreRankingRows();
+    return;
+  }
+  disconnectRankingObserver();
+  RANKING_STATE={items:[],rendered:0,role:"general",lg:ACTIVE_RANKING_LEAGUE};
+
+  const lg=ACTIVE_RANKING_LEAGUE,q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
   const info=LEAGUES[lg];
   $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   if(LEAGUE_STATE[lg]==="loading"){
+    updateRoleNotice(lg,null,null);
     const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
     if(!hasSsr){
       $("grid").innerHTML='<p class="mu">Cargando datos de la liga...</p>';
@@ -768,31 +958,49 @@ function grid(){
     return;
   }
   if(LEAGUE_STATE[lg]==="error"){
+    updateRoleNotice(lg,null,null);
     $("grid").innerHTML=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
     $("grid").scrollTop = 0;
     return;
   }
   const raw=Array.isArray(DATA[lg])?DATA[lg]:[];
   if(!raw.length){
+    updateRoleNotice(lg,raw,null);
     $("grid").innerHTML='<p class="mu">No hay datos cargados para esta liga todavía. Añade su archivo de ranking de PvPoke en la carpeta y vuelve a ejecutar <code>build_data.py</code>.</p>';
     $("grid").scrollTop = 0;
     return;
   }
-  const fullRanked=raw
-    .filter(p=>p&&p.sc&&p.sc[role]!=null&&Number.isFinite(Number(p.sc[role])))
-    .slice()
-    .sort((a,b)=>Number(b.sc[role])-Number(a.sc[role]))
-    .map((p,idx)=>({p,rk:idx+1}));
+
+  // Comprobación defensiva del rol activo frente a los datos reales de la liga
+  const avail=getAvailableRoleKeys(raw);
+  let role=$("rrole").value||"general";
+  if(!avail.has(role)){
+    const requested=role;
+    role=avail.has("general")?"general":(ROLES.find(r=>avail.has(r.key))||ROLES[0]).key;
+    if($("rrole").querySelector(`option[value="${role}"]`))$("rrole").value=role;
+    updateRoleNotice(lg,raw,requested);
+  }
+
+  const fullRanked=getRankedByRole(lg,role);
+
+  if(!fullRanked.length){
+    $("grid").innerHTML='<p class="mu">Este rol no tiene puntuaciones válidas disponibles en los datos de esta liga.</p>';
+    $("grid").scrollTop = 0;
+    return;
+  }
+
   const ranked=fullRanked.slice(0,200);
   const matchesQuery=item=>{
     if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
-    return(item.p.n+" "+tn(item.p.t)).toLowerCase().includes(q);
+    return getSearchBlob(item.p).includes(q);
   };
   const filtered=(q||speciesFilter)?ranked.filter(matchesQuery):ranked;
 
   if(filtered.length){
-    $("grid").innerHTML=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
+    RANKING_STATE={items:filtered,rendered:0,role,lg};
+    $("grid").innerHTML="";
     $("grid").scrollTop = 0;
+    renderMoreRankingRows();
     return;
   }
 
@@ -851,8 +1059,8 @@ function getTeamCandidates(slot,query){
   const q=norm(query.trim());
   const available=list.map((p,idx)=>({p,idx,rk:idx+1})).filter(item=>!usedIds.has(item.p.i));
   if(!q)return available;
-  const starts=available.filter(item=>norm(item.p.n).startsWith(q));
-  const contains=available.filter(item=>!norm(item.p.n).startsWith(q)&&norm(item.p.n+" "+tn(item.p.t)).includes(q));
+  const starts=available.filter(item=>getSearchBlob(item.p).startsWith(q));
+  const contains=available.filter(item=>!getSearchBlob(item.p).startsWith(q)&&getSearchBlob(item.p).includes(q));
   return starts.concat(contains);
 }
 
@@ -1049,7 +1257,6 @@ async function downloadTeamPng(btn){
     canvas.height=H;
     const ctx=canvas.getContext("2d");
 
-    // Fondo principal oscuro y borde sutil
     ctx.fillStyle="#0f1a2e";
     ctx.fillRect(0,0,W,H);
     rrect(ctx,16,16,W-32,H-32,22);
@@ -1057,7 +1264,6 @@ async function downloadTeamPng(btn){
     ctx.lineWidth=2;
     ctx.stroke();
 
-    // Cabecera con isotipo vectorial VivreGO y liga
     const logoX=54,logoY=58;
     ctx.strokeStyle="#eaf0fb";
     ctx.lineWidth=2.4;
@@ -1088,12 +1294,10 @@ async function downloadTeamPng(btn){
     ctx.fillStyle="#6db2ff";
     ctx.fillText(leagueLabel,badgeX+17,badgeY+20);
 
-    // Línea divisoria superior
     ctx.strokeStyle="#2a3d5f";
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(40,94);ctx.lineTo(W-40,94);ctx.stroke();
 
-    // Tres tarjetas internas (#172742)
     const cardGap=20,cardW=(W-80-cardGap*2)/3,cardH=318,cardY=114;
     T.forEach((p,pos)=>{
       const cx=40+pos*(cardW+cardGap),rk=ids[pos]+1;
@@ -1104,7 +1308,6 @@ async function downloadTeamPng(btn){
       ctx.lineWidth=1.5;
       ctx.stroke();
 
-      // Puesto y puntuación general
       ctx.font='800 18px "Bricolage Grotesque",system-ui,sans-serif';
       ctx.fillStyle="#6db2ff";
       ctx.textBaseline="alphabetic";
@@ -1122,20 +1325,17 @@ async function downloadTeamPng(btn){
         ctx.fillText(scTxt,cx+cardW-20-sw+10,cardY+30);
       }
 
-      // Nombre del Pokémon
       ctx.font='800 24px "Bricolage Grotesque",system-ui,sans-serif';
       ctx.fillStyle="#eaf0fb";
       ctx.textBaseline="alphabetic";
       ctx.fillText(fitText(ctx,p.n,cardW-40),cx+20,cardY+68);
 
-      // Píldoras de tipos coloreadas con TC
       let tx=cx+20;
       p.t.forEach(t=>{
         const w=drawChip(ctx,tx,cardY+82,TN[t],TC[t],"#0f1a2e","#2a3d5f","#eaf0fb");
         tx+=w+8;
       });
 
-      // Ataque rápido
       ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
       ctx.fillStyle="#a6b4cc";
       ctx.textBaseline="alphabetic";
@@ -1143,7 +1343,6 @@ async function downloadTeamPng(btn){
       const fastLabel=fitText(ctx,mn(p.f)+(p.f.x?"*":""),cardW-68);
       drawChip(ctx,cx+20,cardY+144,fastLabel,TC[p.f.t],"#0f1a2e","#2a3d5f","#eaf0fb");
 
-      // Ataques cargados
       ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
       ctx.fillStyle="#a6b4cc";
       ctx.textBaseline="alphabetic";
@@ -1156,7 +1355,6 @@ async function downloadTeamPng(btn){
       });
     });
 
-    // Bloque inferior de métricas clave
     const allMoves=T.flatMap(p=>[p.f,...p.m]);
     const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
     const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
@@ -1217,7 +1415,6 @@ async function downloadTeamPng(btn){
       ctx.fillText(fitText(ctx,mt.sub,colW-44),mx0+22,sumY+92);
     });
 
-    // Pie de tarjeta
     ctx.font='600 14px "Bricolage Grotesque",system-ui,sans-serif';
     ctx.fillStyle="#a6b4cc";
     ctx.textBaseline="middle";
@@ -1304,7 +1501,7 @@ function resolveMetaTeams(lg,list){
     const indices=itemIds.map(id=>idxMap.has(id)?idxMap.get(id):-1);
     if(indices.length!==3||indices.some(i=>i<0))return null;
     const parts=[item.tag||"Meta PvPoke"];
-    const hasMetricsInTag=/victorias|uso|Puntuación/.test(parts[0]);
+    const hasMetricsInTag=/victorias|uso|Puntuación/i.test(parts[0]);
     if(!hasMetricsInTag){
       if(item.winrate!=null)parts.push(`${String(item.winrate).replace(".",",")} % victorias`);
       if(item.usage!=null)parts.push(`${String(item.usage).replace(".",",")} % uso`);
@@ -1312,34 +1509,73 @@ function resolveMetaTeams(lg,list){
     }
     return{tag:parts.join(" · "),indices,members:indices.map(i=>list[i])};
   }).filter(Boolean);
-  if(fromTraining.length)return fromTraining;
+  if(fromTraining.length){
+    return{
+      source:"pvpoke",
+      title:"Equipos populares",
+      badge:"Estadísticas PvPoke",
+      teams:fromTraining
+    };
+  }
 
   const preset=(CURATED_META[lg]||[]).map(item=>{
     const indices=item.ids.map(id=>idxMap.has(id)?idxMap.get(id):-1);
     return indices.every(i=>i>=0)?{tag:item.tag,indices,members:indices.map(i=>list[i])}:null;
   }).filter(Boolean);
-  if(preset.length>=2)return preset;
+  if(preset.length>=1){
+    return{
+      source:"curated",
+      title:"Equipos recomendados",
+      badge:"Selección manual",
+      teams:preset
+    };
+  }
+
   const fallback=[];
   const used=new Set();
   for(let start=0;start<Math.min(9,list.length)&&fallback.length<3;start+=3){
     const trio=[start,start+1,start+2].filter(i=>i<list.length&&!used.has(i));
     if(trio.length===3){
       trio.forEach(i=>used.add(i));
-      fallback.push({tag:`Combinación Top #${start+1}–#${start+3}`,indices:trio,members:trio.map(i=>list[i])});
+      fallback.push({
+        tag:`Combinación automática Top #${start+1}–#${start+3} (no verificada como equipo popular)`,
+        indices:trio,
+        members:trio.map(i=>list[i])
+      });
     }
   }
-  return preset.concat(fallback);
+  if(fallback.length){
+    return{
+      source:"example",
+      title:"Combinaciones de ejemplo",
+      badge:"Generadas automáticamente",
+      teams:fallback
+    };
+  }
+
+  return{
+    source:"none",
+    title:"Equipos del meta",
+    badge:null,
+    teams:[]
+  };
 }
-function renderMetaTeamsBox(metaTeams,userTeam,userIds){
-  if(!metaTeams.length)return"";
+function renderMetaTeamsBox(metaResult,userTeam,userIds){
+  const resolved=Array.isArray(metaResult)
+    ?{source:"pvpoke",title:"Equipos populares",badge:"Estadísticas PvPoke",teams:metaResult}
+    :metaResult;
+  if(!resolved||resolved.source==="none"||!Array.isArray(resolved.teams)||!resolved.teams.length){
+    return `<div class="box"><h3 style="margin:0 0 4px">${esc(resolved?.title||"Equipos del meta")}</h3><p class="mu">No hay equipos verificados para este formato todavía. Puedes probar combinaciones en el analizador o revisar los rankings por rol.</p></div>`;
+  }
+  const metaTeams=resolved.teams;
   const hasUserTeam=userTeam.length===3;
   const currentSetKey=hasUserTeam?userIds.slice().sort((a,b)=>a-b).join(","):"";
   const metaCards=metaTeams.map(mt=>{
     const isSame=hasUserTeam&&mt.indices.slice().sort((a,b)=>a-b).join(",")===currentSetKey;
-    const trioBadges=`<div class="meta-trio">${mt.members.map((m,pos)=>`<span class="meta-mon"><span class="tm-rk">#${mt.indices[pos]+1}</span><strong>${m.n}</strong><small class="mu" style="margin:0">${tn(m.t)}</small></span>`).join("")}</div>`;
+    const trioBadges=`<div class="meta-trio">${mt.members.map((m,pos)=>`<span class="meta-mon"><span class="tm-rk">#${mt.indices[pos]+1}</span><strong>${esc(m.n)}</strong><small class="mu" style="margin:0">${esc(tn(m.t))}</small></span>`).join("")}</div>`;
 
     if(!hasUserTeam){
-      return `<div class="meta-card"><div class="meta-head"><div>${trioBadges}<span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${mt.tag}</span></div><button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button></div></div>`;
+      return `<div class="meta-card"><div class="meta-head"><div>${trioBadges}<span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${esc(mt.tag)}</span></div><button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button></div></div>`;
     }
 
     let favCount=0,unfavCount=0;
@@ -1349,13 +1585,13 @@ function renderMetaTeamsBox(metaTeams,userTeam,userIds){
       const best=rankedResp[0];
       if(best.net>=1.5){
         favCount++;
-        return `<li>Contra <strong>${rMon.n}</strong>: mejor opción <strong>${best.myMon.n}</strong> <span style="color:var(--green);font-weight:600">(ventaja)</span></li>`;
+        return `<li>Contra <strong>${esc(rMon.n)}</strong>: mejor opción <strong>${esc(best.myMon.n)}</strong> <span style="color:var(--green);font-weight:600">(ventaja)</span></li>`;
       }
       if(best.net<=-1.5){
         unfavCount++;
-        return `<li>Contra <strong>${rMon.n}</strong>: <span style="color:var(--red);font-weight:600">sin respuesta favorable</span> (mejor cruce: ${best.myMon.n})</li>`;
+        return `<li>Contra <strong>${esc(rMon.n)}</strong>: <span style="color:var(--red);font-weight:600">sin respuesta favorable</span> (mejor cruce: ${esc(best.myMon.n)})</li>`;
       }
-      return `<li>Contra <strong>${rMon.n}</strong>: duelo parejo con <strong>${best.myMon.n}</strong></li>`;
+      return `<li>Contra <strong>${esc(rMon.n)}</strong>: duelo parejo con <strong>${esc(best.myMon.n)}</strong></li>`;
     }).join("");
 
     const dangerList=mt.members.map(rMon=>{
@@ -1365,7 +1601,7 @@ function renderMetaTeamsBox(metaTeams,userTeam,userIds){
     }).sort((a,b)=>b.beaten.length-a.beaten.length||b.totalAdv-a.totalAdv);
     const topDanger=dangerList[0];
     const dangerLine=topDanger&&(topDanger.beaten.length>0||topDanger.totalAdv>1)
-      ?`Mayor peligro rival: <strong>${topDanger.rMon.n}</strong>${topDanger.beaten.length?" (presiona a "+topDanger.beaten.map(m=>m.n).join(" y ")+")":" (mejor balance global contra tu trío)"}.`
+      ?`Mayor peligro rival: <strong>${esc(topDanger.rMon.n)}</strong>${topDanger.beaten.length?" (presiona a "+topDanger.beaten.map(m=>esc(m.n)).join(" y ")+")":" (mejor balance global contra tu trío)"}.`
       :`Ningún rival del trío tiene ventaja clara sobre tu equipo.`;
 
     const outlook=favCount>unfavCount
@@ -1374,16 +1610,27 @@ function renderMetaTeamsBox(metaTeams,userTeam,userIds){
         ?'<span class="tag red">Exigente</span>'
         :'<span class="tag">Equilibrado</span>';
 
-    return `<div class="meta-card"><div class="meta-head"><div><div class="pills">${trioBadges}${outlook}</div><span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${mt.tag}</span></div>${isSame?'<span class="tag ok">Equipo actual</span>':`<button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button>`}</div><ul class="meta-matchups">${lines}</ul><p class="mu" style="margin-top:2px">${dangerLine}</p></div>`;
+    return `<div class="meta-card"><div class="meta-head"><div><div class="pills">${trioBadges}${outlook}</div><span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${esc(mt.tag)}</span></div>${isSame?'<span class="tag ok">Equipo actual</span>':`<button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button>`}</div><ul class="meta-matchups">${lines}</ul><p class="mu" style="margin-top:2px">${dangerLine}</p></div>`;
   }).join("");
 
-  const title=hasUserTeam
-    ?`Comparativa contra equipos populares del meta (${metaTeams.length})`
-    :`Equipos populares del meta (${metaTeams.length})`;
-  const desc=hasUserTeam
-    ?"Emparejamiento orientativo basado en ventajas de tipo y ataques recomendados frente a tríos frecuentes de esta liga."
-    :"Carga cualquiera de estos tríos frecuentes de la liga para analizar su cobertura, roles y debilidades.";
-  return `<details class="box" open><summary><strong>${title}</strong></summary><p class="mu">${desc}</p><div class="meta-list">${metaCards}</div></details>`;
+  const badgeHtml=resolved.badge
+    ?` <span class="tag${resolved.source==="pvpoke"?" ok":""}" style="font-size:.75rem;vertical-align:middle">${esc(resolved.badge)}</span>`
+    :"";
+  const headingText=hasUserTeam
+    ?`Comparativa contra ${resolved.title.toLowerCase()} (${metaTeams.length})`
+    :`${resolved.title} (${metaTeams.length})`;
+  const desc=resolved.source==="pvpoke"
+    ?(hasUserTeam
+      ?"Emparejamiento orientativo basado en ventajas de tipo y ataques recomendados frente a tríos con estadísticas de PvPoke."
+      :"Carga cualquiera de estos tríos con estadísticas de PvPoke para analizar su cobertura, roles y debilidades.")
+    :resolved.source==="curated"
+      ?(hasUserTeam
+        ?"Emparejamiento orientativo frente a equipos recomendados manualmente para este formato."
+        :"Tríos recomendados manualmente para probar en este formato; no provienen de estadísticas de uso/victorias de PvPoke.")
+      :(hasUserTeam
+        ?"Emparejamiento orientativo frente a combinaciones de ejemplo armadas por ranking individual; no representan uso real de equipos."
+        :"Combinaciones de ejemplo generadas automáticamente a partir de los mejores Pokémon individuales; no implican que sean equipos populares del meta.");
+  return `<details class="box" open><summary><strong>${esc(headingText)}</strong>${badgeHtml}</summary><p class="mu">${desc}</p><div class="meta-list">${metaCards}</div></details>`;
 }
 
 function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,uncovered){
@@ -1460,7 +1707,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
     .filter(({cand})=>{
       if(chosenIds.has(cand.i))return false;
       if(SUG_NO_XL&&cand.l>40)return false;
-      if(SUG_NO_SHADOW&&cand.i.endsWith("_shadow"))return false;
+      if(SUG_NO_SHADOW&&cand.i&&cand.i.endsWith("_shadow"))return false;
       return true;
     })
     .map(({cand,idx,rk})=>{
@@ -1469,7 +1716,6 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
       let score=0;
       const perks=[];
 
-      // 1. Sinergia defensiva (ABC vs ABB)
       const resistedBaseWk=[];
       baseWeakTypes.forEach(a=>{
         const m=mx(a,cand.t);
@@ -1486,7 +1732,6 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
         score-=newSharedWk.length*3.6;
         if(resistedBaseWk.length)perks.push(`Cubre debilidad a ${resistedBaseWk.slice(0,3).join(", ")}`);
       }else if(baseSharedWeak.length===1){
-        // Ya hay pareja B1 + B2 compartiendo 1 debilidad: buscamos el líder A y evitamos equipos BBB
         const sharedType=baseSharedWeak[0];
         if(mx(sharedType,cand.t)>1){
           score-=10.0;
@@ -1503,7 +1748,6 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
         const extraShared=newSharedWk.filter(a=>a!==sharedType);
         if(extraShared.length)score-=extraShared.length*3.2;
       }else if(baseSharedWeak.length===0){
-        // Hay A + B1 (o solo B1): buscamos un B2 con 1 debilidad compartida manejable cubierta por el compañero
         if(newSharedWk.length===1){
           const sharedType=newSharedWk[0];
           const hasDoubleWeak=newTeam.some(p=>mx(sharedType,p.t)>=2.56);
@@ -1530,7 +1774,6 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
         score-=newSharedWk.length*3.2;
       }
 
-      // 2. Respuesta frente a amenazas críticas del Top 30
       const counteredThreats=[];
       if(critThreats.length){
         critThreats.forEach(th=>{
@@ -1544,12 +1787,10 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
         if(counteredThreats.length)perks.push(`Frena a ${counteredThreats.slice(0,3).join(", ")}`);
       }
 
-      // 3. Cobertura ofensiva adicional
       const newCov=baseUncovered.filter(t=>candMoves.some(m=>mx(m.t,[t])>1));
       score+=newCov.length*1.35;
       if(newCov.length)perks.push(`Añade cobertura vs. ${L(newCov.slice(0,3))}`);
 
-      // 4. Equilibrio de roles PvPoke
       const cLead=cand.sc&&cand.sc.inicios!=null&&Number.isFinite(Number(cand.sc.inicios))?Number(cand.sc.inicios):0;
       const cSwitch=cand.sc&&cand.sc.cambios!=null&&Number.isFinite(Number(cand.sc.cambios))?Number(cand.sc.cambios):0;
       const cCloser=cand.sc&&cand.sc.cerradores!=null&&Number.isFinite(Number(cand.sc.cerradores))?Number(cand.sc.cerradores):0;
@@ -1563,7 +1804,6 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk,threats,unc
         perks.push(`Refuerza rol de ${roleGains[0].lbl}`);
       }
 
-      // 5. Calidad general en el meta
       score+=(metaTop.length-idx)*0.08;
       return{cand,idx,rk,score,perks};
     })
@@ -1714,10 +1954,10 @@ function team(){
     rolesBody=(partial.length?partial.join(""):"")+'<p class="mu">Roles no disponibles en esta liga.</p>';
   }
 
-  const cost=T.reduce((s,p)=>s+(p.c||0),0);
-  const noCost=T.some(p=>p.c==null);
-  const xlList=T.filter(p=>p.l>40);
-  const shList=T.filter(p=>p.i.endsWith("_shadow"));
+  const cost=T.reduce((s,p)=>s+(Number.isFinite(Number(p.c))?Number(p.c):0),0);
+  const noCost=T.some(p=>p.c==null||!Number.isFinite(Number(p.c)));
+  const xlList=T.filter(p=>Number(p.l)>40);
+  const shList=T.filter(p=>p.i&&p.i.endsWith("_shadow"));
 
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
     <div class="box"><h3>Cobertura ofensiva (rápidos + cargados)</h3><p>Golpeas súper efectivo a <strong>${covAll.length} de 18 tipos</strong>: ${L(covAll)||"ningún tipo"}.</p><p>${resAll.length?"Tipos puros que resisten todos tus ataques cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
@@ -1823,12 +2063,7 @@ function renderTypes(){
   }else if(LEAGUE_STATE[lg]==="error"){
     topBody=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
   }else{
-    const list=Array.isArray(DATA[lg])?DATA[lg]:[];
-    const generalRanked=list
-      .filter(p=>p&&p.sc&&p.sc.general!=null&&Number.isFinite(Number(p.sc.general)))
-      .slice()
-      .sort((a,b)=>Number(b.sc.general)-Number(a.sc.general))
-      .map((p,idx)=>({p,rk:idx+1}));
+    const generalRanked=getRankedByRole(lg,"general");
     const matches=generalRanked
       .filter(({p})=>p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)))
       .slice(0,5);
@@ -2401,12 +2636,12 @@ function route(){
     }
     if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
       syncRoleOptions();
-      grid();
+      grid(true);
     }else{
-      grid();
+      grid(true);
       ensureLeague(lg)
-        .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid()}})
-        .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid()});
+        .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+        .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
     }
   }else if(view==="equipo"){
     TEAM_SEL=[null,null,null];
@@ -2494,7 +2729,6 @@ function applySharedTeamIds(lg,spIds,listArg=null){
     return;
   }
 
-  // Cargar los Pokémon válidos que sí existan en la liga para facilitar la selección manual
   const uniqueValid=[];
   const seenIdx=new Set();
   matchedIndices.forEach(item=>{
@@ -2539,26 +2773,38 @@ $("rfmt").onchange=()=>{
   ACTIVE_RANKING_LEAGUE=lg;
   if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
     syncRoleOptions();
-    grid();
+    grid(true);
   }else{
-    grid();
+    grid(true);
     ensureLeague(lg)
-      .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid()}})
-      .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid()});
+      .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+      .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
   }
   history.replaceState(null,"","#ranking-"+lg);
 };
-$("rrole").onchange=grid;
+$("rrole").onchange=()=>grid(true);
+const debouncedRankingGrid=debounce(()=>grid(true),140);
 $("q").oninput=()=>{
   ACTIVE_SPECIES_FILTER="";
-  grid();
+  if(!$("q").value.trim()){
+    debouncedRankingGrid.cancel();
+    grid(true);
+    return;
+  }
+  debouncedRankingGrid();
 };
 $("grid").onclick=e=>{
+  const moreBtn=e.target.closest("[data-load-more-rk]");
+  if(moreBtn){
+    renderMoreRankingRows();
+    return;
+  }
   const clrBtn=e.target.closest("[data-clear-rk-q]");
   if(clrBtn){
+    debouncedRankingGrid.cancel();
     ACTIVE_SPECIES_FILTER="";
     $("q").value="";
-    grid();
+    grid(true);
     $("q").focus();
   }
 };
@@ -2664,43 +2910,62 @@ $("res").onchange=e=>{
 };
 [0,1,2].forEach(slot=>{
   const inp=$("t"+slot),box=$("tl"+slot);
-  inp.onfocus=()=>renderTeamDropdown(slot,true);
-  inp.onclick=()=>{if(box.hidden)renderTeamDropdown(slot,true)};
+  const debouncedTeamDrop=debounce(()=>renderTeamDropdown(slot,false),110);
+  inp.onfocus=()=>{debouncedTeamDrop.cancel();renderTeamDropdown(slot,true)};
+  inp.onclick=()=>{if(box.hidden){debouncedTeamDrop.cancel();renderTeamDropdown(slot,true)}};
   inp.oninput=()=>{
+    const hadSelection=TEAM_SEL[slot]!=null;
     TEAM_SEL[slot]=null;
     SUG_REPLACE_SLOT=null;
     updateTeamClearButtons();
-    team();
-    renderTeamDropdown(slot,false);
+    if(hadSelection)team();
+    if(!inp.value.trim()){
+      debouncedTeamDrop.cancel();
+      renderTeamDropdown(slot,false);
+      return;
+    }
+    debouncedTeamDrop();
   };
   inp.onkeydown=e=>{
     const st=TEAM_AC[slot];
     if(e.key==="ArrowDown"){
       e.preventDefault();
+      debouncedTeamDrop.cancel();
       if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
       highlightTeamAc(slot,st.idx+1);
     }else if(e.key==="ArrowUp"){
       e.preventDefault();
+      debouncedTeamDrop.cancel();
       if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
       highlightTeamAc(slot,st.idx<=0?st.list.length-1:st.idx-1);
     }else if(e.key==="Enter"){
+      debouncedTeamDrop.cancel();
+      if(box.hidden&&inp.value.trim())renderTeamDropdown(slot,false);
       if(!box.hidden&&st.list.length){
         e.preventDefault();
         selectTeamPokemon(slot,st.list[st.idx>=0?st.idx:0]);
       }
     }else if(e.key==="Escape"){
+      debouncedTeamDrop.cancel();
       if(!box.hidden){e.preventDefault();closeTeamDropdown(slot)}
     }
   };
   box.onmousedown=e=>{if(e.target.closest(".ac-item"))e.preventDefault()};
   box.onclick=e=>{
     const btn=e.target.closest(".ac-item");
-    if(btn)selectTeamPokemon(slot,TEAM_AC[slot].list[Number(btn.dataset.pos)]);
+    if(btn){
+      debouncedTeamDrop.cancel();
+      selectTeamPokemon(slot,TEAM_AC[slot].list[Number(btn.dataset.pos)]);
+    }
   };
 });
 document.querySelectorAll(".ac-clear").forEach(btn=>{
   btn.onclick=()=>clearTeamSlot(Number(btn.dataset.clear),true);
 });
+const debouncedDexSearch=debounce(()=>{
+  renderDropdown($("dq").value);
+  ivcalc();
+},110);
 $("dq").onfocus=()=>{
   if($("dq").value.trim()){
     SEL_ID=null;
@@ -2722,24 +2987,35 @@ $("dq").onclick=()=>{
 $("dq").oninput=()=>{
   SEL_ID=null;
   ensureDex();
-  renderDropdown($("dq").value);
-  ivcalc();
+  if(!$("dq").value.trim()){
+    debouncedDexSearch.cancel();
+    renderDropdown("");
+    ivcalc();
+    return;
+  }
+  debouncedDexSearch();
 };
 $("dq").onkeydown=e=>{
   if(e.key==="ArrowDown"){
-    if(AC_LIST.length){e.preventDefault();if($("dres").hidden)renderDropdown($("dq").value);highlightAc(AC_IDX+1)}
+    if(AC_LIST.length){e.preventDefault();debouncedDexSearch.cancel();if($("dres").hidden)renderDropdown($("dq").value);highlightAc(AC_IDX+1)}
   }else if(e.key==="ArrowUp"){
-    if(AC_LIST.length){e.preventDefault();if($("dres").hidden)renderDropdown($("dq").value);highlightAc(AC_IDX<=0?AC_LIST.length-1:AC_IDX-1)}
+    if(AC_LIST.length){e.preventDefault();debouncedDexSearch.cancel();if($("dres").hidden)renderDropdown($("dq").value);highlightAc(AC_IDX<=0?AC_LIST.length-1:AC_IDX-1)}
   }else if(e.key==="Enter"){
+    debouncedDexSearch.cancel();
+    if($("dres").hidden&&$("dq").value.trim())renderDropdown($("dq").value);
     if(!$("dres").hidden&&AC_LIST.length){e.preventDefault();selectPokemon(AC_LIST[AC_IDX>=0?AC_IDX:0])}
   }else if(e.key==="Escape"){
+    debouncedDexSearch.cancel();
     if(!$("dres").hidden){e.preventDefault();closeDropdown()}
   }
 };
 $("dres").onmousedown=e=>{if(e.target.closest(".ac-item"))e.preventDefault()};
 $("dres").onclick=e=>{
   const btn=e.target.closest(".ac-item");
-  if(btn)selectPokemon(AC_LIST[Number(btn.dataset.idx)]);
+  if(btn){
+    debouncedDexSearch.cancel();
+    selectPokemon(AC_LIST[Number(btn.dataset.idx)]);
+  }
 };
 document.addEventListener("click",e=>{
   const icsBtn=e.target.closest("[data-ics-idx]");

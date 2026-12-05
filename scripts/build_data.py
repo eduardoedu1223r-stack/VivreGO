@@ -12,6 +12,7 @@ from formats_php import FormatsPhpError, cargar_copas_desde_php
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 DATA_DIR     = os.path.join(PROJECT_ROOT, "src", "data")
+PVPOKE_DIR   = os.path.join(PROJECT_ROOT, "datos_pvpoke")
 DIST_DIR     = os.path.join(PROJECT_ROOT, "dist")
 TMP_DIST_DIR = os.path.join(PROJECT_ROOT, ".dist_tmp")
 OLD_DIST_DIR = os.path.join(PROJECT_ROOT, ".dist_old")
@@ -286,18 +287,51 @@ def cargar_config(auditor):
     return {"modo_copas": "auto", "copas_activas": [], "copas_ignoradas": []}
 
 
+def _resolver_ruta_datos_por_defecto():
+    if os.path.isdir(PVPOKE_DIR) and (
+        os.path.isfile(os.path.join(PVPOKE_DIR, "gamemaster.json"))
+        or os.path.isdir(os.path.join(PVPOKE_DIR, "gamemaster"))
+    ):
+        return PVPOKE_DIR
+    return DATA_DIR
+
+
+def _extraer_lista_desde_gamemaster(gm_json_path, gm_dir, nombre_archivo, clave_json, auditor):
+    rel_json = os.path.relpath(gm_json_path, PROJECT_ROOT)
+    rel_fallback = os.path.relpath(os.path.join(gm_dir, nombre_archivo), PROJECT_ROOT)
+
+    if os.path.isfile(gm_json_path):
+        bundle = leer_json_estricto(gm_json_path, auditor, obligatorio=True, tipo_esperado=dict)
+        if bundle is None:
+            return None, rel_json
+        if clave_json not in bundle or not isinstance(bundle[clave_json], list) or len(bundle[clave_json]) == 0:
+            auditor.registrar_fatal(rel_json, f"Clave '{clave_json}' ausente, vacia o no es una lista")
+            return None, rel_json
+        return bundle[clave_json], rel_json
+
+    fallback_path = os.path.join(gm_dir, nombre_archivo)
+    lista = leer_json_estricto(fallback_path, auditor, obligatorio=True, tipo_esperado=list)
+    return lista, rel_fallback
+
+
 # ==========================================
 # CARGA DE DATOS PVPOKE CON VALIDACION
 # ==========================================
-def cargar_pvpoke(auditor):
-    print("Leyendo y validando datos crudos de PvPoke...")
-    gm_dir = os.path.join(DATA_DIR, "gamemaster")
-    rk_dir = os.path.join(DATA_DIR, "rankings")
+def cargar_pvpoke(auditor, data_dir=None):
+    origen_abs = os.path.abspath(data_dir or _resolver_ruta_datos_por_defecto())
+    print(f"Leyendo y validando datos crudos de PvPoke desde: {os.path.relpath(origen_abs, PROJECT_ROOT)}")
+    gm_json_path = os.path.join(origen_abs, "gamemaster.json")
+    gm_dir = os.path.join(origen_abs, "gamemaster")
+    rk_dir = os.path.join(origen_abs, "rankings")
 
-    raw_pokemon = leer_json_estricto(os.path.join(gm_dir, "pokemon.json"), auditor, obligatorio=True, tipo_esperado=list)
-    raw_moves   = leer_json_estricto(os.path.join(gm_dir, "moves.json"), auditor, obligatorio=True, tipo_esperado=list)
+    raw_pokemon, pk_label = _extraer_lista_desde_gamemaster(
+        gm_json_path, gm_dir, "pokemon.json", "pokemon", auditor
+    )
+    raw_moves, mv_label = _extraer_lista_desde_gamemaster(
+        gm_json_path, gm_dir, "moves.json", "moves", auditor
+    )
 
-    if auditor.fatales:
+    if auditor.fatales or raw_pokemon is None or raw_moves is None:
         raise BuildError("Faltan archivos esenciales de gamemaster o estan corruptos.")
 
     pokemon_map = {}
@@ -324,9 +358,9 @@ def cargar_pvpoke(auditor):
             "thirdMoveCost": p.get("thirdMoveCost"),
         }
     if descartados_pk:
-        auditor.registrar_warn("gamemaster/pokemon.json", f"{descartados_pk} registros omitidos por esquema incompleto")
+        auditor.registrar_warn(pk_label, f"{descartados_pk} registros omitidos por esquema incompleto")
     if len(pokemon_map) < 500:
-        auditor.registrar_fatal("gamemaster/pokemon.json", f"Solo {len(pokemon_map)} Pokemon validos (minimo esperado: 500)")
+        auditor.registrar_fatal(pk_label, f"Solo {len(pokemon_map)} Pokemon validos (minimo esperado: 500)")
 
     moves_map = {}
     descartados_mv = 0
@@ -349,23 +383,29 @@ def cargar_pvpoke(auditor):
             "buffChance": m.get("buffApplyChance"),
         }
     if descartados_mv:
-        auditor.registrar_warn("gamemaster/moves.json", f"{descartados_mv} movimientos omitidos por esquema incompleto")
+        auditor.registrar_warn(mv_label, f"{descartados_mv} movimientos omitidos por esquema incompleto")
     if len(moves_map) < 200:
-        auditor.registrar_fatal("gamemaster/moves.json", f"Solo {len(moves_map)} movimientos validos (minimo esperado: 200)")
+        auditor.registrar_fatal(mv_label, f"Solo {len(moves_map)} movimientos validos (minimo esperado: 200)")
 
     if auditor.fatales:
         raise BuildError("Los archivos base de gamemaster no superaron la validacion minima de integridad.")
 
     cfg = cargar_config(auditor)
-    php_path = os.path.join(gm_dir, "formats.php")
+    php_candidatos = [
+        os.path.join(origen_abs, "formats.php"),
+        os.path.join(gm_dir, "formats.php"),
+    ]
+    php_path = next((p for p in php_candidatos if os.path.isfile(p)), php_candidatos[0])
+    php_label = os.path.relpath(php_path, PROJECT_ROOT)
+
     if not os.path.exists(php_path):
-        auditor.registrar_fatal("gamemaster/formats.php", "Archivo esencial para detectar copas no encontrado")
+        auditor.registrar_fatal(php_label, "Archivo esencial para detectar copas no encontrado")
         raise BuildError("Falta formats.php")
 
     try:
         copas_php = cargar_copas_desde_php(php_path)
     except FormatsPhpError as exc:
-        auditor.registrar_fatal("gamemaster/formats.php", str(exc))
+        auditor.registrar_fatal(php_label, str(exc))
         raise BuildError(f"Error en formats.php: {exc}") from exc
 
     copas_activas = {}
@@ -420,7 +460,12 @@ def cargar_pvpoke(auditor):
         }
 
         for rol_key, _rol_nombre in ROLES_PVPOKE:
-            fpath = os.path.join(rk_dir, carpeta_copa, rol_key, f"rankings-{cp}.json")
+            ruta_copa = os.path.join(rk_dir, carpeta_copa, rol_key, f"rankings-{cp}.json")
+            if es_principal:
+                ruta_all = os.path.join(rk_dir, "all", rol_key, f"rankings-{cp}.json")
+                fpath = ruta_all if os.path.exists(ruta_all) else ruta_copa
+            else:
+                fpath = ruta_copa
             rel_fpath = os.path.relpath(fpath, PROJECT_ROOT)
 
             if not os.path.exists(fpath):
@@ -534,8 +579,10 @@ def cargar_eventos(auditor):
     return validos
 
 
-def cargar_meta_teams_opcional(auditor):
+def cargar_meta_teams_opcional(auditor, data_dir=None):
+    base_abs = os.path.abspath(data_dir or _resolver_ruta_datos_por_defecto())
     candidatos = [
+        os.path.join(base_abs, "meta_teams.json"),
         os.path.join(DATA_DIR, "meta_teams.json"),
         os.path.join(SCRIPT_DIR, "meta_teams.json"),
     ]
@@ -713,8 +760,10 @@ def generar_sitemap(rutas):
     return f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
 
 
-def leer_licencia():
+def leer_licencia(data_dir=None):
+    base_abs = os.path.abspath(data_dir or _resolver_ruta_datos_por_defecto())
     for cand in (
+        os.path.join(base_abs, "LICENSE"),
         os.path.join(DATA_DIR, "LICENSE"),
         os.path.join(PROJECT_ROOT, "LICENSE"),
         os.path.join(PROJECT_ROOT, "LICENSE.txt"),
@@ -807,11 +856,12 @@ def publicar_dist_atomico(tmp_dir, dist_dir, old_dir):
 # EJECUCION PRINCIPAL
 # ==========================================
 def main():
+    origen_datos = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].strip() else None
     auditor = DataAuditor()
     try:
-        pokemon_map, moves_map, rankings_out, copas_activas = cargar_pvpoke(auditor)
+        pokemon_map, moves_map, rankings_out, copas_activas = cargar_pvpoke(auditor, data_dir=origen_datos)
         eventos = cargar_eventos(auditor)
-        meta_teams = cargar_meta_teams_opcional(auditor)
+        meta_teams = cargar_meta_teams_opcional(auditor, data_dir=origen_datos)
 
         tpl_path = os.path.join(SCRIPT_DIR, "template.html")
         if not os.path.exists(tpl_path):
@@ -868,7 +918,7 @@ def main():
                     "file": f"data/liga_{slug}.json",
                 }
 
-            licencia_txt = leer_licencia()
+            licencia_txt = leer_licencia(data_dir=origen_datos)
             league_meta_json = json.dumps(extra_leagues_meta, ensure_ascii=False, separators=(",", ":"))
 
             def render_pagina(title, desc, canonical, data_base, init_view, ssr_grid_html):
@@ -916,7 +966,7 @@ def main():
             html = tpl_html
             reemplazos = {
                 "__RANKINGS_DATA__": json.dumps(rankings_out, ensure_ascii=False, separators=(",", ":")),
-                "__POKEMON_DATA__":  json.path_dumps if hasattr(json, "path_dumps") else json.dumps(pokemon_map, ensure_ascii=False, separators=(",", ":")),
+                "__POKEMON_DATA__":  json.dumps(pokemon_map, ensure_ascii=False, separators=(",", ":")),
                 "__MOVES_DATA__":    json.dumps(moves_map, ensure_ascii=False, separators=(",", ":")),
                 "__EVENTOS_DATA__":  json.dumps(eventos, ensure_ascii=False, separators=(",", ":")),
                 "__SSR_CONTENT__":   generar_ssr_top20(rankings_out, pokemon_map, moves_map, auditor),
