@@ -79,6 +79,8 @@ jobs:
         id: estado_pvpoke
         shell: bash
         run: |
+          set -euo pipefail
+
           if [ "${{ steps.descargar_pvpoke.outcome }}" = "success" ] && [ -f "_pvpoke/src/data/gamemaster.json" ] && [ -d "_pvpoke/src/data/rankings" ]; then
             echo "usar_descarga=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -109,12 +111,22 @@ jobs:
       - name: Copiar datos a datos_pvpoke/
         if: steps.estado_pvpoke.outputs.usar_descarga == 'true'
         run: |
+          set -euo pipefail
           mkdir -p datos_pvpoke
           cp _pvpoke/src/data/gamemaster.json datos_pvpoke/gamemaster.json
-          [ -f _pvpoke/src/data/gamemaster/formats.php ] && cp _pvpoke/src/data/gamemaster/formats.php datos_pvpoke/formats.php || true
+
+          formats_src="$(find _pvpoke/src/data -name 'formats.php' -type f -print -quit 2>/dev/null || true)"
+          if [ -n "$formats_src" ] && [ -s "$formats_src" ]; then
+            cp "$formats_src" datos_pvpoke/formats.php
+          elif [ ! -s "datos_pvpoke/formats.php" ]; then
+            echo "::warning::No se encontró formats.php en _pvpoke ni en datos_pvpoke/."
+          fi
+
           rm -rf datos_pvpoke/rankings datos_pvpoke/training
           cp -r _pvpoke/src/data/rankings datos_pvpoke/rankings
-          [ -d _pvpoke/src/data/training ] && cp -r _pvpoke/src/data/training datos_pvpoke/training || true
+          if [ -d "_pvpoke/src/data/training" ]; then
+            cp -r _pvpoke/src/data/training datos_pvpoke/training
+          fi
           rm -rf _pvpoke
 
       - name: Validar proyecto
@@ -127,6 +139,7 @@ jobs:
       # archivos que build_data.py haya eliminado dentro de dist/ (ligas o copas huérfanas).
       - name: Commit y push (solo dist/)
         run: |
+          set -euo pipefail
           git config user.name "vivrego-bot"
           git config user.email "bot@users.noreply.github.com"
 
