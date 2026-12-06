@@ -879,9 +879,9 @@ const tpill=t=>`<span class="pill"><i style="background:${esc(TC[t]||"#888")}"><
 
 /* METADATOS DE LIGAS Y ROLES */
 const LEAGUES=Object.assign({
-  super:{label:"Liga Super (1500 PC)",short:"Super",capTxt:"para 1500 PC con su mejor IV",desc:"Los mejores Pokémon y ataques del meta abierto a 1500 PC.",isCup:false,active:true},
-  ultra:{label:"Liga Ultra (2500 PC)",short:"Ultra",capTxt:"para 2500 PC con su mejor IV",desc:"Clasificación y movimientos recomendados hasta 2500 PC.",isCup:false,active:true},
-  master:{label:"Liga Master (Sin límite)",short:"Master",capTxt:"para Liga Master",desc:"Clasificación a nivel 50 sin límite de PC.",isCup:false,active:true}
+  super:{label:"Liga Super (1500 PC)",short:"1500 PC",capTxt:"para 1500 PC con su mejor IV",desc:"Los mejores Pokémon y ataques del meta abierto a 1500 PC.",isCup:false,active:true},
+  ultra:{label:"Liga Ultra (2500 PC)",short:"2500 PC",capTxt:"para 2500 PC con su mejor IV",desc:"Clasificación y movimientos recomendados hasta 2500 PC.",isCup:false,active:true},
+  master:{label:"Liga Master (Sin límite)",short:"Sin límite",capTxt:"para Liga Master",desc:"Clasificación a nivel 50 sin límite de PC.",isCup:false,active:true}
 },EXTRA_LEAGUES);
 const ROLES=[
   {key:"general",label:"General"},
@@ -917,13 +917,14 @@ function getGroupedLeagueKeys(){
 
 function renderHomeRankings(){
   const{main,activeCups}=getGroupedLeagueKeys();
-  const keys=main.concat(activeCups);
+  const mainOrder=["super","ultra","master"];
+  const orderedMain=mainOrder.filter(k=>main.includes(k)).concat(main.filter(k=>!mainOrder.includes(k)));
+  const keys=orderedMain.concat(activeCups);
   const cards=keys.map(k=>{
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
     return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   });
-  cards.push(`<a href="${esc(resolveSiteHref("#copas"))}" class="card-link"><h3>Todas las copas y ligas →</h3><p>Explora el directorio completo con las copas activas y el archivo histórico.</p></a>`);
   $("home-rankings").innerHTML=cards.join("");
 }
 
@@ -954,23 +955,23 @@ function renderAllCupsDirectory(){
   };
   const html=[
     renderSection("Copas activas","Disponibles actualmente en rotación",activeCups,"active"),
-    renderSection("Ligas principales","Formatos competitivos abiertos",main,"main"),
-    renderSection("Copas inactivas / archivo","Formatos temáticos de temporadas anteriores",inactiveCups,"inactive")
+    renderSection("Copas inactivas","Formatos temáticos de temporadas anteriores",inactiveCups,"inactive")
   ].filter(Boolean).join("");
   container.innerHTML=html||'<p class="mu">Ninguna copa o liga coincide con tu filtro.</p>';
 }
 
 function buildGroupedLeagueOptionsHtml(useShortLabel=false){
-  const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
+  const{main,activeCups}=getGroupedLeagueKeys();
+  const mainOrder=["super","ultra","master"];
+  const orderedMain=mainOrder.filter(k=>main.includes(k)).concat(main.filter(k=>!mainOrder.includes(k)));
   const renderOpts=keys=>keys.map(k=>{
     const info=LEAGUES[k]||{label:k,short:k};
     const txt=useShortLabel&&!(info.isCup)?(info.short||info.label):info.label;
     return `<option value="${esc(k)}">${esc(txt)}</option>`;
   }).join("");
   const groups=[];
-  if(main.length)groups.push(`<optgroup label="Ligas principales">${renderOpts(main)}</optgroup>`);
+  if(orderedMain.length)groups.push(`<optgroup label="Ligas principales">${renderOpts(orderedMain)}</optgroup>`);
   if(activeCups.length)groups.push(`<optgroup label="Copas activas">${renderOpts(activeCups)}</optgroup>`);
-  if(inactiveCups.length)groups.push(`<optgroup label="Copas inactivas">${renderOpts(inactiveCups)}</optgroup>`);
   return groups.join("");
 }
 

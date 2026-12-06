@@ -46,9 +46,9 @@ TOP = MAX_POKEMON_LIGA
 # Nombre visible en español para cada formato de PvPoke. Si falta una copa o liga,
 # se genera un nombre legible automáticamente a partir de su slug.
 FORMATOS_ES = {
-    "super": "Liga Super",
-    "ultra": "Liga Ultra",
-    "master": "Liga Master",
+    "super": "Liga Super (1500 PC)",
+    "ultra": "Liga Ultra (2500 PC)",
+    "master": "Liga Master (Sin límite)",
 }
 
 # Descripción corta para cada formato (usada en la tarjeta de Inicio y en el ranking).
@@ -573,16 +573,17 @@ def leer_json(ruta, *, reportar_error=True):
 
 
 def formatear_titulo_formato(slug):
-    if slug in FORMATOS_ES:
-        return FORMATOS_ES[slug]
-    # Detectar sufijo de PC si existe, p. ej. 'little_500' o 'fantasy_2500'
-    m = re.match(r"^(.+?)_(\d+)$", slug)
+    limpio_slug = _normalizar_slug_copa(slug or "")
+    if limpio_slug in FORMATOS_ES:
+        return FORMATOS_ES[limpio_slug]
+    m = re.match(r"^(.+?)_(\d+)$", limpio_slug)
     if m:
-        base, pc = m.group(1), m.group(2)
-        base_limpio = " ".join(w.capitalize() for w in base.split("_") if w)
-        return f"{base_limpio} ({pc} PC)"
-    palabras = [w.capitalize() for w in slug.split("_") if w]
-    return " ".join(palabras) if palabras else slug
+        base_raw, pc = m.group(1), m.group(2)
+        partes = _MOD_FORMATS_PHP.partir_palabras_slug(base_raw)
+        base_limpio = " ".join(w.capitalize() for w in partes if w)
+        return f"{base_limpio} ({pc} PC)" if base_limpio else f"{pc} PC"
+    partes = _MOD_FORMATS_PHP.partir_palabras_slug(limpio_slug)
+    return " ".join(w.capitalize() for w in partes if w) if partes else slug
 
 
 def formatear_desc_formato(slug, titulo, es_copa=False, activa=True):

@@ -32,23 +32,23 @@ _OPERADORES_COMPARACION = ("===", "!==", "==", "!=", "<=", ">=", "<", ">")
 
 
 PALABRAS_SLUG_CONOCIDAS = [
-    "halloween", "holiday", "fighting", "psychic", "electric", "evolution",
-    "premier", "classic", "little", "jungle", "element", "flying", "spring",
-    "summer", "winter", "autumn", "master", "ultra", "super", "catch",
-    "retro", "remix", "great", "kanto", "johto", "hoenn", "sinnoh",
-    "unova", "kalos", "alola", "galar", "hisui", "paldea", "grass",
-    "water", "rock", "dark", "ghost", "open", "liga", "copa", "cup",
-    "mega", "cap", "all",
+    "battlefrontier", "frontier", "halloween", "holiday", "fighting", "psychic",
+    "electric", "evolution", "premier", "classic", "little", "jungle", "element",
+    "flying", "spring", "summer", "winter", "autumn", "master", "ultra", "super",
+    "catch", "retro", "remix", "great", "kanto", "johto", "hoenn", "sinnoh",
+    "unova", "kalos", "alola", "galar", "hisui", "paldea", "grass", "water",
+    "rock", "dark", "ghost", "open", "liga", "copa", "cup", "mega", "cap", "all",
+    "color", "dusillage", "gym", "breakers", "laic", "gbl",
 ]
 
 
-def _segmentar_token_slug(token: str) -> list[str]:
+def _segmentar_token_slug(token):
     t = (token or "").strip()
     low = t.lower()
     if not low.isalpha() or len(low) <= 3:
         return [t] if t else []
     n = len(low)
-    dp: list[list[str] | None] = [None] * (n + 1)
+    dp = [None] * (n + 1)
     dp[0] = []
     vocab = sorted(set(PALABRAS_SLUG_CONOCIDAS), key=len, reverse=True)
     for i in range(n):
@@ -64,7 +64,7 @@ def _segmentar_token_slug(token: str) -> list[str]:
     return [t]
 
 
-def partir_palabras_slug(valor: str) -> list[str]:
+def partir_palabras_slug(valor):
     """Separa camelCase, transiciones letra/numero, guiones y palabras pegadas."""
     if not valor:
         return []
@@ -74,7 +74,7 @@ def partir_palabras_slug(valor: str) -> list[str]:
     s = re.sub(r"[\s_\-/]+", " ", s).strip()
     if not s:
         return []
-    partes: list[str] = []
+    partes = []
     for tok in s.split():
         partes.extend(_segmentar_token_slug(tok))
     return partes
