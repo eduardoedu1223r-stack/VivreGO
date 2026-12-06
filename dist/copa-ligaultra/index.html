@@ -1,70 +1,446 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liga Ultra — Ranking PvP · VivreGO</title>
-  <meta name="description" content="Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica." />
-  <link rel="canonical" href="copa-ligaultra/" />
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      margin: 2rem;
-      background: #111827;
-      color: #f9fafb;
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica.">
+<meta name="theme-color" content="#eef3ef" id="meta-theme-color">
+<link rel="canonical" href="copa-ligaultra/">
+<meta property="og:title" content="Liga Ultra — Ranking PvP · VivreGO">
+<meta property="og:description" content="Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica.">
+<meta property="og:url" content="copa-ligaultra/">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
+<title>Liga Ultra — Ranking PvP · VivreGO</title>
+<script>
+(()=>{
+  try{
+    const saved=localStorage.getItem("vivrego:theme");
+    if(saved==="dark"||saved==="light"){
+      document.documentElement.dataset.theme=saved;
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content=saved==="dark"?"#0f1a2e":"#eef3ef";
+    }else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content="#0f1a2e";
     }
-    .controls {
-      margin-bottom: 1rem;
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-    }
-    select, button {
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.375rem;
-      border: 1px solid #374151;
-      background: #1f2937;
-      color: #f9fafb;
-      font-size: 0.95rem;
-    }
-    #grid {
-      padding: 1rem;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #1f2937;
-    }
-  </style>
+  }catch(_){}
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--surface:#fff;--ink:#14213d;--muted:#4b5a73;--blue:#1f6fd1;--red:#c8323b;--green:#1b7a46;--purple:#7c3aed;--gold:#b7791f;--line:#d5ddd7;--on:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a2e;--surface:#172742;--ink:#eaf0fb;--muted:#a6b4cc;--blue:#6db2ff;--red:#ff7b82;--green:#5fd18f;--purple:#b794f4;--gold:#f6c453;--line:#2a3d5f;--on:#0f1a2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a2e;--surface:#172742;--ink:#eaf0fb;--muted:#a6b4cc;--blue:#6db2ff;--red:#ff7b82;--green:#5fd18f;--purple:#b794f4;--gold:#f6c453;--line:#2a3d5f;--on:#0f1a2e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--ink);font:400 1rem/1.6 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:20px 0 12px;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:1.4rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.top-right{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;border-bottom:2px solid transparent;padding-bottom:2px}
+nav a:hover,nav a[aria-current="page"]{border-color:var(--blue);color:var(--blue)}
+.theme-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer;transition:border-color .15s,color .15s}
+.theme-btn:hover{border-color:var(--blue);color:var(--blue)}
+.view{padding:28px 0 36px}
+.view[hidden]{display:none}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none;color:var(--blue);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 14px;margin-bottom:18px}
+.back:hover{border-color:var(--blue)}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;letter-spacing:-.03em;font-weight:800;margin:0 0 14px;max-width:18ch}
+h2{font-size:1.7rem;letter-spacing:-.02em;margin:0 0 6px}
+.blk-title{font-size:1.25rem;letter-spacing:-.01em;margin:28px 0 10px}
+.sub,.mu,.note{color:var(--muted)}.sub{margin:0 0 18px;max-width:66ch}.mu,.note{font-size:.9rem;margin:6px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:16px}
+.ctl label.fld{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+input[type=search],select,input[type=number]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=search]{flex:1 1 220px}
+.btn-cups{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.9rem;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:10px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface));color:var(--gold);white-space:nowrap;transition:background .15s,color .15s,border-color .15s,transform .12s}
+.btn-cups:hover{background:var(--gold);color:var(--on);transform:translateY(-1px)}
+.cups-sec{margin-top:22px}
+.cups-sec:first-child{margin-top:6px}
+.cups-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin-bottom:10px}
+.cups-sec-head h3{margin:0;font-size:1.15rem}
+.cups-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:640px){.cups-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cup-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .12s}
+.cup-btn.is-active{border-left-color:var(--green)}
+.cup-btn.is-main{border-left-color:var(--blue)}
+.cup-btn:hover{border-color:var(--blue);transform:translateY(-1px)}
+.cup-btn-info{min-width:0;flex:1 1 auto}
+.cup-btn-title{display:block;font-weight:700;font-size:.98rem;line-height:1.3}
+.cup-btn-desc{display:block;font-size:.83rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cup-btn-side{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.tag{display:inline-block;font-size:.82rem;font-weight:600;padding:1px 10px;border-radius:99px;border:1px solid currentColor}
+.tag.ok{color:var(--green)}.tag.red{color:var(--red)}.tag.gold{color:var(--gold)}
+.cal-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.flt-btn{font:inherit;font-size:.86rem;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.flt-btn:hover{border-color:var(--blue);color:var(--blue)}
+.flt-btn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.err-box{background:var(--surface);border:1px solid var(--red);border-left:5px solid var(--red);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:4px 0}
+.err-box p{margin:0;color:var(--ink);font-size:.94rem}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.team .ac-wrap{max-width:none;flex:none;width:100%}
+.ac-input-box{position:relative;display:flex;align-items:center}
+.ac-input-box input{font:inherit;padding:10px 36px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+.ac-clear{position:absolute;right:8px;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1.15rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ac-clear:hover{background:var(--line);color:var(--ink)}
+.ac-clear[hidden]{display:none}
+.iv-cfg{margin:0 0 16px;padding:12px 14px;max-width:100%}
+.iv-cfg .ctl{margin-bottom:0;align-items:center}
+.iv-cfg label.fld{max-width:100%;flex-wrap:wrap}
+.iv-cfg select{max-width:100%;text-overflow:ellipsis}
+.iv-cfg label:not(.fld){display:inline-flex;align-items:flex-start;gap:8px;max-width:100%;line-height:1.35;cursor:pointer}
+.iv-cfg input[type=checkbox]{margin-top:3px;flex:0 0 auto}
+@media (max-width:639px){
+  .iv-cfg .ctl{flex-direction:column;align-items:stretch;gap:10px}
+  .iv-cfg label.fld{display:grid;grid-template-columns:1fr;gap:6px;width:100%}
+  .iv-cfg select{width:100%;max-width:100%}
+  .iv-cfg label:not(.fld){display:flex;width:100%}
+}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
+.box h3{margin:0 0 4px;font-size:1.05rem}.box p{margin:0 0 8px}.box p:last-child{margin-bottom:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card-link{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .12s}
+.card-link:hover{border-color:var(--blue);transform:translateY(-1px)}
+.card-link h3{margin:0 0 4px;font-size:1.1rem;color:var(--blue)}
+.card-link p{margin:0;color:var(--muted);font-size:.95rem}
+.cd{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.cd div{background:var(--ink);color:var(--on);border-radius:14px;padding:10px 16px;min-width:76px;text-align:center}
+.cd b{display:block;font-size:1.8rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.cd span{font-size:.85rem}
+.ev-type-comunidad{--ev-accent:var(--green)}
+.ev-type-incursion{--ev-accent:var(--red)}
+.ev-type-max{--ev-accent:var(--purple)}
+.ev-type-destacada{--ev-accent:var(--blue)}
+.ev-type-temporada{--ev-accent:var(--gold)}
+.ev-type-evento{--ev-accent:var(--blue)}
+.ev-cat{display:inline-flex;align-items:center;font-size:.74rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 9px;border-radius:99px;color:var(--ev-accent,var(--blue));border:1px solid var(--ev-accent,var(--blue));background:color-mix(in srgb,var(--ev-accent,var(--blue)) 12%,transparent)}
+.ev-shiny{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:99px;color:var(--gold);border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.ev{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ev-accent,var(--line));border-radius:10px;padding:10px 14px;cursor:pointer;transition:border-color .15s,transform .12s}
+.ev:hover,.infog:hover{border-color:var(--ev-accent,var(--blue));transform:translateY(-1px)}
+.ev.live{background:color-mix(in srgb,var(--ev-accent,var(--blue)) 5%,var(--surface))}.ev.done{opacity:.6}
+.ev-main{flex:1 1 240px;min-width:0;display:grid;gap:2px}
+.ev-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:2px}
+.ev small{color:var(--muted);display:block;font-size:.86rem}
+.ev-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ev-more{font-size:.8rem;font-weight:600;color:var(--blue)}
+.evm-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+.ivs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:460px}
+.ivs label{display:grid;gap:6px;font-weight:600;font-size:.9rem;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--muted)}
+.ivs input{width:100%;text-align:center;font-weight:800;font-size:1.15rem;padding:8px 6px;border-radius:8px;font-variant-numeric:tabular-nums}
+.iv-summary{margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.iv-summary-name{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+.iv-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.iv-chip{display:inline-flex;align-items:center;gap:4px;font-size:.84rem;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.iv-chip strong{color:var(--ink)}
+.lg-head{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:10px}
+.lg-head h3{margin:0}
+.lg-cap{font-size:.82rem;font-weight:600;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:2px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lg-rank-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.lg-rank{font-size:1.55rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lg-rank small{font-size:.92rem;font-weight:600;color:var(--muted)}
+.lg-pct{font-size:1.05rem;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}
+.lg-pct.top{color:var(--green)}
+.iv-bar{width:100%;height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-bottom:12px}
+.iv-bar span{display:block;height:100%;border-radius:99px;background:var(--blue);transition:width .2s ease}
+.iv-bar span.top{background:var(--green)}
+.stat-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat-cell{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center}
+.stat-cell span{display:block;font-size:.75rem;color:var(--muted);line-height:1.2}
+.stat-cell b{display:block;font-size:1.02rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.lg-meta{font-size:.86rem;color:var(--muted);margin:4px 0;line-height:1.45}
+.lg-meta strong{color:var(--ink)}
+.tm-card-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin-bottom:4px}
+.tm-card-head h3{margin:0;font-size:1.08rem}
+.tm-rk{font-weight:800;color:var(--blue);font-size:.95rem;font-variant-numeric:tabular-nums}
+.tm-move-row{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px}
+.tm-lbl{font-size:.82rem;color:var(--muted);font-weight:600}
+.threat-list{display:grid;gap:8px;margin-top:8px}
+.threat-item{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:10px 14px;display:grid;gap:6px}
+.threat-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.btn-sm{font:inherit;font-size:.84rem;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.btn-sm:hover{background:var(--blue);color:var(--on)}
+.btn-sm.ok{border-color:var(--green);background:var(--green);color:var(--on)}
+.share-bar{margin:0 0 12px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.share-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.below-top-box{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:12px;padding:14px 16px;margin:4px 0;display:grid;gap:10px}
+.below-top-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.rk-more-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:4px}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.type-group{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px}
+.type-group.tg-dbl-wk{border-left-color:var(--red)}
+.type-group.tg-wk{border-left-color:var(--red)}
+.type-group.tg-neu{border-left-color:var(--muted)}
+.type-group.tg-res{border-left-color:var(--green)}
+.type-group.tg-dbl-res{border-left-color:var(--green)}
+.type-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.type-group-head h3{margin:0;font-size:1rem}
+.type-top-list{display:grid;gap:8px;margin-top:10px}
+.type-top-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.type-top-info{min-width:0;flex:1 1 220px}
+.sug-list{display:grid;gap:8px;margin-top:10px}
+.sug-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.sug-info{min-width:0;flex:1 1 170px}
+.sug-ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 4px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.sug-ctl label.fld{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
+.sug-ctl select{padding:6px 10px;font-size:.9rem}
+.sug-ctl label:not(.fld){display:inline-flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
+.meta-list{display:grid;gap:10px;margin-top:10px}
+.meta-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.meta-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.meta-trio{display:flex;flex-wrap:wrap;gap:6px}
+.meta-mon{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.86rem}
+.meta-matchups{display:grid;gap:4px;font-size:.88rem;margin:0;padding-left:18px}
+.mx-table th,.mx-table td{text-align:center;padding:6px 8px}
+.mx-table th:first-child,.mx-table td:first-child{text-align:left}
+.mx-badge{display:inline-block;min-width:3.4rem;padding:2px 7px;border-radius:6px;font-weight:800;font-size:.84rem;font-variant-numeric:tabular-nums}
+.mx-dbl-wk{color:var(--red);background:rgba(200,50,59,.16);border:1px solid var(--red)}
+.mx-wk{color:var(--red);background:rgba(200,50,59,.08)}
+.mx-neu{color:var(--muted);font-weight:600}
+.mx-res{color:var(--green);background:rgba(27,122,70,.09)}
+.mx-dbl-res{color:var(--green);background:rgba(27,122,70,.18);border:1px solid var(--green)}
+footer{padding:28px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
+.kick{font-weight:600;color:var(--red);text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;margin:0 0 8px}
+.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-top:16px}
+.infog{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--ev-accent,var(--blue));border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;cursor:pointer;transition:border-color .15s,transform .12s}
+.infog-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.infog h3{margin:0;font-size:1rem;line-height:1.3}
+.infog-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.infog-time{display:flex;align-items:center;gap:6px;margin:0;font-size:.84rem;font-weight:600;color:var(--muted);line-height:1.3}
+.infog-time svg{flex:0 0 auto;color:var(--ev-accent,var(--blue))}
+dialog.ev-modal{border:1px solid var(--line);border-top:5px solid var(--ev-accent,var(--blue));border-radius:16px;background:var(--surface);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:0;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px)}
+.evm-body{padding:18px 20px;display:grid;gap:10px}
+.evm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.evm-head h3{margin:6px 0 0;font-size:1.2rem;line-height:1.25}
+.evm-close{border:1px solid var(--line);background:var(--bg);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:1.2rem;line-height:1;cursor:pointer;flex:0 0 auto}
+.evm-close:hover{border-color:var(--blue);color:var(--blue)}
+.evm-desc{margin:0;font-size:.95rem;line-height:1.5;color:var(--ink)}
+.evm-bonos{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+.evm-bonos li::marker{color:var(--ev-accent,var(--blue))}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.two .box{margin:0}
+@media (min-width:680px){.two{grid-template-columns:repeat(2,1fr)}}
+.team-summary{display:grid;grid-template-columns:1fr;gap:12px}.team-summary .box{margin:0}
+@media (min-width:680px){.team-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:12px}
+.three .box{margin:0;display:flex;flex-direction:column}
+.three .box>details{margin-top:auto;padding-top:8px}
+.warn{background:var(--surface);border:1px solid var(--red);border-left:5px solid var(--red);border-radius:10px;padding:10px 14px;color:var(--red);font-weight:600;margin:8px 0 12px}
+.ac-wrap{position:relative;flex:1 1 280px;max-width:480px}
+.ac-wrap input[type=search]{width:100%}
+.ac-list{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.18);max-height:280px;overflow-y:auto;padding:4px;display:grid;gap:2px}
+.ac-list[hidden]{display:none}
+.ac-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;font:inherit;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+.ac-item:hover,.ac-item.active{background:var(--blue);color:var(--on)}
+.ac-item small{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ac-item:hover small,.ac-item.active small{color:var(--on);opacity:.9}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:8px}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)}details summary{cursor:pointer;margin-top:8px;color:var(--blue)}
+.box>details:first-child summary,details.box>summary:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr;gap:8px}
+.scroll-pane{scrollbar-width:auto;scrollbar-color:var(--muted) var(--surface)}
+.scroll-pane::-webkit-scrollbar{width:10px}
+.scroll-pane::-webkit-scrollbar-track{background:var(--surface);border-radius:10px}
+.scroll-pane::-webkit-scrollbar-thumb{background:var(--muted);border-radius:10px;border:2px solid var(--surface)}
+.scroll-pane::-webkit-scrollbar-thumb:hover{background:var(--blue)}
+@media (min-width:768px){
+  .scroll-pane{max-height:68vh;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+}
+.about-rk{margin-top:16px}
+.about-rk summary{margin-top:0;font-size:1.05rem}
+.about-rk ul{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.rk{font-weight:800;color:var(--muted);min-width:2.2rem}.mid{min-width:0}
+.pills{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:.9rem}.pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sc{font-weight:800;font-size:1.3rem;background:var(--ink);color:var(--on);border-radius:10px;padding:2px 10px}
+.dt{grid-column:1/-1}.dt ul{margin:6px 0;padding-left:18px}
+</style>
 </head>
-<body data-init-view="ranking-ligaultra" data-ts="06/12/2026 04:21" data-lic="MIT License
-
-   Copyright (c) 2019 pvpoke
-
-   Permission is hereby granted, free of charge, to any person obtaining a copy
-   of this software and associated documentation files (the &quot;Software&quot;), to deal
-   in the Software without restriction, including without limitation the rights
-   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-   copies of the Software, and to permit persons to whom the Software is
-   furnished to do so, subject to the following conditions:
-
-   The above copyright notice and this permission notice shall be included in all
-   copies or substantial portions of the Software.
-
-   THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-   SOFTWARE." data-ranking-limit="200">
-  <div class="controls">
-    <label for="rfmt">Formato:</label>
-    <select id="rfmt">
-      <option value="super">Liga Super</option>
-      <option value="ultra">Liga Ultra</option>
-      <option value="master">Liga Master</option>
-    </select>
+<body>
+<header class="wrap top">
+  <a href="#inicio" class="logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L19 5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>VivreGO</a>
+  <div class="top-right">
+    <nav aria-label="Secciones">
+      <a href="#inicio" data-nav="inicio">Inicio</a>
+      <a href="#calendario" data-nav="calendario">Calendario</a>
+      <a href="#iv" data-nav="iv">Calculadora IV</a>
+      <a href="#equipo" data-nav="equipo">Equipo</a>
+      <a href="#tipos" data-nav="tipos">Tipos</a>
+      <a href="#ranking" data-nav="ranking">Ranking</a>
+    </nav>
+    <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
   </div>
-  <div id="grid"><article class="row"><span class="rk">#1</span><div class="mid"><strong>Lapras</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Aria Burbuja</span><span class="pill"><i style="background:#98d8d8"></i>Rayo Hielo</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">97.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Aria Burbuja</strong> (Agua), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6 s)</li><li><strong>Rayo Hielo</strong> (Hielo), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article>
+</header>
+
+<main class="wrap">
+  <!-- VISTA INICIO -->
+  <section id="view-inicio" class="view">
+    <p class="kick">Noticias y acceso rápido</p>
+    <h1>Pokémon GO en español: eventos, IV y rankings.</h1>
+    <div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
+    <p class="mu" id="cdnote"></p>
+    <div class="news" id="news"></div>
+
+    <h2 class="blk-title">1. Eventos</h2>
+    <div class="cards">
+      <a href="#calendario" class="card-link">
+        <h3>Calendario de eventos →</h3>
+        <p>Consulta fechas, horas destacadas, incursiones y próximos eventos del mes.</p>
+      </a>
+    </div>
+
+    <h2 class="blk-title">2. Herramientas</h2>
+    <div class="cards">
+      <a href="#iv" class="card-link">
+        <h3>Calculadora de rango PvP →</h3>
+        <p>Calcula el puesto exacto (#1 a #4096), nivel y Producto de Estadísticas en Liga Super, Ultra y Master.</p>
+      </a>
+      <a href="#equipo" class="card-link">
+        <h3>Analizador de equipo →</h3>
+        <p>Evalúa cobertura ofensiva, debilidades y coste de tu trío en Super, Ultra o Master.</p>
+      </a>
+      <a href="#tipos" class="card-link">
+        <h3>Calculadora de tipos →</h3>
+        <p>Consulta debilidades, resistencias y los mejores Pokémon PvP para cualquier combinación de tipos.</p>
+      </a>
+    </div>
+
+    <h2 class="blk-title">3. Rankings PvP</h2>
+    <div class="cards" id="home-rankings"></div>
+  </section>
+
+  <!-- VISTA CALENDARIO -->
+  <section id="view-calendario" class="view" hidden>
+    <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2>Calendario de eventos</h2>
+    <p class="sub">Eventos vigentes y próximos. Las horas son las de tu dispositivo. Toca un evento para ver los detalles. Fuente: LeekDuck y pokemongo.com.</p>
+    <div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
+      <button type="button" class="flt-btn" data-cal-filter="all" aria-pressed="true">Todos</button>
+      <button type="button" class="flt-btn" data-cal-filter="comunidad" aria-pressed="false">Día de la Comunidad</button>
+      <button type="button" class="flt-btn" data-cal-filter="incursion" aria-pressed="false">Incursiones</button>
+      <button type="button" class="flt-btn" data-cal-filter="max" aria-pressed="false">Combates Max</button>
+      <button type="button" class="flt-btn" data-cal-filter="destacada" aria-pressed="false">Hora destacada</button>
+      <button type="button" class="flt-btn" data-cal-filter="temporada" aria-pressed="false">Temporada</button>
+      <button type="button" class="flt-btn" data-cal-filter="evento" aria-pressed="false">Evento</button>
+    </div>
+    <ul class="list scroll-pane" id="evs"></ul>
+  </section>
+
+  <!-- VISTA CALCULADORA IV -->
+  <section id="view-iv" class="view" hidden>
+    <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2>Calculadora de rango PvP</h2>
+    <p class="sub">Elige un Pokémon e ingresa sus IV (0 a 15). Verás tu puesto y estadísticas en Liga Super, Liga Ultra y Liga Master según el IV mínimo y el tope de nivel elegido.</p>
+    <div class="ctl">
+      <div class="ac-wrap">
+        <input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
+        <div id="dres" class="ac-list" role="listbox" hidden></div>
+      </div>
+    </div>
+    <div class="box iv-cfg">
+      <div class="ctl">
+        <label class="fld">Cambiar el IV mínimo
+          <select id="miniv" aria-label="Cambiar el IV mínimo">
+            <option value="0">Captura salvaje (Mín. 0)</option>
+            <option value="2">Purificado (Mín. 2)</option>
+            <option value="6">Legendario Oscuro (Mín. 6)</option>
+            <option value="10">Incursión / Huevo / Investigación (Mín. 10)</option>
+            <option value="12">Intercambio con suerte (Mín. 12)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="xl" checked> Incluir Caramelos XL (hasta nivel 50)</label>
+        <label><input type="checkbox" id="bb"> Mejor Compañero (+1 nivel)</label>
+      </div>
+    </div>
+    <div class="ivs"><label>Ataque<input type="number" id="a" min="0" max="15" value="15" inputmode="numeric"></label><label>Defensa<input type="number" id="dd" min="0" max="15" value="15" inputmode="numeric"></label><label>PS<input type="number" id="p" min="0" max="15" value="15" inputmode="numeric"></label></div>
+    <div id="ivr" class="scroll-pane" style="margin-top:12px"></div>
+    <details class="box about-rk">
+      <summary><strong>Preguntas frecuentes sobre los IV para PvP</strong></summary>
+      <ul>
+        <li><strong>¿Cómo se calcula el puesto PvP?</strong> Se evalúan las 4.096 combinaciones posibles de IV (de 0 a 15 en Ataque, Defensa y PS), se busca el nivel máximo en pasos de 0,5 sin superar el límite de PC ni el tope de nivel activo, y se ordenan según su producto de estadísticas reales (<code>Ataque × Defensa × PS</code>).</li>
+        <li><strong>¿Qué significa el porcentaje del producto de estadísticas?</strong> Muestra qué proporción del producto máximo de esa misma especie y liga conserva tu combinación. Por ejemplo, un 98 % indica que tienes el 98 % de sus estadísticas totales máximas; no representa porcentaje de victorias ni sirve para comparar especies distintas entre sí.</li>
+        <li><strong>¿Por qué se buscan IV con Ataque bajo en Liga Super y Ultra?</strong> Porque el Ataque tiene mayor peso en la fórmula que calcula los PC. Reducir los IV de Ataque permite subir más medios niveles antes de alcanzar el tope de 1500 o 2500 PC, ganando más Defensa y PS totales. En Liga Master, al no haber límite de PC, siempre conviene el 15/15/15.</li>
+        <li><strong>¿Siempre conviene usar el puesto #1?</strong> No necesariamente. El puesto #1 maximiza el volumen total de estadísticas, pero una combinación con algo más de Ataque puede ganar el desempate de prioridad al lanzar ataques cargados simultáneos (CMP) o alcanzar puntos de daño clave en duelos espejo.</li>
+        <li><strong>¿Cómo influyen los niveles 40, 50 y Mejor Compañero?</strong> Desactivar los Caramelos XL limita la búsqueda hasta el nivel 40; activarlos permite llegar al nivel 50 y marcar Mejor Compañero añade +1 nivel (hasta 51). Esto cambia el IV óptimo en especies que quedan cerca del tope de PC en esos niveles.</li>
+        <li><strong>¿Para qué sirve el filtro de IV mínimo?</strong> Filtra las combinaciones posibles según el método de obtención del Pokémon: 0 para captura salvaje, 2 al purificar, 6 en legendarios oscuros, 10 en incursiones, huevos o investigaciones, y 12 en intercambios con suerte.</li>
+        <li><strong>¿Qué pasa con evoluciones, Pokémon oscuros y otras formas?</strong> Cada forma o evolución tiene sus propias estadísticas base, así que debes buscar la forma exacta que vas a usar en combate. Evolucionar mantiene los IV intactos, mientras que purificar suma +2 puntos a cada estadística. El bono ofensivo y defensivo de los Pokémon oscuros no modifica su clasificación de IV.</li>
+        <li><strong>¿Por qué otra calculadora puede mostrar un puesto ligeramente distinto?</strong> Cuando dos combinaciones empatan en su producto de estadísticas, las calculadoras pueden aplicar criterios de desempate distintos (como priorizar PC o Ataque) o pequeñas diferencias de redondeo en niveles intermedios.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- VISTA ANALIZADOR DE EQUIPO -->
+  <section id="view-equipo" class="view" hidden>
+    <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2>Analizador de equipo</h2>
+    <p class="sub">Elige la liga y tres Pokémon distintos. Se evalúan su cobertura ofensiva, debilidades defensivas, roles, amenazas del meta y coste de construcción.</p>
+    <div class="ctl"><label class="fld">Liga <select id="tleague" aria-label="Liga del equipo"></select></label></div>
+    <div class="team">
+      <div class="ac-wrap team-slot" data-slot="0">
+        <div class="ac-input-box">
+          <input type="text" id="t0" placeholder="Pokémon 1 (escribe o elige)" aria-label="Pokémon 1" aria-autocomplete="list" aria-controls="tl0" aria-expanded="false" autocomplete="off">
+          <button type="button" class="ac-clear" data-clear="0" aria-label="Limpiar Pokémon 1" hidden>×</button>
+        </div>
+        <div id="tl0" class="ac-list" role="listbox" hidden></div>
+      </div>
+      <div class="ac-wrap team-slot" data-slot="1">
+        <div class="ac-input-box">
+          <input type="text" id="t1" placeholder="Pokémon 2 (escribe o elige)" aria-label="Pokémon 2" aria-autocomplete="list" aria-controls="tl1" aria-expanded="false" autocomplete="off">
+          <button type="button" class="ac-clear" data-clear="1" aria-label="Limpiar Pokémon 2" hidden>×</button>
+        </div>
+        <div id="tl1" class="ac-list" role="listbox" hidden></div>
+      </div>
+      <div class="ac-wrap team-slot" data-slot="2">
+        <div class="ac-input-box">
+          <input type="text" id="t2" placeholder="Pokémon 3 (escribe o elige)" aria-label="Pokémon 3" aria-autocomplete="list" aria-controls="tl2" aria-expanded="false" autocomplete="off">
+          <button type="button" class="ac-clear" data-clear="2" aria-label="Limpiar Pokémon 3" hidden>×</button>
+        </div>
+        <div id="tl2" class="ac-list" role="listbox" hidden></div>
+      </div>
+    </div>
+    <div id="res" class="scroll-pane"></div>
+    <details class="box about-rk">
+      <summary><strong>Preguntas frecuentes sobre el Analizador de equipo</strong></summary>
+      <ul>
+        <li><strong>¿Qué evalúa exactamente el analizador?</strong> Revisa cuántos de los 18 tipos puedes golpear súper efectivo combinando los ataques rápidos y cargados recomendados de tu trío, detecta debilidades compartidas o dobles (<code>×2,56</code>), identifica tus mejores roles según PvPoke y cruza tu equipo contra las principales amenazas del Top 30 de la liga activa.</li>
+        <li><strong>¿Por qué tener una debilidad compartida no siempre es malo?</strong> En la estrategia clásica <em>ABB</em> se juntan a propósito dos Pokémon con una debilidad común (<code>B</code>) acompañados de un líder (<code>A</code>) que derrota a quienes explotan esa debilidad. El primer <code>B</code> entra como cambio seguro para atraer al counter rival y eliminarlo, dejando libre el camino para el segundo <code>B</code>.</li>
+        <li><strong>¿Qué significan los roles Inicio, Cambio seguro y Cerrador?</strong> El <em>Inicio</em> abre el combate con ambos escudos disponibles; el <em>Cambio seguro</em> entra cuando pierdes la ventaja inicial para recuperar el ritmo o forzar escudos; y el <em>Cerrador</em> aprovecha su potencia o resistencia al final de la partida cuando ya no quedan escudos.</li>
+        <li><strong>¿Qué limitaciones tiene frente a un simulador turno por turno?</strong> Este análisis se basa en ventajas de tipo, efectividad de los movimientos recomendados y puntuaciones globales del ranking. No calcula conteos exactos de energía, cebos de escudos ni variaciones de IV individuales como un simulador de combate completo.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- VISTA CALCULADORA DE TIPOS -->
+  <section id="view-tipos" class="view" hidden>
+    <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2>Calculadora de tipos</h2>
+    <p class="sub">Selecciona uno o dos tipos para consultar sus multiplicadores defensivos en Pokémon GO y descubrir qué Pokémon destacan con esa combinación en PvP.</p>
+    <div class="ctl">
+      <label class="fld">Tipo 1 <select id="ty1" aria-label="Tipo 1"></select></label>
+      <label class="fld">Tipo 2 <select id="ty2" aria-label="Tipo 2"></select></label>
+    </div>
+    <div id="types-res"></div>
+  </section>
+
+  <!-- VISTA RANKING MULTILIGA -->
+  <section id="view-ranking" class="view" hidden>
+    <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2 id="rk-title">Ranking PvP</h2>
+    <p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
+    <p class="mu" style="margin:0 0 16px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
+    <div class="ctl">
+      <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
+      <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
+      <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas e inactivas →</a>
+      <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
+      <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
+    </div>
+    <p id="rk-role-notice" class="mu" style="margin:-6px 0 14px" hidden></p>
+    <div class="grid scroll-pane" id="grid"><article class="row"><span class="rk">#1</span><div class="mid"><strong>Lapras</strong><div class="pills"><span class="pill"><i style="background:#6890f0"></i>Agua</span><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#f85888"></i>Psywave</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Aria Burbuja</span><span class="pill"><i style="background:#98d8d8"></i>Rayo Hielo</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">97.2</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Psywave: +4 de energía, 1 turno.</p><ul><li><strong>Aria Burbuja</strong> (Agua), 80 de daño, 45 de energía: 12 rápidos · 12 turnos (6 s)</li><li><strong>Rayo Hielo</strong> (Hielo), 90 de daño, 55 de energía: 14 rápidos · 14 turnos (7 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#2</span><div class="mid"><strong>Corviknight</strong><div class="pills"><span class="pill"><i style="background:#a890f0"></i>Volador</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#e0c068"></i>Ataque Arena</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a890f0"></i>Aire Afilado</span><span class="pill"><i style="background:#705848"></i>Vendetta</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">97.1</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Ataque Arena: +4 de energía, 1 turno.</p><ul><li><strong>Aire Afilado</strong> (Volador), 60 de daño, 40 de energía: 10 rápidos · 10 turnos (5 s)</li><li><strong>Vendetta</strong> (Siniestro), 110 de daño, 60 de energía: 15 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 10.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#3</span><div class="mid"><strong>Registeel</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Lock On</span><span class="mu">Cargados</span><span class="pill"><i style="background:#b8b8d0"></i>Foco Resplandor</span><span class="pill"><i style="background:#f8d030"></i>Electrocañón</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">97.0</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Lock On: +5 de energía, 1 turno.</p><ul><li><strong>Foco Resplandor</strong> (Acero), 110 de daño, 65 de energía: 13 rápidos · 13 turnos (6,5 s)</li><li><strong>Electrocañón</strong> (Eléctrico), 150 de daño, 80 de energía: 16 rápidos · 16 turnos (8 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#4</span><div class="mid"><strong>Florges</strong><div class="pills"><span class="pill"><i style="background:#ee99ac"></i>Hada</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#ee99ac"></i>Viento Feérico</span><span class="mu">Cargados</span><span class="pill"><i style="background:#6890f0"></i>Agua Fría</span><span class="pill"><i style="background:#ee99ac"></i>Voz Cautivadora</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">96.8</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Viento Feérico: +9 de energía, 2 turnos.</p><ul><li><strong>Agua Fría</strong> (Agua), 60 de daño, 45 de energía: 5 rápidos · 10 turnos (5 s)</li><li><strong>Voz Cautivadora</strong> (Hada), 70 de daño, 45 de energía: 5 rápidos · 10 turnos (5 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article>
@@ -264,15 +640,35 @@
 <article class="row"><span class="rk">#198</span><div class="mid"><strong>Avalugg</strong><div class="pills"><span class="pill"><i style="background:#98d8d8"></i>Hielo</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#98d8d8"></i>Colmillo Hielo</span><span class="mu">Cargados</span><span class="pill"><i style="background:#98d8d8"></i>Viento Hielo</span><span class="pill"><i style="background:#705848"></i>Triturar</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">85.0</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Colmillo Hielo: +6 de energía, 2 turnos.</p><ul><li><strong>Viento Hielo</strong> (Hielo), 60 de daño, 45 de energía: 8 rápidos · 16 turnos (8 s)</li><li><strong>Triturar</strong> (Siniestro), 70 de daño, 45 de energía: 8 rápidos · 16 turnos (8 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 50.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#199</span><div class="mid"><strong>Genesect (Chill)</strong><div class="pills"><span class="pill"><i style="background:#a8b820"></i>Bicho</span><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8b820"></i>Corte Furia</span><span class="mu">Cargados</span><span class="pill"><i style="background:#a8b820"></i>Tijera X</span><span class="pill"><i style="background:#98d8d8"></i>Techno Blast</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">85.0</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Corte Furia: +4 de energía, 1 turno.</p><ul><li><strong>Tijera X</strong> (Bicho), 65 de daño, 40 de energía: 10 rápidos · 10 turnos (5 s)</li><li><strong>Techno Blast</strong> (Hielo), 120 de daño, 55 de energía: 14 rápidos · 14 turnos (7 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#200</span><div class="mid"><strong>Hawlucha</strong><div class="pills"><span class="pill"><i style="background:#c03028"></i>Lucha</span><span class="pill"><i style="background:#a890f0"></i>Volador</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Patada Baja</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Flying Press</span><span class="pill"><i style="background:#a890f0"></i>Golpe Aéreo</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">85.0</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Patada Baja: +8 de energía, 2 turnos.</p><ul><li><strong>Flying Press</strong> (Lucha), 90 de daño, 40 de energía: 5 rápidos · 10 turnos (5 s)</li><li><strong>Golpe Aéreo</strong> (Volador), 60 de daño, 45 de energía: 6 rápidos · 12 turnos (6 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article></div>
+    <details class="box about-rk">
+      <summary><strong>Acerca de las clasificaciones</strong></summary>
+      <ul>
+        <li><strong>Puntuación (0 a 100):</strong> El número de la derecha resume el desempeño simulado de cada Pokémon frente al entorno competitivo de esa liga, donde 100 marca la referencia más alta. Esta cifra se actualiza cuando cambian las estadísticas de los ataques, llegan nuevas especies o comienza una temporada.</li>
+        <li><strong>Categorías y roles:</strong> El filtro de orden permite evaluar distintas situaciones de combate: <em>General</em> promedia el rendimiento global; <em>Inicios</em> simula el primer cruce con 2 escudos por bando; <em>Cerradores</em> evalúa el cierre del combate sin escudos; <em>Cambios</em> mide la respuesta al entrar con ventaja de energía; <em>Cargadores</em> prioriza la presión ofensiva con escudos; <em>Atacantes</em> refleja duelos en desventaja de escudos; y <em>Consistencia</em> valora la estabilidad frente a variaciones de cebos o escudos.</li>
+        <li><strong>Ataques recomendados y legado (*):</strong> Se muestran el ataque rápido y los dos cargados más versátiles para cubrir la mayor cantidad de enfrentamientos. El asterisco (<code>*</code>) indica movimientos exclusivos que requieren una MT élite o un evento especial. Desbloquear el segundo ataque cargado es clave para ampliar cobertura y presionar escudos.</li>
+        <li><strong>Cómo se calcula la clasificación:</strong> Los puestos surgen de simulaciones uno contra uno bajo distintos escenarios de escudos y energía. Las victorias se ponderan según la relevancia del oponente: derrotar a Pokémon muy presentes en el meta suma mucho más que vencer a especies poco frecuentes.</li>
+      </ul>
+    </details>
+  </section>
 
-  <script>
-    const DATA_BASE = "";
-    const PAGE_TITLE = "Liga Ultra — Ranking PvP · VivreGO";
-    const PAGE_DESC = "Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica.";
-    const CANONICAL_URL = "copa-ligaultra/";
-    const INIT_VIEW = "ranking-ligaultra";
-    const BUILD_TS = "06/12/2026 04:21";
-    const LIC_INFO = "MIT License
+  <!-- VISTA DIRECTORIO DE TODAS LAS COPAS Y LIGAS -->
+  <section id="view-copas" class="view" hidden>
+    <a href="#ranking" class="back">← Volver al ranking</a>
+    <h2>Clasificaciones en todas las Copas y Ligas</h2>
+    <p class="sub">Explora los formatos activos de la temporada y el archivo de copas temáticas o históricas. Pulsa cualquiera para ver su ranking completo.</p>
+    <div class="ctl">
+      <input type="search" id="cup-q" placeholder="Filtrar copa o liga por nombre o PC (ej. Captura, Mega, 1500)..." aria-label="Filtrar copas y ligas">
+    </div>
+    <div id="copas-list"></div>
+  </section>
+</main>
+
+<dialog id="ev-modal" class="ev-modal" aria-modal="true" aria-labelledby="evm-title">
+  <div class="evm-body" id="evm-content"></div>
+</dialog>
+
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 06/12/2026 04:30.
+<details><summary>Licencia de PvPoke (MIT)</summary><pre>MIT License
 
    Copyright (c) 2019 pvpoke
 
@@ -292,102 +688,2759 @@
    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-   SOFTWARE.";
-    const RANKING_PAGE_SIZE = Number("200") || 25;
-    const LEAGUE_META = {"battlefrontiermaster":{"label":"Battlefrontier Master","short":"Archivo: Battlefrontier Master.","capTxt":"sin límite de PC","desc":"Formato temático o de temporada anterior (Battlefrontier Master). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Catch","short":"Archivo: Catch.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Catch). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron","short":"Archivo: Cauldron.","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Cauldron). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis","short":"Archivo: Chrysalis.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Chrysalis). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic":{"label":"Classic","short":"Archivo: Classic.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Classic). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_classic.json","url":"copa-classic/"},"colormega":{"label":"Color Mega","short":"Archivo: Color Mega.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Color Mega). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copadiluvio","short":"Archivo: Copadiluvio.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Copadiluvio). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupedusillage","short":"Archivo: Coupedusillage.","capTxt":"sin límite de PC","desc":"Formato temático o de temporada anterior (Coupedusillage). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Fable","short":"Archivo: Fable.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Fable). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Fantasy","short":"Archivo: Fantasy.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Fantasy). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gym Breakers","short":"Archivo: Gym Breakers.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Gym Breakers). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloween Mega","short":"Archivo: Halloween Mega.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Halloween Mega). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic 2027","short":"Archivo: Laic 2027.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Laic 2027). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic 2027 Gbl","short":"Archivo: Laic 2027 Gbl.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Laic 2027 Gbl). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Liga Ultra","short":"Archivo: Liga Ultra.","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Little","short":"Archivo: Little.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Little). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega":{"label":"Mega","short":"Copa activa (Mega).","capTxt":"para 1500 PC con su mejor IV","desc":"Clasificación y movimientos recomendados para Mega. Revisa las restricciones vigentes antes de armar tu equipo.","isCup":true,"active":true,"file":"data/liga_mega.json","url":"copa-mega/"},"premier":{"label":"Premier","short":"Archivo: Premier.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Premier). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_premier.json","url":"copa-premier/"},"remix":{"label":"Remix","short":"Archivo: Remix.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Remix). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Retro","short":"Archivo: Retro.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Retro). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Spectral","short":"Archivo: Spectral.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Spectral). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Trail","short":"Archivo: Trail.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Trail). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Tsuki","short":"Archivo: Tsuki.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Tsuki). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Willpower","short":"Archivo: Willpower.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Willpower). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
-    const TYPE_MAPS = {"es":{"normal":"Normal","fire":"Fuego","water":"Agua","electric":"Eléctrico","grass":"Planta","ice":"Hielo","fighting":"Lucha","poison":"Veneno","ground":"Tierra","flying":"Volador","psychic":"Psíquico","bug":"Bicho","rock":"Roca","ghost":"Fantasma","dragon":"Dragón","dark":"Siniestro","steel":"Acero","fairy":"Hada"},"color":{"normal":"#a8a878","fire":"#f08030","water":"#6890f0","electric":"#f8d030","grass":"#78c850","ice":"#98d8d8","fighting":"#c03028","poison":"#a040a0","ground":"#e0c068","flying":"#a890f0","psychic":"#f85888","bug":"#a8b820","rock":"#b8a038","ghost":"#705898","dragon":"#7038f8","dark":"#705848","steel":"#b8b8d0","fairy":"#ee99ac"}};
-    const TN = TYPE_MAPS.TN || {};
-    const TC = TYPE_MAPS.TC || {};
+   SOFTWARE.</pre></details></div></footer>
 
-    let ACTIVE_RANKING_LEAGUE = "super";
-    let ACTIVE_SPECIES_FILTER = "";
-    let RANKING_VISIBLE_LIMIT = RANKING_PAGE_SIZE;
-    const LEAGUE_STATE = {};
-    const DATA = {};
+<script>
+const DATA_TS="06/12/2026 04:30";
+const DATA_BASE="../";
+const INIT_VIEW="ranking-ligaultra";
+const DATA={};
+const EXTRA_LEAGUES={"battlefrontiermaster":{"label":"Battlefrontier Master","short":"Archivo: Battlefrontier Master.","capTxt":"sin límite de PC","desc":"Formato temático o de temporada anterior (Battlefrontier Master). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Catch","short":"Archivo: Catch.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Catch). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron","short":"Archivo: Cauldron.","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Cauldron). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis","short":"Archivo: Chrysalis.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Chrysalis). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic":{"label":"Classic","short":"Archivo: Classic.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Classic). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_classic.json","url":"copa-classic/"},"colormega":{"label":"Color Mega","short":"Archivo: Color Mega.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Color Mega). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copadiluvio","short":"Archivo: Copadiluvio.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Copadiluvio). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupedusillage","short":"Archivo: Coupedusillage.","capTxt":"sin límite de PC","desc":"Formato temático o de temporada anterior (Coupedusillage). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Fable","short":"Archivo: Fable.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Fable). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Fantasy","short":"Archivo: Fantasy.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Fantasy). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gym Breakers","short":"Archivo: Gym Breakers.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Gym Breakers). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloween Mega","short":"Archivo: Halloween Mega.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Halloween Mega). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic 2027","short":"Archivo: Laic 2027.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Laic 2027). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic 2027 Gbl","short":"Archivo: Laic 2027 Gbl.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Laic 2027 Gbl). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Liga Ultra","short":"Archivo: Liga Ultra.","capTxt":"para 2500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Liga Ultra). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Little","short":"Archivo: Little.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Little). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega":{"label":"Mega","short":"Copa activa (Mega).","capTxt":"para 1500 PC con su mejor IV","desc":"Clasificación y movimientos recomendados para Mega. Revisa las restricciones vigentes antes de armar tu equipo.","isCup":true,"active":true,"file":"data/liga_mega.json","url":"copa-mega/"},"premier":{"label":"Premier","short":"Archivo: Premier.","capTxt":"para 500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Premier). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_premier.json","url":"copa-premier/"},"remix":{"label":"Remix","short":"Archivo: Remix.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Remix). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Retro","short":"Archivo: Retro.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Retro). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Spectral","short":"Archivo: Spectral.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Spectral). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Trail","short":"Archivo: Trail.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Trail). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Tsuki","short":"Archivo: Tsuki.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Tsuki). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Willpower","short":"Archivo: Willpower.","capTxt":"para 1500 PC con su mejor IV","desc":"Formato temático o de temporada anterior (Willpower). Se mantiene como referencia histórica.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
+let META_TEAMS={};
+let EVENTS=[];
+let DEX=[];
 
-    function $(id) {
-      return document.getElementById(id);
-    }
+/* UTILIDADES DE RENDIMIENTO (DEBOUNCE + WEAKMAP) */
+function debounce(fn,wait=140){
+  let timer=null;
+  const debounced=(...args)=>{
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(()=>{timer=null;fn(...args)},wait);
+  };
+  debounced.cancel=()=>{if(timer){clearTimeout(timer);timer=null}};
+  return debounced;
+}
+const SEARCH_INDEX_CACHE=new WeakMap();
+function getSearchBlob(p){
+  if(!p||typeof p!=="object")return"";
+  let cached=SEARCH_INDEX_CACHE.get(p);
+  if(cached===undefined){
+    cached=norm((p.n||"")+" "+tn(Array.isArray(p.t)?p.t:[]));
+    SEARCH_INDEX_CACHE.set(p,cached);
+  }
+  return cached;
+}
 
-    function bindEl(id, eventName, handler) {
-      const el = $(id);
-      if (el) {
-        el.addEventListener(eventName, handler);
+/* GESTIÓN DE TEMA CLARO / OSCURO */
+const THEME_KEY="vivrego:theme";
+function getEffectiveTheme(){
+  const explicit=document.documentElement.dataset.theme;
+  if(explicit==="dark"||explicit==="light")return explicit;
+  return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+}
+function syncThemeButton(){
+  const btn=$("theme-toggle");
+  if(!btn)return;
+  const isDark=getEffectiveTheme()==="dark";
+  btn.textContent=isDark?"☀ Claro":"☾ Oscuro";
+  btn.setAttribute("aria-pressed",isDark?"true":"false");
+  btn.title=isDark?"Cambiar a tema claro":"Cambiar a tema oscuro";
+  const meta=$("meta-theme-color");
+  if(meta)meta.content=isDark?"#0f1a2e":"#eef3ef";
+}
+function toggleTheme(){
+  const next=getEffectiveTheme()==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem(THEME_KEY,next)}catch(_){}
+  syncThemeButton();
+}
+
+/* CACHÉ EN MEMORIA, LOCALSTORAGE Y CARGA ASÍNCRONA */
+const FETCH_CACHE=new Map();
+const LEAGUE_PROMISES=new Map();
+const LEAGUE_STATE={};
+const LEAGUE_RANK_CACHE=new Map();
+let DEX_STATE="idle";
+let DEX_PROMISE=null;
+let EVENTS_STATE="idle";
+let EVENTS_LOAD_SEQ=0;
+let CAL_FILTER="all";
+
+function invalidateLeagueRankCache(lg){
+  if(!lg){LEAGUE_RANK_CACHE.clear();return}
+  LEAGUE_RANK_CACHE.delete(lg);
+}
+
+function getRankedList(lg,role){
+  const raw=Array.isArray(DATA[lg])?DATA[lg]:[];
+  let byRole=LEAGUE_RANK_CACHE.get(lg);
+  if(!byRole){
+    byRole=new Map();
+    LEAGUE_RANK_CACHE.set(lg,byRole);
+  }
+  if(!byRole.has(role)){
+    const ranked=raw
+      .filter(p=>p&&p.sc&&p.sc[role]!=null&&Number.isFinite(Number(p.sc[role])))
+      .slice()
+      .sort((a,b)=>Number(b.sc[role])-Number(a.sc[role]))
+      .map((p,idx)=>({p,rk:idx+1}));
+    byRole.set(role,ranked);
+  }
+  return byRole.get(role);
+}
+
+function isExpectedDataShape(relUrl,data){
+  if(relUrl==="data/meta_teams.json"){
+    return Boolean(data&&typeof data==="object"&&!Array.isArray(data));
+  }
+  if(!Array.isArray(data))return false;
+  if(relUrl==="data/dex.json"){
+    return data.every(x=>Array.isArray(x)&&x.length>=5&&typeof x[0]==="string"&&typeof x[1]==="string");
+  }
+  if(relUrl.startsWith("data/liga_")){
+    return data.every(p=>p&&typeof p==="object"&&typeof p.i==="string"&&typeof p.n==="string"&&Array.isArray(p.t)&&p.f&&typeof p.f==="object"&&Array.isArray(p.m));
+  }
+  return true;
+}
+
+/* Persistencia: recursos base + 3 ligas principales siempre persistentes,
+   más caché LRU con las últimas 3 copas temáticas visitadas. */
+const BASE_PERSIST_REL_URLS=new Set(["data/dex.json","data/eventos.json","data/meta_teams.json","data/liga_super.json","data/liga_ultra.json","data/liga_master.json"]);
+const MAX_CACHED_CUPS=3;
+const CUP_LRU_KEY=`vivrego:${DATA_TS}:cup_lru`;
+const isCupRelUrl=relUrl=>typeof relUrl==="string"&&/^data\/liga_[A-Za-z0-9_-]+\.json$/.test(relUrl)&&!BASE_PERSIST_REL_URLS.has(relUrl);
+const isPersistable=relUrl=>BASE_PERSIST_REL_URLS.has(relUrl)||isCupRelUrl(relUrl);
+function isQuotaError(err){
+  return Boolean(err)&&(err.name==="QuotaExceededError"||err.name==="NS_ERROR_DOM_QUOTA_REACHED"||err.code===22||err.code===1014);
+}
+function readCupLru(){
+  try{
+    const raw=localStorage.getItem(CUP_LRU_KEY);
+    if(!raw)return[];
+    const arr=JSON.parse(raw);
+    if(!Array.isArray(arr))return[];
+    const seen=new Set();
+    const out=[];
+    arr.forEach(item=>{
+      if(isCupRelUrl(item)&&!seen.has(item)){
+        seen.add(item);
+        out.push(item);
       }
-    }
-
-    function resolveSiteHref(hashOrPath) {
-      if (!DATA_BASE || DATA_BASE === "../") {
-        return hashOrPath;
-      }
-      return DATA_BASE.replace(/\/+$/, "") + "/" + String(hashOrPath).replace(/^\/+/, "");
-    }
-
-    function syncRoleOptions() {
-      // Actualiza opciones de rol según la liga activa
-    }
-
-    function ensureLeague(lg) {
-      if (Array.isArray(DATA[lg])) {
-        LEAGUE_STATE[lg] = "ready";
-        return Promise.resolve(DATA[lg]);
-      }
-      LEAGUE_STATE[lg] = "loading";
-      return fetch(`${DATA_BASE}data/liga_${lg}.json`)
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        })
-        .then((json) => {
-          DATA[lg] = json;
-          LEAGUE_STATE[lg] = "ready";
-          return json;
-        })
-        .catch((err) => {
-          LEAGUE_STATE[lg] = "error";
-          throw err;
-        });
-    }
-
-    function grid(resetScroll = false) {
-      const gridEl = $("grid");
-      if (!gridEl) return;
-      const status = LEAGUE_STATE[ACTIVE_RANKING_LEAGUE] || "idle";
-      const items = DATA[ACTIVE_RANKING_LEAGUE];
-      if (status === "loading") {
-        gridEl.innerHTML = `<p>Cargando ranking de <strong>${ACTIVE_RANKING_LEAGUE}</strong>...</p>`;
-      } else if (Array.isArray(items)) {
-        gridEl.innerHTML = `<p>Mostrando hasta ${RANKING_VISIBLE_LIMIT} entradas para <strong>${ACTIVE_RANKING_LEAGUE}</strong> (${items.length} disponibles).</p>`;
-      } else {
-        gridEl.innerHTML = `<p>Formato seleccionado: <strong>${ACTIVE_RANKING_LEAGUE}</strong>.</p>`;
-      }
-      if (resetScroll) {
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-    }
-
-    bindEl("rfmt", "onchange", () => {
-      const rfmtEl = $("rfmt");
-      if (!rfmtEl) return;
-      const lg = rfmtEl.value;
-      ACTIVE_RANKING_LEAGUE = lg;
-      ACTIVE_SPECIES_FILTER = "";
-      RANKING_VISIBLE_LIMIT = RANKING_PAGE_SIZE;
-      if (LEAGUE_STATE[lg] === "ready" && Array.isArray(DATA[lg])) {
-        syncRoleOptions();
-        grid(true);
-      } else {
-        const req = ensureLeague(lg);
-        grid(true);
-        req
-          .then(() => { if (ACTIVE_RANKING_LEAGUE === lg) { syncRoleOptions(); grid(true); } })
-          .catch(() => { if (ACTIVE_RANKING_LEAGUE === lg) grid(true); });
-      }
-      try {
-        const targetUrl = (!DATA_BASE || DATA_BASE === "../") ? ("#ranking-" + lg) : resolveSiteHref("#ranking-" + lg);
-        history.replaceState(null, "", targetUrl);
-      } catch (_) {}
     });
-  </script>
+    return out;
+  }catch(_){
+    return[];
+  }
+}
+function writeCupLru(list){
+  try{
+    localStorage.setItem(CUP_LRU_KEY,JSON.stringify(list));
+  }catch(_){}
+}
+function touchCupLru(relUrl){
+  if(!isCupRelUrl(relUrl))return;
+  try{
+    const currentPrefix=`vivrego:${DATA_TS}:`;
+    const lru=readCupLru().filter(u=>u!==relUrl);
+    lru.push(relUrl);
+    while(lru.length>MAX_CACHED_CUPS){
+      const oldest=lru.shift();
+      if(oldest){
+        try{localStorage.removeItem(currentPrefix+oldest)}catch(_){}
+      }
+    }
+    writeCupLru(lru);
+  }catch(_){}
+}
+function pruneStorage(){
+  /* Borra cachés de builds anteriores, claves no persistibles y ajusta el LRU de copas a máximo 3 entradas. */
+  try{
+    const current=`vivrego:${DATA_TS}:`;
+    const rawLru=readCupLru();
+    const validLru=[];
+    rawLru.forEach(rel=>{
+      if(localStorage.getItem(current+rel)!==null)validLru.push(rel);
+    });
+    while(validLru.length>MAX_CACHED_CUPS){
+      const oldest=validLru.shift();
+      if(oldest)localStorage.removeItem(current+oldest);
+    }
+    const allowedCups=new Set(validLru);
+    const dead=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k||!k.startsWith("vivrego:")||k===THEME_KEY||k===CUP_LRU_KEY)continue;
+      const at=k.indexOf(":data/");
+      if(at<0||!k.startsWith(current)){
+        dead.push(k);
+        continue;
+      }
+      const rel=k.slice(at+1);
+      if(!isPersistable(rel)||(isCupRelUrl(rel)&&!allowedCups.has(rel))){
+        dead.push(k);
+      }
+    }
+    dead.forEach(k=>localStorage.removeItem(k));
+    if(validLru.length){
+      writeCupLru(validLru);
+    }else{
+      localStorage.removeItem(CUP_LRU_KEY);
+    }
+  }catch(_){}
+}
+function saveToStorage(storageKey,data,relUrl=""){
+  if(!isPersistable(relUrl))return false;
+  let json;
+  try{json=JSON.stringify(data)}catch(_){return false}
+  const isCup=isCupRelUrl(relUrl);
+  if(isCup){
+    try{
+      const currentPrefix=`vivrego:${DATA_TS}:`;
+      const preLru=readCupLru().filter(u=>u!==relUrl);
+      while(preLru.length>=MAX_CACHED_CUPS){
+        const oldest=preLru.shift();
+        if(oldest)localStorage.removeItem(currentPrefix+oldest);
+      }
+      writeCupLru(preLru);
+    }catch(_){}
+  }
+  try{
+    localStorage.setItem(storageKey,json);
+    if(isCup)touchCupLru(relUrl);
+    return true;
+  }catch(err){
+    if(!isQuotaError(err))return false;
+    /* Cuota llena: primero desaloja copas del LRU una a una; si aún no alcanza, limpia claves de VivreGO y reintenta. */
+    try{
+      const currentPrefix=`vivrego:${DATA_TS}:`;
+      const lru=readCupLru().filter(u=>u!==relUrl);
+      while(lru.length){
+        const oldest=lru.shift();
+        if(oldest)localStorage.removeItem(currentPrefix+oldest);
+        writeCupLru(lru);
+        try{
+          localStorage.setItem(storageKey,json);
+          if(isCup)touchCupLru(relUrl);
+          return true;
+        }catch(_){}
+      }
+      const victims=[];
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k&&k.startsWith("vivrego:")&&k!==THEME_KEY&&k!==storageKey)victims.push(k);
+      }
+      victims.forEach(k=>localStorage.removeItem(k));
+      localStorage.setItem(storageKey,json);
+      if(isCup)touchCupLru(relUrl);
+      return true;
+    }catch(_){
+      try{localStorage.removeItem(storageKey)}catch(__){}
+      return false;   // sin persistencia: el dato sigue disponible en FETCH_CACHE durante la sesión
+    }
+  }
+}
+pruneStorage();
+
+function fetchJson(relUrl){
+  const url=DATA_BASE+relUrl;
+  if(FETCH_CACHE.has(url))return FETCH_CACHE.get(url);
+  const storageKey=`vivrego:${DATA_TS}:${relUrl}`;
+  try{
+    const cached=isPersistable(relUrl)?localStorage.getItem(storageKey):null;
+    if(cached!==null){
+      const parsed=JSON.parse(cached);
+      if(isExpectedDataShape(relUrl,parsed)){
+        if(isCupRelUrl(relUrl))touchCupLru(relUrl);
+        const hit=Promise.resolve(parsed);
+        FETCH_CACHE.set(url,hit);
+        return hit;
+      }
+      localStorage.removeItem(storageKey);
+    }
+  }catch(_){
+    try{localStorage.removeItem(storageKey)}catch(__){}
+  }
+  const req=fetch(url)
+    .then(r=>{
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.json();
+    })
+    .then(data=>{
+      if(!isExpectedDataShape(relUrl,data)){
+        throw new Error("Formato JSON inesperado en "+relUrl);
+      }
+      saveToStorage(storageKey,data,relUrl);
+      return data;
+    })
+    .catch(err=>{
+      FETCH_CACHE.delete(url);
+      throw err;
+    });
+  FETCH_CACHE.set(url,req);
+  return req;
+}
+
+function ensureLeague(lg){
+  if(!lg)return Promise.resolve([]);
+  if(!isSafeLeagueKey(lg))return Promise.reject(new Error("Clave de liga no válida"));
+  if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+    return Promise.resolve(DATA[lg]);
+  }
+  if(LEAGUE_PROMISES.has(lg))return LEAGUE_PROMISES.get(lg);
+  const relUrl=(LEAGUES[lg]&&LEAGUES[lg].file)||`data/liga_${lg}.json`;
+  LEAGUE_STATE[lg]="loading";
+  const p=fetchJson(relUrl)
+    .then(list=>{
+      invalidateLeagueRankCache(lg);
+      DATA[lg]=Array.isArray(list)?list:[];
+      LEAGUE_STATE[lg]="ready";
+      return DATA[lg];
+    })
+    .catch(err=>{
+      LEAGUE_STATE[lg]="error";
+      LEAGUE_PROMISES.delete(lg);
+      throw err;
+    });
+  LEAGUE_PROMISES.set(lg,p);
+  return p;
+}
+
+function retryLeague(lg){
+  if(!lg)return;
+  LEAGUE_PROMISES.delete(lg);
+  invalidateLeagueRankCache(lg);
+  LEAGUE_STATE[lg]="loading";
+  if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid(true);
+  if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+  if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
+  ensureLeague(lg)
+    .then(()=>{
+      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}
+      if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+      if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
+    })
+    .catch(()=>{
+      if(!$("view-ranking").hidden&&ACTIVE_RANKING_LEAGUE===lg)grid(true);
+      if(!$("view-equipo").hidden&&$("tleague").value===lg)team();
+      if(!$("view-tipos").hidden&&TYPES_LEAGUE===lg)renderTypes();
+    });
+}
+
+function ensureDex(){
+  if(DEX_STATE==="ready")return Promise.resolve(DEX);
+  if(DEX_PROMISE)return DEX_PROMISE;
+  DEX_STATE="loading";
+  if(!$("view-iv").hidden)ivcalc();
+  DEX_PROMISE=fetchJson("data/dex.json")
+    .then(list=>{
+      DEX=Array.isArray(list)?list:[];
+      DEX_STATE="ready";
+      if(!$("view-iv").hidden||$("dq").value.trim())ivcalc();
+      return DEX;
+    })
+    .catch(err=>{
+      DEX_STATE="error";
+      DEX_PROMISE=null;
+      if(!$("view-iv").hidden)ivcalc();
+      throw err;
+    });
+  return DEX_PROMISE;
+}
+
+function retryDex(){
+  DEX_PROMISE=null;
+  DEX_STATE="loading";
+  ivcalc();
+  ensureDex().catch(()=>{});
+}
+
+function loadInitialEventsAndMeta(){
+  const seq=++EVENTS_LOAD_SEQ;
+  EVENTS_STATE="loading";
+  render();news();tick();
+  Promise.allSettled([
+    fetchJson("data/eventos.json"),
+    fetchJson("data/meta_teams.json")
+  ]).then(([evRes,mtRes])=>{
+    if(seq!==EVENTS_LOAD_SEQ)return;
+    if(evRes.status==="fulfilled"&&Array.isArray(evRes.value)){
+      EVENTS=evRes.value;
+      EVENTS_STATE="ready";
+    }else{
+      EVENTS_STATE="error";
+    }
+    render();news();tick();
+
+    if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){
+      META_TEAMS=mtRes.value;
+      if(!$("view-equipo").hidden)team();
+    }
+  });
+}
+
+const TY=["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
+const TYPE_MAPS={"es":{"normal":"Normal","fire":"Fuego","water":"Agua","electric":"Eléctrico","grass":"Planta","ice":"Hielo","fighting":"Lucha","poison":"Veneno","ground":"Tierra","flying":"Volador","psychic":"Psíquico","bug":"Bicho","rock":"Roca","ghost":"Fantasma","dragon":"Dragón","dark":"Siniestro","steel":"Acero","fairy":"Hada"},"color":{"normal":"#a8a878","fire":"#f08030","water":"#6890f0","electric":"#f8d030","grass":"#78c850","ice":"#98d8d8","fighting":"#c03028","poison":"#a040a0","ground":"#e0c068","flying":"#a890f0","psychic":"#f85888","bug":"#a8b820","rock":"#b8a038","ghost":"#705898","dragon":"#7038f8","dark":"#705848","steel":"#b8b8d0","fairy":"#ee99ac"}};
+/* Fallback local; el build inyecta los mapas de shared_config y validar.py comprueba que coincidan. */
+const TN=Object.assign({normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"},TYPE_MAPS.es||{});
+const CH=Object.fromEntries(Object.entries({normal:"|rock steel|ghost",fire:"grass ice bug steel|fire water rock dragon|",water:"fire ground rock|water grass dragon|",electric:"water flying|electric grass dragon|ground",grass:"water ground rock|fire grass poison flying bug dragon steel|",ice:"grass ground flying dragon|fire water ice steel|",fighting:"normal ice rock dark steel|poison flying psychic bug fairy|ghost",poison:"grass fairy|poison ground rock ghost|steel",ground:"fire electric poison rock steel|grass bug|flying",flying:"grass fighting bug|electric rock steel|",psychic:"fighting poison|psychic steel|dark",bug:"grass psychic dark|fire fighting poison flying ghost steel fairy|",rock:"fire ice flying bug|fighting ground steel|",ghost:"psychic ghost|dark|normal",dragon:"dragon|steel|fairy",dark:"psychic ghost|fighting dark fairy|",steel:"ice rock fairy|fire water electric steel|",fairy:"fighting dragon dark|fire poison steel|"}).map(([k,v])=>[k,v.split("|").map(x=>x.split(" ").filter(Boolean))]));
+const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString("es"),mn=m=>m.n,tn=a=>a.map(t=>TN[t]||t).join(" / ");
+const mx=(a,d)=>d.reduce((m,x)=>CH[a][0].includes(x)?m*1.6:CH[a][1].includes(x)?m*.625:CH[a][2].includes(x)?m*.390625:m,1);
+/* EFECTIVIDAD: criterio ÚNICO de "debilidad doble". Los multiplicadores posibles son 0,39 · 0,625 · 1 · 1,6 · 2,56;
+   1,6×1,6 = 2,5600000000000005 en coma flotante, por eso se compara con un margen (>=2,55) y nunca con ==2,56 ni con >2.
+   Úsalo en TODO sitio que decida "×2,56" (insignias, puntuaciones, amenazas, debilidades dobles). */
+const DOUBLE_WEAK_MIN=2.55;
+const DOUBLE_WEAK_LABEL="×2,56";
+const isDoubleWeak=v=>v>=DOUBLE_WEAK_MIN;
+const TC=Object.assign({normal:"#a8a878",fire:"#f08030",water:"#6890f0",electric:"#f8d030",grass:"#78c850",ice:"#98d8d8",fighting:"#c03028",poison:"#a040a0",ground:"#e0c068",flying:"#a890f0",psychic:"#f85888",bug:"#a8b820",rock:"#b8a038",ghost:"#705898",dragon:"#7038f8",dark:"#705848",steel:"#b8b8d0",fairy:"#ee99ac"},TYPE_MAPS.color||{});
+/* SEGURIDAD (XSS) — norma para todo HTML construido con plantillas de JS:
+   · Texto o atributos entre comillas con datos dinámicos (JSON, hash de la URL, localStorage, formularios): ${esc(valor)}.
+   · Números que vienen de datos: ${safeNum(valor)} (devuelve "–" si no es un número finito).
+   · URLs: href="${esc(url)}" y encodeURIComponent() en cada parámetro; nunca datos sin escapar en style="", onclick="" ni href="javascript:".
+   · Los fragmentos ya montados (xxxHtml, pill(), tpill(), card()) son seguros porque solo se componen con esc()/safeNum().
+   · Al añadir un campo nuevo a un dato: envuélvelo en esc()/safeNum() en el mismo commit. Claves de liga que vienen del hash:
+     valídalas con isSafeLeagueKey() antes de usarlas en rutas o selectores. */
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeNum=v=>{const n=Number(v);return v!==null&&v!==""&&Number.isFinite(n)?String(n):"–"};
+const isSafeLeagueKey=k=>typeof k==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(k);
+const norm=s=>String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const pill=m=>`<span class="pill"><i style="background:${esc(TC[m.t]||"#888")}"></i>${esc(mn(m))}${m.x?"*":""}</span>`;
+const tpill=t=>`<span class="pill"><i style="background:${esc(TC[t]||"#888")}"></i>${esc(TN[t]||t)}</span>`;
+
+/* METADATOS DE LIGAS Y ROLES */
+const LEAGUES=Object.assign({
+  super:{label:"Liga Super (1500 PC)",short:"Super",capTxt:"para 1500 PC con su mejor IV",desc:"Los mejores Pokémon y ataques del meta abierto a 1500 PC.",isCup:false,active:true},
+  ultra:{label:"Liga Ultra (2500 PC)",short:"Ultra",capTxt:"para 2500 PC con su mejor IV",desc:"Clasificación y movimientos recomendados hasta 2500 PC.",isCup:false,active:true},
+  master:{label:"Liga Master (Sin límite)",short:"Master",capTxt:"para Liga Master",desc:"Clasificación a nivel 50 sin límite de PC.",isCup:false,active:true}
+},EXTRA_LEAGUES);
+const ROLES=[
+  {key:"general",label:"General"},
+  {key:"inicios",label:"Inicios"},
+  {key:"cerradores",label:"Cerradores"},
+  {key:"cambios",label:"Cambios"},
+  {key:"cargadores",label:"Cargadores"},
+  {key:"atacantes",label:"Atacantes"},
+  {key:"consistencia",label:"Consistencia"}
+];
+let ACTIVE_RANKING_LEAGUE="super";
+let ACTIVE_SPECIES_FILTER="";
+/* Límite visible del ranking: lo inyecta el build (config.json -> ranking_visible_limit) en el marcador de abajo.
+   Sin build (plantilla abierta directamente) el valor no es numérico y se usa 200. */
+const RANKING_PAGE_SIZE=(()=>{const n=parseInt("200",10);return Number.isFinite(n)&&n>0?n:200})();
+let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+
+function getLeagueKeys(){
+  const extraKeys=Object.keys(EXTRA_LEAGUES);
+  if(extraKeys.length)return extraKeys;
+  const base=["super","ultra","master"];
+  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length);
+  return base.concat(extras);
+}
+
+function getGroupedLeagueKeys(){
+  const keys=getLeagueKeys();
+  const main=keys.filter(k=>!(LEAGUES[k]&&LEAGUES[k].isCup));
+  const activeCups=keys.filter(k=>Boolean(LEAGUES[k]&&LEAGUES[k].isCup&&LEAGUES[k].active));
+  const inactiveCups=keys.filter(k=>Boolean(LEAGUES[k]&&LEAGUES[k].isCup&&!LEAGUES[k].active));
+  return{main,activeCups,inactiveCups};
+}
+
+function renderHomeRankings(){
+  const{main,activeCups}=getGroupedLeagueKeys();
+  const keys=main.concat(activeCups);
+  const cards=keys.map(k=>{
+    const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
+    const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
+    return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
+  });
+  cards.push(`<a href="${esc(resolveSiteHref("#copas"))}" class="card-link"><h3>Todas las copas y ligas →</h3><p>Explora el directorio completo con las copas activas y el archivo histórico.</p></a>`);
+  $("home-rankings").innerHTML=cards.join("");
+}
+
+function renderAllCupsDirectory(){
+  const container=$("copas-list");
+  if(!container)return;
+  const q=norm(($("cup-q")?$("cup-q").value:"").trim());
+  const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
+  const matches=k=>{
+    if(!q)return true;
+    const info=LEAGUES[k]||{label:k,desc:""};
+    return norm(k+" "+(info.label||"")+" "+(info.desc||"")).includes(q);
+  };
+  const renderSection=(title,subtitle,keys,variant)=>{
+    const filtered=keys.filter(matches);
+    if(!filtered.length)return"";
+    const items=filtered.map(k=>{
+      const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
+      const cls=variant==="active"?"is-active":variant==="main"?"is-main":"";
+      const badge=variant==="active"
+        ?'<span class="tag ok">Activa</span>'
+        :variant==="main"
+          ?'<span class="tag">Principal</span>'
+          :'<span class="tag gold">Archivo</span>';
+      return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="cup-btn ${cls}"><div class="cup-btn-info"><span class="cup-btn-title">${esc(info.label)}</span><span class="cup-btn-desc">${esc(info.desc||"")}</span></div><div class="cup-btn-side">${badge}<span>→</span></div></a>`;
+    }).join("");
+    return `<section class="cups-sec"><div class="cups-sec-head"><h3>${esc(title)} (${filtered.length})</h3><span class="mu" style="margin:0">${esc(subtitle)}</span></div><div class="cups-grid">${items}</div></section>`;
+  };
+  const html=[
+    renderSection("Copas activas","Disponibles actualmente en rotación",activeCups,"active"),
+    renderSection("Ligas principales","Formatos competitivos abiertos",main,"main"),
+    renderSection("Copas inactivas / archivo","Formatos temáticos de temporadas anteriores",inactiveCups,"inactive")
+  ].filter(Boolean).join("");
+  container.innerHTML=html||'<p class="mu">Ninguna copa o liga coincide con tu filtro.</p>';
+}
+
+function buildGroupedLeagueOptionsHtml(useShortLabel=false){
+  const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
+  const renderOpts=keys=>keys.map(k=>{
+    const info=LEAGUES[k]||{label:k,short:k};
+    const txt=useShortLabel&&!(info.isCup)?(info.short||info.label):info.label;
+    return `<option value="${esc(k)}">${esc(txt)}</option>`;
+  }).join("");
+  const groups=[];
+  if(main.length)groups.push(`<optgroup label="Ligas principales">${renderOpts(main)}</optgroup>`);
+  if(activeCups.length)groups.push(`<optgroup label="Copas activas">${renderOpts(activeCups)}</optgroup>`);
+  if(inactiveCups.length)groups.push(`<optgroup label="Copas inactivas">${renderOpts(inactiveCups)}</optgroup>`);
+  return groups.join("");
+}
+
+function initSelectors(){
+  $("rfmt").innerHTML=buildGroupedLeagueOptionsHtml(false);
+  $("tleague").innerHTML=buildGroupedLeagueOptionsHtml(true);
+}
+
+function syncRoleOptions(){
+  const lg=ACTIVE_RANKING_LEAGUE,list=DATA[lg],prev=$("rrole").value;
+  const notice=$("rk-role-notice");
+  const avail=list?ROLES.filter(r=>list.some(p=>p.sc&&p.sc[r.key]!=null&&Number.isFinite(Number(p.sc[r.key])))):ROLES;
+  const opts=avail.length?avail:[ROLES[0]];
+  $("rrole").innerHTML=opts.map(r=>`<option value="${esc(r.key)}">${esc(r.label)}</option>`).join("");
+  if(opts.some(r=>r.key===prev))$("rrole").value=prev;
+  if(notice){
+    if(list&&list.length&&avail.length===1&&avail[0].key==="general"){
+      notice.textContent="Este formato solo dispone de clasificación general.";
+      notice.hidden=false;
+    }else{
+      notice.textContent="";
+      notice.hidden=true;
+    }
+  }
+}
+
+function tagsHtml(p){
+  const out=[];
+  if(typeof p.i==="string"&&p.i.endsWith("_shadow"))out.push('<span class="tag red">Oscuro (+20 % coste)</span>');
+  if(Number(p.l)>40)out.push('<span class="tag red">Necesita Caramelos XL</span>');
+  return out.length?" "+out.join(" "):"";
+}
+
+function card(p,rankNum,roleKey,leagueKey){
+  const fast=p.f||{};
+  const moves=Array.isArray(p.m)?p.m:[];
+  const types=Array.isArray(p.t)?p.t:[];
+  const g=Number(fast.g)||1,u=Number(fast.u)||1,score=p.sc&&p.sc[roleKey]!=null&&Number.isFinite(Number(p.sc[roleKey]))?p.sc[roleKey]:"–";
+  const capTxt=LEAGUES[leagueKey]?LEAGUES[leagueKey].capTxt:"con su mejor IV";
+  return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu">${esc(mn(fast))}: +${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}.</p><ul>${moves.map(m=>{const c=Math.ceil((Number(m.e)||0)/g),t=c*u;return `<li><strong>${esc(mn(m))}</strong> (${esc(TN[m.t]||m.t)}), ${m.p!=null?safeNum(m.p)+" de daño, ":""}${safeNum(m.e)} de energía: ${c} rápidos · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`}).join("")}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
+}
+
+function grid(resetScroll=true){
+  const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
+  const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
+  const info=LEAGUES[lg];
+  $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
+  $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
+  if(LEAGUE_STATE[lg]==="loading"){
+    const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
+    if(!hasSsr){
+      $("grid").innerHTML='<p class="mu">Cargando datos de la liga...</p>';
+      if(resetScroll)$("grid").scrollTop=0;
+    }
+    return;
+  }
+  if(LEAGUE_STATE[lg]==="error"){
+    $("grid").innerHTML=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
+    if(resetScroll)$("grid").scrollTop=0;
+    return;
+  }
+  const raw=Array.isArray(DATA[lg])?DATA[lg]:[];
+  if(!raw.length){
+    $("grid").innerHTML='<p class="mu">No hay datos cargados para esta liga todavía. Añade su archivo de ranking de PvPoke en la carpeta y vuelve a ejecutar <code>build_data.py</code>.</p>';
+    if(resetScroll)$("grid").scrollTop=0;
+    return;
+  }
+  const fullRanked=getRankedList(lg,role);
+  const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
+  const matchesQuery=item=>{
+    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
+    return getSearchBlob(item.p).includes(q);
+  };
+  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+
+  if(filtered.length){
+    let html=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
+    if(!q&&!speciesFilter&&fullRanked.length>RANKING_VISIBLE_LIMIT){
+      const nextStep=Math.min(fullRanked.length,RANKING_VISIBLE_LIMIT+RANKING_PAGE_SIZE);
+      html+=`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>${RANKING_VISIBLE_LIMIT}</strong> de <strong>${fullRanked.length}</strong> Pokémon clasificados.</span><button type="button" class="btn-sm" data-rk-more="1">Mostrar hasta #${nextStep}</button></div>`;
+    }
+    $("grid").innerHTML=html;
+    if(resetScroll)$("grid").scrollTop=0;
+    return;
+  }
+
+  if(q||speciesFilter){
+    const belowTopMatches=fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery);
+    if(belowTopMatches.length){
+      const shownMatches=belowTopMatches.slice(0,5);
+      const roleObj=ROLES.find(r=>r.key===role);
+      const roleLabel=roleObj?roleObj.label:role;
+      const cardsHtml=shownMatches.map(({p,rk})=>card(p,rk,role,lg)).join("");
+      const extraCount=belowTopMatches.length-shownMatches.length;
+      const extraNote=extraCount>0?`<p class="mu" style="margin:0">Se muestran las 5 primeras coincidencias de ${belowTopMatches.length} encontradas fuera del Top ${RANKING_VISIBLE_LIMIT}.</p>`:"";
+      $("grid").innerHTML=`<div class="below-top-box"><div class="below-top-head"><p style="margin:0">El ranking muestra el <strong>Top ${RANKING_VISIBLE_LIMIT}</strong> por defecto para el rol <strong>${esc(roleLabel)}</strong>, pero encontramos coincidencias fuera de ese corte con su ficha completa y puesto real:</p><button type="button" class="btn-sm" data-clear-rk-q="1">Limpiar búsqueda</button></div><div class="grid">${cardsHtml}</div>${extraNote}</div>`;
+      if(resetScroll)$("grid").scrollTop=0;
+      return;
+    }
+  }
+
+  $("grid").innerHTML='<p class="mu">Ningún Pokémon coincide o no está incluido en los datos cargados de este formato.</p>';
+  if(resetScroll)$("grid").scrollTop=0;
+}
+
+/* ANALIZADOR DE EQUIPO */
+let TEAM_SEL=[null,null,null];
+const TEAM_AC=[{list:[],idx:-1},{list:[],idx:-1},{list:[],idx:-1}];
+let SUG_NO_XL=false;
+let SUG_NO_SHADOW=false;
+let SUG_STRATEGY="abc";
+let SUG_REPLACE_SLOT=null;
+
+function closeTeamDropdown(slot){
+  const box=$("tl"+slot),inp=$("t"+slot);
+  if(box)box.hidden=true;
+  if(inp)inp.setAttribute("aria-expanded","false");
+  TEAM_AC[slot].idx=-1;
+  const lg=$("tleague").value,list=DATA[lg]||[];
+  if(TEAM_SEL[slot]!=null&&list[TEAM_SEL[slot]]&&inp){
+    inp.value=list[TEAM_SEL[slot]].n;
+  }
+}
+
+function closeAllTeamDropdowns(exceptSlot=-1){
+  [0,1,2].forEach(i=>{if(i!==exceptSlot)closeTeamDropdown(i)});
+}
+
+function updateTeamClearButtons(){
+  [0,1,2].forEach(i=>{
+    const btn=document.querySelector(`.ac-clear[data-clear="${i}"]`);
+    if(btn)btn.hidden=!(TEAM_SEL[i]!=null||$("t"+i).value.trim()!=="");
+  });
+}
+
+function getTeamCandidates(slot,query){
+  const lg=$("tleague").value,list=DATA[lg]||[];
+  const usedIds=new Set(TEAM_SEL.filter((idx,s)=>s!==slot&&idx!=null).map(idx=>list[idx]&&list[idx].i).filter(Boolean));
+  const q=norm(query.trim());
+  const available=list.map((p,idx)=>({p,idx,rk:idx+1})).filter(item=>!usedIds.has(item.p.i));
+  if(!q)return available;
+  const starts=available.filter(item=>norm(item.p.n).startsWith(q));
+  const contains=available.filter(item=>!norm(item.p.n).startsWith(q)&&getSearchBlob(item.p).includes(q));
+  return starts.concat(contains);
+}
+
+function renderTeamDropdown(slot,showAll=false){
+  closeAllTeamDropdowns(slot);
+  const inp=$("t"+slot),box=$("tl"+slot),lg=$("tleague").value;
+  if(LEAGUE_STATE[lg]!=="ready"){
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Cargando datos de la liga...</div>';
+    box.hidden=false;
+    inp.setAttribute("aria-expanded","true");
+    ensureLeague(lg).then(()=>{
+      if(!box.hidden&&$("tleague").value===lg)renderTeamDropdown(slot,showAll);
+    }).catch(()=>{
+      if(!box.hidden&&$("tleague").value===lg){
+        box.innerHTML=`<div style="padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="mu" style="margin:0">Error al cargar la liga</span><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
+      }
+    });
+    return;
+  }
+  const query=showAll?"":inp.value;
+  const items=getTeamCandidates(slot,query);
+  TEAM_AC[slot].list=items;
+  TEAM_AC[slot].idx=-1;
+  if(!items.length){
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Sin coincidencias</div>';
+  }else{
+    box.innerHTML=items.map((item,i)=>`<button type="button" class="ac-item" role="option" aria-selected="false" data-slot="${slot}" data-pos="${i}"><span>#${item.rk} ${esc(item.p.n)}</span><small>${esc(tn(item.p.t))}</small></button>`).join("");
+  }
+  box.hidden=false;
+  inp.setAttribute("aria-expanded","true");
+}
+
+function highlightTeamAc(slot,pos){
+  const items=$("tl"+slot).querySelectorAll(".ac-item");
+  if(!items.length)return;
+  const next=(pos+items.length)%items.length;
+  TEAM_AC[slot].idx=next;
+  items.forEach((el,i)=>{
+    const on=i===next;
+    el.classList.toggle("active",on);
+    el.setAttribute("aria-selected",on?"true":"false");
+    if(on)el.scrollIntoView({block:"nearest"});
+  });
+}
+
+function selectTeamPokemon(slot,item){
+  if(!item)return;
+  TEAM_SEL[slot]=item.idx;
+  SUG_REPLACE_SLOT=null;
+  $("t"+slot).value=item.p.n;
+  closeTeamDropdown(slot);
+  updateTeamClearButtons();
+  team();
+}
+
+function clearTeamSlot(slot,focusInput=true){
+  TEAM_SEL[slot]=null;
+  SUG_REPLACE_SLOT=null;
+  const inp=$("t"+slot);
+  inp.value="";
+  closeTeamDropdown(slot);
+  updateTeamClearButtons();
+  team();
+  if(focusInput){
+    inp.focus();
+    renderTeamDropdown(slot,true);
+  }
+}
+
+function loadTeamOptions(){
+  TEAM_SEL=[null,null,null];
+  SUG_REPLACE_SLOT=null;
+  [0,1,2].forEach(i=>{
+    $("t"+i).value="";
+    closeTeamDropdown(i);
+  });
+  updateTeamClearButtons();
+  $("res").scrollTop=0;
+  const lg=$("tleague").value;
+  team();
+  ensureLeague(lg)
+    .then(()=>{if($("tleague").value===lg)team()})
+    .catch(()=>{if($("tleague").value===lg)team()});
+}
+
+/* COMPARTIR ENLACES (EQUIPO E IV) Y TARJETA PNG (1200×630) */
+const COPY_TIMERS=new WeakMap();
+function copyTextToClipboard(text){
+  if(navigator.clipboard&&window.isSecureContext){
+    return navigator.clipboard.writeText(text).catch(()=>fallbackCopyText(text));
+  }
+  return fallbackCopyText(text);
+}
+function fallbackCopyText(text){
+  return new Promise((resolve,reject)=>{
+    try{
+      const ta=document.createElement("textarea");
+      ta.value=text;
+      ta.setAttribute("readonly","");
+      ta.style.position="fixed";
+      ta.style.opacity="0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok=document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok?resolve():reject(new Error("copy_failed"));
+    }catch(err){reject(err)}
+  });
+}
+function handleCopyLink(btn,urlBuilder,defaultLabel="Copiar enlace"){
+  if(!btn||typeof urlBuilder!=="function")return;
+  const url=urlBuilder();
+  if(!url)return;
+  const hashIdx=url.indexOf("#");
+  if(hashIdx>=0){
+    try{history.replaceState(null,"",url.slice(hashIdx))}catch(_){}
+  }
+  const prevTimer=COPY_TIMERS.get(btn);
+  if(prevTimer)clearTimeout(prevTimer);
+  copyTextToClipboard(url).then(()=>{
+    btn.textContent="¡Enlace copiado!";
+    btn.classList.add("ok");
+    COPY_TIMERS.set(btn,setTimeout(()=>{
+      btn.textContent=defaultLabel;
+      btn.classList.remove("ok");
+      COPY_TIMERS.delete(btn);
+    },2000));
+  }).catch(()=>{
+    btn.textContent="No se pudo copiar";
+    COPY_TIMERS.set(btn,setTimeout(()=>{
+      btn.textContent=defaultLabel;
+      btn.classList.remove("ok");
+      COPY_TIMERS.delete(btn);
+    },2000));
+  });
+}
+function buildTeamShareUrl(){
+  const lg=$("tleague").value,list=DATA[lg]||[];
+  const ids=TEAM_SEL.filter(v=>v!=null);
+  if(ids.length<3||new Set(ids).size<3)return"";
+  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  if(T.length<3)return"";
+  const baseUrl=location.href.split("#")[0];
+  return `${baseUrl}#equipo=${lg}:${T.map(p=>p.i).join(",")}`;
+}
+function rrect(ctx,x,y,w,h,r){
+  const rad=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rad,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rad);
+  ctx.arcTo(x+w,y+h,x,y+h,rad);
+  ctx.arcTo(x,y+h,x,y,rad);
+  ctx.arcTo(x,y,x+w,y,rad);
+  ctx.closePath();
+}
+function fitText(ctx,text,maxW){
+  const clean=String(text==null?"":text).trim();
+  if(!clean||maxW<=0)return"";
+  if(ctx.measureText(clean).width<=maxW)return clean;
+  let s=clean;
+  while(s.length>1&&ctx.measureText(s+"…").width>maxW)s=s.slice(0,-1);
+  return s+"…";
+}
+function drawChip(ctx,x,y,text,dotColor,bgColor,borderColor,textColor){
+  ctx.font='600 14px "Bricolage Grotesque",system-ui,sans-serif';
+  const padX=12,dotR=5,gap=dotColor?8:0;
+  const txtW=ctx.measureText(text).width;
+  const w=padX*2+(dotColor?dotR*2+gap:0)+txtW;
+  const h=28;
+  rrect(ctx,x,y,w,h,14);
+  ctx.fillStyle=bgColor;
+  ctx.fill();
+  ctx.strokeStyle=borderColor;
+  ctx.lineWidth=1.2;
+  ctx.stroke();
+  let cx=x+padX;
+  if(dotColor){
+    ctx.beginPath();
+    ctx.arc(cx+dotR,y+h/2,dotR,0,Math.PI*2);
+    ctx.fillStyle=dotColor;
+    ctx.fill();
+    cx+=dotR*2+gap;
+  }
+  ctx.fillStyle=textColor;
+  ctx.textBaseline="middle";
+  ctx.fillText(text,cx,y+h/2+0.5);
+  return w;
+}
+async function downloadTeamPng(btn){
+  const lg=$("tleague").value,list=DATA[lg]||[];
+  const ids=TEAM_SEL.filter(v=>v!=null);
+  if(ids.length<3||new Set(ids).size<3)return;
+  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  if(T.length<3)return;
+
+  const prevTxt=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;btn.textContent="Generando PNG…"}
+  try{
+    if(document.fonts&&document.fonts.ready){
+      await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,600))]);
+    }
+    const W=1200,H=630;
+    const canvas=document.createElement("canvas");
+    canvas.width=W;
+    canvas.height=H;
+    const ctx=canvas.getContext("2d");
+
+    ctx.fillStyle="#0f1a2e";
+    ctx.fillRect(0,0,W,H);
+    rrect(ctx,16,16,W-32,H-32,22);
+    ctx.strokeStyle="#2a3d5f";
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    const logoX=54,logoY=58;
+    ctx.strokeStyle="#eaf0fb";
+    ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(logoX,logoY,14,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(logoX,logoY,7,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle="#ff7b82";
+    ctx.lineWidth=2.6;
+    ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(logoX,logoY);ctx.lineTo(logoX+10,logoY-10);ctx.stroke();
+    ctx.fillStyle="#eaf0fb";
+    ctx.beginPath();ctx.arc(logoX,logoY,2.6,0,Math.PI*2);ctx.fill();
+
+    ctx.font='800 30px "Bricolage Grotesque",system-ui,sans-serif';
+    ctx.fillStyle="#eaf0fb";
+    ctx.textBaseline="middle";
+    ctx.fillText("VivreGO",80,logoY+1);
+
+    const leagueLabel=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
+    ctx.font='600 18px "Bricolage Grotesque",system-ui,sans-serif';
+    const badgeW=ctx.measureText(leagueLabel).width+34;
+    const badgeX=W-40-badgeW,badgeY=40;
+    rrect(ctx,badgeX,badgeY,badgeW,38,19);
+    ctx.fillStyle="#172742";
+    ctx.fill();
+    ctx.strokeStyle="#6db2ff";
+    ctx.lineWidth=1.5;
+    ctx.stroke();
+    ctx.fillStyle="#6db2ff";
+    ctx.fillText(leagueLabel,badgeX+17,badgeY+20);
+
+    ctx.strokeStyle="#2a3d5f";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(40,94);ctx.lineTo(W-40,94);ctx.stroke();
+
+    const cardGap=20,cardW=(W-80-cardGap*2)/3,cardH=318,cardY=114;
+    T.forEach((p,pos)=>{
+      const cx=40+pos*(cardW+cardGap),rk=ids[pos]+1;
+      rrect(ctx,cx,cardY,cardW,cardH,16);
+      ctx.fillStyle="#172742";
+      ctx.fill();
+      ctx.strokeStyle="#2a3d5f";
+      ctx.lineWidth=1.5;
+      ctx.stroke();
+
+      ctx.font='800 18px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#6db2ff";
+      ctx.textBaseline="alphabetic";
+      ctx.fillText(`#${rk}`,cx+20,cardY+36);
+
+      if(p.sc&&p.sc.general!=null&&Number.isFinite(Number(p.sc.general))){
+        const scTxt=String(p.sc.general);
+        ctx.font='800 16px "Bricolage Grotesque",system-ui,sans-serif';
+        const sw=ctx.measureText(scTxt).width+20;
+        rrect(ctx,cx+cardW-20-sw,cardY+16,sw,26,8);
+        ctx.fillStyle="#0f1a2e";
+        ctx.fill();
+        ctx.fillStyle="#eaf0fb";
+        ctx.textBaseline="middle";
+        ctx.fillText(scTxt,cx+cardW-20-sw+10,cardY+30);
+      }
+
+      ctx.font='800 24px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#eaf0fb";
+      ctx.textBaseline="alphabetic";
+      ctx.fillText(fitText(ctx,p.n,cardW-40),cx+20,cardY+68);
+
+      let tx=cx+20;
+      p.t.forEach(t=>{
+        const w=drawChip(ctx,tx,cardY+82,TN[t]||t,TC[t]||"#888","#0f1a2e","#2a3d5f","#eaf0fb");
+        tx+=w+8;
+      });
+
+      ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#a6b4cc";
+      ctx.textBaseline="alphabetic";
+      ctx.fillText("RÁPIDO",cx+20,cardY+136);
+      const fastLabel=fitText(ctx,mn(p.f)+(p.f.x?"*":""),cardW-68);
+      drawChip(ctx,cx+20,cardY+144,fastLabel,TC[p.f.t]||"#888","#0f1a2e","#2a3d5f","#eaf0fb");
+
+      ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#a6b4cc";
+      ctx.textBaseline="alphabetic";
+      ctx.fillText("CARGADOS",cx+20,cardY+198);
+      let my=cardY+206;
+      p.m.slice(0,2).forEach(m=>{
+        const mLabel=fitText(ctx,mn(m)+(m.x?"*":""),cardW-68);
+        drawChip(ctx,cx+20,my,mLabel,TC[m.t]||"#888","#0f1a2e","#2a3d5f","#eaf0fb");
+        my+=36;
+      });
+    });
+
+    const allMoves=T.flatMap(p=>[p.f,...p.m]);
+    const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
+    const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
+    const rLead=bestRole(T,"inicios"),rSwitch=bestRole(T,"cambios"),rCloser=bestRole(T,"cerradores");
+    const hasAnyRole=Boolean(rLead||rSwitch||rCloser);
+    const roleSubParts=[];
+    if(rSwitch)roleSubParts.push(`Cambio: ${rSwitch.p.n}`);
+    if(rCloser)roleSubParts.push(`Cerrador: ${rCloser.p.n}`);
+
+    const sumY=450,sumH=118;
+    rrect(ctx,40,sumY,W-80,sumH,16);
+    ctx.fillStyle="#172742";
+    ctx.fill();
+    ctx.strokeStyle="#2a3d5f";
+    ctx.lineWidth=1.5;
+    ctx.stroke();
+
+    const colW=(W-80)/3;
+    const metrics=[
+      {
+        title:"COBERTURA OFENSIVA",
+        main:`${covAll.length} / 18 tipos`,
+        sub:covAll.length?`Súper efectivo vs. ${covAll.slice(0,4).map(t=>TN[t]||t).join(", ")}${covAll.length>4?"…":""}`:"Sin cobertura súper efectiva",
+        accent:"#5fd18f"
+      },
+      {
+        title:"DEBILIDADES COMPARTIDAS",
+        main:wk.length?wk.map(t=>TN[t]||t).join(", "):"Sin debilidades compartidas",
+        sub:wk.length?"Golpean fuerte a 2+ miembros":"Ningún tipo amenaza a 2+ miembros",
+        accent:wk.length?"#ff7b82":"#5fd18f"
+      },
+      {
+        title:"ROLES RECOMENDADOS",
+        main:hasAnyRole?(rLead?`Inicio: ${rLead.p.n}`:"Roles del trío"):"Roles no disponibles en esta liga",
+        sub:hasAnyRole?(roleSubParts.length?roleSubParts.join(" · "):"Evaluación global de equipo"):"Sin puntuaciones de rol en este formato",
+        accent:"#6db2ff"
+      }
+    ];
+
+    metrics.forEach((mt,i)=>{
+      const mx0=40+i*colW;
+      if(i>0){
+        ctx.strokeStyle="#2a3d5f";
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(mx0,sumY+16);ctx.lineTo(mx0,sumY+sumH-16);ctx.stroke();
+      }
+      ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#a6b4cc";
+      ctx.textBaseline="alphabetic";
+      ctx.fillText(mt.title,mx0+22,sumY+32);
+
+      ctx.font='800 21px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle=mt.accent;
+      ctx.fillText(fitText(ctx,mt.main,colW-44),mx0+22,sumY+64);
+
+      ctx.font='400 14px "Bricolage Grotesque",system-ui,sans-serif';
+      ctx.fillStyle="#a6b4cc";
+      ctx.fillText(fitText(ctx,mt.sub,colW-44),mx0+22,sumY+92);
+    });
+
+    ctx.font='600 14px "Bricolage Grotesque",system-ui,sans-serif';
+    ctx.fillStyle="#a6b4cc";
+    ctx.textBaseline="middle";
+    ctx.fillText("vivrego · Herramientas PvP en español",42,594);
+    const tsTxt=`Datos: ${DATA_TS}`;
+    const tsW=ctx.measureText(tsTxt).width;
+    ctx.fillText(tsTxt,W-42-tsW,594);
+
+    const dataUrl=canvas.toDataURL("image/png");
+    const link=document.createElement("a");
+    link.download=`equipo-vivrego-${lg}.png`;
+    link.href=dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent=prevTxt||"Descargar tarjeta PNG"}
+  }
+}
+
+const DUAL_META=[["steel","flying"],["water","ground"],["water","fairy"],["ghost","dark"],["grass","steel"],["fairy","steel"],["water","steel"],["poison","dark"],["normal","ghost"],["dragon","flying"]];
+const CURATED_META={
+  super:[
+    {tag:"Equilibrado clásico",ids:["clodsire","feraligatr","dunsparce"]},
+    {tag:"Núcleo Fuego / Agua / Planta",ids:["talonflame","gastrodon","serperior"]},
+    {tag:"Defensa y doble cobertura",ids:["azumarill","marowak_alolan","corviknight"]},
+    {tag:"Trío histórico del meta",ids:["altaria","stunfisk_galarian","azumarill"]},
+    {tag:"Presión ofensiva y volumen",ids:["annihilape","mandibuzz","clodsire"]}
+  ],
+  ultra:[
+    {tag:"Top meta equilibrado",ids:["feraligatr","giratina_altered","clefable"]},
+    {tag:"Control y cobertura",ids:["cobalion","cresselia","skeledirge"]},
+    {tag:"Núcleo Planta / Fuego / Veneno",ids:["virizion","talonflame","tentacruel"]},
+    {tag:"Doble resistencia y cierre",ids:["poliwrath","giratina_altered","registeel"]}
+  ],
+  master:[
+    {tag:"Trío dominante del meta",ids:["palkia_origin","necrozma_dusk_mane","ho_oh"]},
+    {tag:"Presión elemental",ids:["rhyperior","kyogre","dialga_origin"]},
+    {tag:"Núcleo Tierra / Dragón / Hada",ids:["landorus_therian","dialga_origin","xerneas"]},
+    {tag:"Clásico ofensivo",ids:["mewtwo","groudon","dialga_origin"]}
+  ]
+};
+function fmtMx(v){
+  if(isDoubleWeak(v))return[DOUBLE_WEAK_LABEL,"mx-dbl-wk"];
+  if(v>1)return["×1,6","mx-wk"];
+  if(v<0.5)return["×0,39","mx-dbl-res"];
+  if(v<1)return["×0,63","mx-res"];
+  return["1","mx-neu"];
+}
+function bestRole(teamArr,roleKey){
+  if(!Array.isArray(teamArr))return null;
+  let best=null,bestVal=-Infinity;
+  teamArr.forEach(p=>{
+    if(!p||!p.sc||p.sc[roleKey]==null)return;
+    const num=Number(p.sc[roleKey]);
+    if(!Number.isFinite(num))return;
+    if(num>bestVal){bestVal=num;best=p}
+  });
+  return best?{p:best,val:bestVal}:null;
+}
+function pairScore(att,def){
+  let sc=0;
+  const fOff=mx(att.f.t,def.t);
+  if(fOff>1)sc+=2.2;else if(fOff<1)sc-=0.8;
+  const mOff=att.m.length?Math.max(...att.m.map(m=>mx(m.t,def.t))):1;
+  if(isDoubleWeak(mOff))sc+=3.2;else if(mOff>1)sc+=2.2;else if(mOff<1)sc-=1.4;
+  const fDef=mx(def.f.t,att.t);
+  if(fDef>1)sc-=2.0;else if(fDef<1)sc+=1.1;
+  const mDef=def.m.length?Math.max(...def.m.map(m=>mx(m.t,att.t))):1;
+  if(isDoubleWeak(mDef))sc-=3.0;else if(mDef>1)sc-=2.0;else if(mDef<1)sc+=1.1;
+  return sc;
+}
+/* Equipos curados (CURATED_META): solo se usan los que existen COMPLETOS en la liga actual. Si falta algún id
+   (no está en training/ o no es jugable esta temporada/copa) ese preset se descarta sin romper el render. */
+function resolveCuratedPresets(lg,idxMap,list){
+  const raw=Object.prototype.hasOwnProperty.call(CURATED_META,lg)?CURATED_META[lg]:null;   // evita claves heredadas ("constructor"...)
+  if(!Array.isArray(raw)||!Array.isArray(list))return[];
+  const out=[];
+  raw.forEach(item=>{
+    if(!item||!Array.isArray(item.ids)||item.ids.length!==3||new Set(item.ids).size!==3)return;
+    const indices=item.ids.map(id=>typeof id==="string"&&idxMap.has(id)?idxMap.get(id):-1);
+    if(indices.some(i=>i<0||!list[i]))return;
+    out.push({tag:String(item.tag||"Equipo del meta"),indices,members:indices.map(i=>list[i])});
+  });
+  return out;
+}
+function resolveMetaTeams(lg,list){
+  const idxMap=new Map(list.map((p,i)=>[p.i,i]));
+  const rawTraining=Array.isArray(META_TEAMS[lg])?META_TEAMS[lg]:[];
+  const fromTraining=rawTraining.map(item=>{
+    const itemIds=Array.isArray(item.ids)?item.ids:[];
+    const indices=itemIds.map(id=>idxMap.has(id)?idxMap.get(id):-1);
+    if(indices.length!==3||indices.some(i=>i<0))return null;
+    const parts=[item.tag||"Meta PvPoke"];
+    const hasMetricsInTag=/victorias|uso|Puntuación/.test(parts[0]);
+    if(!hasMetricsInTag){
+      if(item.winrate!=null)parts.push(`${String(item.winrate).replace(".",",")} % victorias`);
+      if(item.usage!=null)parts.push(`${String(item.usage).replace(".",",")} % uso`);
+      if(item.score!=null&&item.winrate==null&&item.usage==null)parts.push(`Puntuación ${String(item.score).replace(".",",")}`);
+    }
+    return{tag:parts.join(" · "),indices,members:indices.map(i=>list[i])};
+  }).filter(Boolean);
+  if(fromTraining.length)return fromTraining;
+
+  const preset=resolveCuratedPresets(lg,idxMap,list);
+  if(preset.length>=2)return preset;
+  const fallback=[];
+  const used=new Set();
+  for(let start=0;start<Math.min(9,list.length)&&fallback.length<3;start+=3){
+    const trio=[start,start+1,start+2].filter(i=>i<list.length&&!used.has(i));
+    if(trio.length===3){
+      trio.forEach(i=>used.add(i));
+      fallback.push({tag:`Combinación Top #${start+1}–#${start+3}`,indices:trio,members:trio.map(i=>list[i])});
+    }
+  }
+  return preset.concat(fallback);
+}
+function renderMetaTeamsBox(metaTeams,userTeam,userIds){
+  if(!metaTeams.length)return"";
+  const hasUserTeam=userTeam.length===3;
+  const currentSetKey=hasUserTeam?userIds.slice().sort((a,b)=>a-b).join(","):"";
+  const metaCards=metaTeams.map(mt=>{
+    const isSame=hasUserTeam&&mt.indices.slice().sort((a,b)=>a-b).join(",")===currentSetKey;
+    const trioBadges=`<div class="meta-trio">${mt.members.map((m,pos)=>`<span class="meta-mon"><span class="tm-rk">#${mt.indices[pos]+1}</span><strong>${esc(m.n)}</strong><small class="mu" style="margin:0">${esc(tn(m.t))}</small></span>`).join("")}</div>`;
+
+    if(!hasUserTeam){
+      return `<div class="meta-card"><div class="meta-head"><div>${trioBadges}<span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${esc(mt.tag)}</span></div><button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button></div></div>`;
+    }
+
+    let favCount=0,unfavCount=0;
+    const lines=mt.members.map(rMon=>{
+      const rankedResp=userTeam.map(myMon=>({myMon,net:pairScore(myMon,rMon)-pairScore(rMon,myMon)}))
+        .sort((a,b)=>b.net-a.net);
+      const best=rankedResp[0];
+      if(best.net>=1.5){
+        favCount++;
+        return `<li>Contra <strong>${esc(rMon.n)}</strong>: mejor opción <strong>${esc(best.myMon.n)}</strong> <span style="color:var(--green);font-weight:600">(ventaja)</span></li>`;
+      }
+      if(best.net<=-1.5){
+        unfavCount++;
+        return `<li>Contra <strong>${esc(rMon.n)}</strong>: <span style="color:var(--red);font-weight:600">sin respuesta favorable</span> (mejor cruce: ${esc(best.myMon.n)})</li>`;
+      }
+      return `<li>Contra <strong>${esc(rMon.n)}</strong>: duelo parejo con <strong>${esc(best.myMon.n)}</strong></li>`;
+    }).join("");
+
+    const dangerList=mt.members.map(rMon=>{
+      const beaten=userTeam.filter(myMon=>(pairScore(rMon,myMon)-pairScore(myMon,rMon))>=1.5);
+      const totalAdv=userTeam.reduce((sum,myMon)=>sum+(pairScore(rMon,myMon)-pairScore(myMon,rMon)),0);
+      return{rMon,beaten,totalAdv};
+    }).sort((a,b)=>b.beaten.length-a.beaten.length||b.totalAdv-a.totalAdv);
+    const topDanger=dangerList[0];
+    const dangerLine=topDanger&&(topDanger.beaten.length>0||topDanger.totalAdv>1)
+      ?`Mayor peligro rival: <strong>${esc(topDanger.rMon.n)}</strong>${topDanger.beaten.length?" (presiona a "+topDanger.beaten.map(m=>esc(m.n)).join(" y ")+")":" (mejor balance global contra tu trío)"}.`
+      :`Ningún rival del trío tiene ventaja clara sobre tu equipo.`;
+
+    const outlook=favCount>unfavCount
+      ?'<span class="tag ok">Favorable</span>'
+      :unfavCount>favCount
+        ?'<span class="tag red">Exigente</span>'
+        :'<span class="tag">Equilibrado</span>';
+
+    return `<div class="meta-card"><div class="meta-head"><div><div class="pills">${trioBadges}${outlook}</div><span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${esc(mt.tag)}</span></div>${isSame?'<span class="tag ok">Equipo actual</span>':`<button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button>`}</div><ul class="meta-matchups">${lines}</ul><p class="mu" style="margin-top:2px">${dangerLine}</p></div>`;
+  }).join("");
+
+  const title=hasUserTeam
+    ?`Comparativa contra equipos populares del meta (${metaTeams.length})`
+    :`Equipos populares del meta (${metaTeams.length})`;
+  const desc=hasUserTeam
+    ?"Emparejamiento orientativo basado en ventajas de tipo y ataques recomendados frente a tríos frecuentes de esta liga."
+    :"Carga cualquiera de estos tríos frecuentes de la liga para analizar su cobertura, roles y debilidades.";
+  return `<details class="box" open><summary><strong>${esc(title)}</strong></summary><p class="mu">${esc(desc)}</p><div class="meta-list">${metaCards}</div></details>`;
+}
+
+/* AMENAZAS DEL TOP 30: misma lógica para sugerencias y para el analizador.
+   hitMembers = integrantes golpeados súper efectivo (>1); dblHits = integrantes golpeados con ×2,56 (isDoubleWeak).
+   Amenaza crítica = golpea a 2 o más integrantes, o con ×2,56 a 1. */
+function analyzeThreat(p,rk,members){
+  const cMoves=[p.f,...p.m];
+  const threatMoves=cMoves.filter(m=>members.some(mem=>mx(m.t,mem.t)>1));
+  const hitMembers=members.filter(mem=>cMoves.some(m=>mx(m.t,mem.t)>1));
+  const dblHits=members.filter(mem=>cMoves.some(m=>isDoubleWeak(mx(m.t,mem.t)))).length;
+  return{p,rk,threatMoves,hitMembers,dblHits};
+}
+function isCriticalThreat(item){
+  return item.threatMoves.length>0&&(item.hitMembers.length>=2||(item.hitMembers.length===1&&item.dblHits>=1));
+}
+function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
+  const L=a=>a.map(t=>esc(TN[t]||t)).join(", ");
+  const chosenIds=new Set(slotsFilled.map(s=>s.mon.i));
+  const evalMembers=isCompleteTrio?T:slotsFilled.map(s=>s.mon);
+
+  const topThreats=list.slice(0,30)
+    .map((p,idx)=>({p,rk:idx+1}))
+    .filter(({p})=>!chosenIds.has(p.i))
+    .map(({p,rk})=>analyzeThreat(p,rk,evalMembers))
+    .filter(isCriticalThreat)
+    .sort((a,b)=>(b.hitMembers.length-a.hitMembers.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
+
+  let targetSlot=null;
+  let targetMon=null;
+  let targetReasons=[];
+  let baseMembers=slotsFilled.map(s=>s.mon);
+
+  if(isCompleteTrio){
+    const slotVulns=T.map((mem,sIdx)=>{
+      let pts=0;
+      wk.forEach(a=>{const m=mx(a,mem.t);if(m>1)pts+=isDoubleWeak(m)?3.5:2.5});
+      topThreats.forEach(th=>{
+        const mList=[th.p.f,...th.p.m];
+        if(mList.some(m=>isDoubleWeak(mx(m.t,mem.t))))pts+=2.5;
+        else if(mList.some(m=>mx(m.t,mem.t)>1))pts+=1;
+      });
+      const gen=mem.sc&&mem.sc.general!=null&&Number.isFinite(Number(mem.sc.general))?Number(mem.sc.general):0;
+      return{sIdx,pts,gen};
+    }).sort((a,b)=>b.pts-a.pts||a.gen-b.gen);
+
+    const defaultSlot=slotVulns[0].sIdx;
+    targetSlot=(SUG_REPLACE_SLOT!=null&&[0,1,2].includes(SUG_REPLACE_SLOT))?SUG_REPLACE_SLOT:defaultSlot;
+    targetMon=T[targetSlot];
+    baseMembers=T.filter((_,i)=>i!==targetSlot);
+
+    const targetWk=wk.filter(a=>mx(a,targetMon.t)>1);
+    if(targetWk.length)targetReasons.push(`comparte debilidad a <strong>${L(targetWk)}</strong>`);
+    const targetThCount=topThreats.filter(th=>[th.p.f,...th.p.m].some(m=>mx(m.t,targetMon.t)>1)).length;
+    if(targetThCount)targetReasons.push(`es vulnerable ante <strong>${targetThCount}</strong> ${targetThCount===1?"amenaza":"amenazas"} del Top 30`);
+  }
+
+  const baseMoves=baseMembers.flatMap(p=>[p.f,...p.m]);
+  const baseCov=TY.filter(t=>baseMoves.some(m=>mx(m.t,[t])>1));
+  const baseUncovered=TY.filter(t=>!baseCov.includes(t));
+  const baseWeakTypes=TY.filter(a=>baseMembers.some(p=>mx(a,p.t)>1));
+  const baseSharedWeak=TY.filter(a=>baseMembers.filter(p=>mx(a,p.t)>1).length>=2);
+
+  const baseTopRole=rKey=>{
+    let best=0;
+    baseMembers.forEach(p=>{
+      const v=p.sc&&p.sc[rKey]!=null&&Number.isFinite(Number(p.sc[rKey]))?Number(p.sc[rKey]):0;
+      if(v>best)best=v;
+    });
+    return best;
+  };
+  const maxLead=baseTopRole("inicios");
+  const maxSwitch=baseTopRole("cambios");
+  const maxCloser=baseTopRole("cerradores");
+
+  const critThreats=topThreats.slice(0,6);
+  const poolSize=Math.min(list.length,100);
+  const metaTop=list.slice(0,poolSize);
+
+  const candidates=metaTop
+    .map((cand,idx)=>({cand,idx,rk:idx+1}))
+    .filter(({cand})=>{
+      if(chosenIds.has(cand.i))return false;
+      if(SUG_NO_XL&&cand.l>40)return false;
+      if(SUG_NO_SHADOW&&cand.i.endsWith("_shadow"))return false;
+      return true;
+    })
+    .map(({cand,idx,rk})=>{
+      const newTeam=baseMembers.concat([cand]);
+      const candMoves=[cand.f,...cand.m];
+      let score=0;
+      const perks=[];
+
+      const resistedBaseWk=[];
+      baseWeakTypes.forEach(a=>{
+        const m=mx(a,cand.t);
+        if(m<1){
+          resistedBaseWk.push(esc(TN[a]||a));
+          score+=(SUG_STRATEGY==="abc"?4.5:2.0);
+        }else if(m===1){
+          score+=(SUG_STRATEGY==="abc"?1.5:0.5);
+        }
+      });
+
+      const newSharedWk=TY.filter(a=>newTeam.filter(p=>mx(a,p.t)>1).length>=2);
+      if(SUG_STRATEGY==="abc"){
+        score-=newSharedWk.length*3.6;
+        if(resistedBaseWk.length)perks.push(`Cubre debilidad a ${resistedBaseWk.slice(0,3).join(", ")}`);
+      }else if(baseSharedWeak.length===1){
+        const sharedType=baseSharedWeak[0];
+        if(mx(sharedType,cand.t)>1){
+          score-=10.0;
+        }else if(mx(sharedType,cand.t)<1){
+          const punishesShared=candMoves.some(m=>mx(m.t,[sharedType])>1);
+          if(punishesShared){
+            score+=7.5;
+            perks.push(`Líder A ideal (resiste y castiga ${esc(TN[sharedType]||sharedType)})`);
+          }else{
+            score+=5.0;
+            perks.push(`Líder A (resiste ${esc(TN[sharedType]||sharedType)})`);
+          }
+        }
+        const extraShared=newSharedWk.filter(a=>a!==sharedType);
+        if(extraShared.length)score-=extraShared.length*3.2;
+      }else if(baseSharedWeak.length===0){
+        if(newSharedWk.length===1){
+          const sharedType=newSharedWk[0];
+          const hasDoubleWeak=newTeam.some(p=>isDoubleWeak(mx(sharedType,p.t)));
+          const anchorCounters=baseMembers.filter(p=>mx(sharedType,p.t)<1);
+          if(!hasDoubleWeak&&anchorCounters.length>0){
+            const anchorPunishes=anchorCounters.some(p=>[p.f,...p.m].some(m=>mx(m.t,[sharedType])>1));
+            if(anchorPunishes){
+              score+=6.5;
+              perks.push(`Núcleo ABB (debilidad común a ${esc(TN[sharedType]||sharedType)}, cubierta por ${esc(anchorCounters[0].n)})`);
+            }else{
+              score+=4.5;
+              perks.push(`Núcleo ABB (debilidad común a ${esc(TN[sharedType]||sharedType)}, resistida por ${esc(anchorCounters[0].n)})`);
+            }
+          }else if(hasDoubleWeak){
+            score-=3.0;
+          }
+        }else if(newSharedWk.length>1){
+          score-=(newSharedWk.length-1)*3.2;
+        }else if(resistedBaseWk.length){
+          score+=2.0;
+          perks.push(`Resiste ${resistedBaseWk.slice(0,2).join(", ")}`);
+        }
+      }else{
+        score-=newSharedWk.length*3.2;
+      }
+
+      const counteredThreats=[];
+      if(critThreats.length){
+        critThreats.forEach(th=>{
+          const thMoves=[th.p.f,...th.p.m];
+          const hitsThreat=candMoves.some(m=>mx(m.t,th.p.t)>1);
+          const resistsThreat=thMoves.some(m=>mx(m.t,cand.t)<1)&&!thMoves.some(m=>mx(m.t,cand.t)>1);
+          if(hitsThreat)score+=2.8;
+          if(resistsThreat)score+=2.3;
+          if(hitsThreat||resistsThreat)counteredThreats.push(esc(th.p.n));
+        });
+        if(counteredThreats.length)perks.push(`Frena a ${counteredThreats.slice(0,3).join(", ")}`);
+      }
+
+      const newCov=baseUncovered.filter(t=>candMoves.some(m=>mx(m.t,[t])>1));
+      score+=newCov.length*1.35;
+      if(newCov.length)perks.push(`Añade cobertura vs. ${L(newCov.slice(0,3))}`);
+
+      const cLead=cand.sc&&cand.sc.inicios!=null&&Number.isFinite(Number(cand.sc.inicios))?Number(cand.sc.inicios):0;
+      const cSwitch=cand.sc&&cand.sc.cambios!=null&&Number.isFinite(Number(cand.sc.cambios))?Number(cand.sc.cambios):0;
+      const cCloser=cand.sc&&cand.sc.cerradores!=null&&Number.isFinite(Number(cand.sc.cerradores))?Number(cand.sc.cerradores):0;
+      const roleGains=[
+        {lbl:"Inicio",gain:cLead-maxLead,val:cLead},
+        {lbl:"Cambio seguro",gain:cSwitch-maxSwitch,val:cSwitch},
+        {lbl:"Cerrador",gain:cCloser-maxCloser,val:cCloser}
+      ].filter(r=>r.val>=80&&r.gain>1.5).sort((a,b)=>b.gain-a.gain);
+      if(roleGains.length){
+        score+=Math.min(4.0,roleGains[0].gain*0.35);
+        perks.push(`Refuerza rol de ${roleGains[0].lbl}`);
+      }
+
+      score+=(metaTop.length-idx)*0.08;
+      return{cand,idx,rk,score,perks};
+    })
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,6);
+
+  const replaceSelectHtml=isCompleteTrio
+    ?`<label class="fld">Reemplazar a <select id="sug-target" aria-label="Integrante del equipo a reemplazar">${T.map((m,i)=>`<option value="${i}"${i===targetSlot?" selected":""}>Pokémon ${i+1}: ${esc(m.n)}</option>`).join("")}</select></label>`
+    :"";
+
+  const controlsHtml=`<div class="sug-ctl">
+    ${replaceSelectHtml}
+    <label class="fld">Estrategia
+      <select id="sug-strat" aria-label="Estrategia de sugerencias">
+        <option value="abc"${SUG_STRATEGY==="abc"?" selected":""}>Equilibrado (ABC)</option>
+        <option value="abb"${SUG_STRATEGY==="abb"?" selected":""}>Atracción (ABB)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="sug-no-xl"${SUG_NO_XL?" checked":""}> Sin Caramelos XL (nv. ≤ 40)</label>
+    <label><input type="checkbox" id="sug-no-shadow"${SUG_NO_SHADOW?" checked":""}> Sin Oscuros</label>
+  </div>`;
+
+  let strategyDesc="";
+  if(SUG_STRATEGY==="abb"){
+    if(baseSharedWeak.length===1){
+      strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABB (cerrando trío)</strong>: tus dos Pokémon base comparten debilidad a <strong>${esc(TN[baseSharedWeak[0]]||baseSharedWeak[0])}</strong> (pareja B1 + B2); se prioriza un <strong>líder A</strong> que la resista y la castigue, penalizando cualquier tercera debilidad igual.</p>`;
+    }else if(baseSharedWeak.length===0){
+      strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABB (buscando pareja B2)</strong>: se prioriza un compañero que comparta exactamente 1 debilidad manejable (sin ×2,56) con uno de tus Pokémon mientras el otro la resiste y la castiga.</p>`;
+    }
+  }else{
+    strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABC (equilibrado)</strong>: se priorizan compañeros que cubran las debilidades actuales del equipo sin repetir vulnerabilidades.</p>`;
+  }
+
+  const threatHtml=critThreats.length
+    ?`<p class="mu" style="margin-bottom:6px">Amenazas críticas del Top 30 evaluadas (golpean fuerte a ≥2 miembros o con ×2,56 a 1 miembro): <strong>${critThreats.slice(0,4).map(th=>esc(th.p.n)).join(", ")}</strong>.</p>`
+    :"";
+
+  let introHtml="";
+  if(isCompleteTrio){
+    const solidBadge=(!wk.length&&!topThreats.length)
+      ?'<p style="margin-bottom:6px"><span class="tag ok">Equilibrio defensivo sólido</span> Tu trío actual no presenta debilidades compartidas ni amenazas críticas en el Top 30, pero puedes explorar variantes para el integrante seleccionado:</p>'
+      :`<p style="margin-bottom:6px">Analizando alternativas para <strong>${esc(targetMon.n)}</strong>${targetReasons.length?" ("+targetReasons.join(" y ")+")":""} dentro del Top ${metaTop.length} de esta liga:</p>`;
+    introHtml=solidBadge+strategyDesc+threatHtml;
+  }else{
+    const baseNames=baseMembers.map(m=>`<strong>${esc(m.n)}</strong>`).join(" y ");
+    const freeSlotNum=TEAM_SEL.findIndex(v=>v==null)+1;
+    introHtml=`<p style="margin-bottom:6px">Sugerencias personalizadas del Top ${metaTop.length} para acompañar a ${baseNames} (se añadirá en el hueco <strong>Pokémon ${freeSlotNum}</strong>):</p>`+strategyDesc+threatHtml;
+  }
+
+  const candHtml=candidates.length
+    ?`<div class="sug-list">${candidates.map(c=>{
+      const btnHtml=isCompleteTrio
+        ?`<button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Probar cambio</button>`
+        :`<button type="button" class="btn-sm" data-add-idx="${c.idx}">Añadir al equipo</button>`;
+      return `<div class="sug-item"><div class="sug-info"><div class="pills"><span class="tm-rk">#${c.rk}</span><strong>${esc(c.cand.n)}</strong>${tagsHtml(c.cand)}${c.cand.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">${c.perks.length?c.perks.join(" · "):"Aporta consistencia general y equilibrio al equipo."}</p></div>${btnHtml}</div>`;
+    }).join("")}</div>`
+    :`<p class="mu">No se encontraron candidatos disponibles dentro del Top ${metaTop.length} con los filtros activos (prueba desactivar «Sin Caramelos XL» o «Sin Oscuros»).</p>`;
+
+  const boxTitle=isCompleteTrio
+    ?`Sugerencias de mejora (${candidates.length})`
+    :`Sugerencias de compañeros (${candidates.length})`;
+
+  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}${candHtml}</div>`;
+}
+
+function team(){
+  const lg=$("tleague").value,o=$("res");
+  if(LEAGUE_STATE[lg]==="loading"){
+    o.innerHTML='<p class="mu" style="margin-top:0">Cargando datos de la liga...</p>';
+    return;
+  }
+  if(LEAGUE_STATE[lg]==="error"){
+    o.innerHTML=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
+    return;
+  }
+  const list=DATA[lg]||[];
+  const ids=TEAM_SEL.filter(v=>v!=null);
+  const metaTeams=resolveMetaTeams(lg,list);
+
+  if(ids.length===0){
+    const leagueName=LEAGUES[lg]?LEAGUES[lg].label:"esta liga";
+    const metaBox=renderMetaTeamsBox(metaTeams,[],[]);
+    o.innerHTML=`<p class="mu" style="margin-top:0">Elige hasta tres Pokémon distintos arriba para recibir sugerencias de compañeros y analizar tu equipo${metaBox?` o carga uno de los tríos populares de <strong>${esc(leagueName)}</strong>`:""}:</p>${metaBox}`;
+    return;
+  }
+  if(new Set(ids).size<ids.length){o.innerHTML='<p class="mu" style="margin-top:0">No puedes repetir el mismo Pokémon en el equipo.</p>';return}
+
+  const slotsFilled=TEAM_SEL
+    .map((idx,slot)=>idx!=null&&list[idx]?{slot,idx,mon:list[idx]}:null)
+    .filter(Boolean);
+
+  if(slotsFilled.length<3){
+    const partialCards=slotsFilled.map(({idx,mon})=>{
+      const rk=idx+1;
+      return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(mon.n)}</h3>${tagsHtml(mon)}</div><div class="pills">${mon.t.map(tpill).join("")}</div><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(mon.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${mon.m.map(pill).join("")}</div></article>`;
+    }).join("");
+    const partialGridCls=slotsFilled.length===1?"grid":"two";
+    const partialSuggest=buildSuggestionsBox(lg,list,slotsFilled,false,[],[]);
+    const metaBox=renderMetaTeamsBox(metaTeams,[],[]);
+    o.innerHTML=`<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="${partialGridCls}" style="margin-top:10px">${partialCards}</div>${partialSuggest}${metaBox}`;
+    return;
+  }
+
+  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  if(T.length<3){o.innerHTML='<p class="mu" style="margin-top:0">Elige tres Pokémon distintos para ver el análisis.</p>';return}
+  const L=a=>a.map(t=>esc(TN[t]||t)).join(", ");
+
+  const shareBarHtml=`<div class="box share-bar"><span class="mu" style="margin:0"><strong>Compartir equipo:</strong> guarda el enlace directo o exporta una tarjeta visual.</span><div class="share-actions"><button type="button" class="btn-sm" data-copy-team="1">Copiar enlace</button><button type="button" class="btn-sm" data-download-png="1">Descargar tarjeta PNG</button></div></div>`;
+
+  const memberCards=ids.map(idx=>{
+    const p=list[idx],rk=idx+1;
+    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(p.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${p.m.map(pill).join("")}</div></article>`;
+  }).join("");
+
+  const allMoves=T.flatMap(p=>[p.f,...p.m]);
+  const mv=T.flatMap(p=>p.m);
+  const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
+  const resAll=TY.filter(t=>mv.length&&mv.every(m=>mx(m.t,[t])<1));
+  const resDual=DUAL_META.filter(d=>!resAll.includes(d[0])&&!resAll.includes(d[1])&&mv.length&&mv.every(m=>mx(m.t,d)<1)).map(d=>esc(tn(d)));
+
+  const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
+  const dbl=T.flatMap(p=>TY.filter(a=>isDoubleWeak(mx(a,p.t))).map(a=>`${esc(p.n)} (${DOUBLE_WEAK_LABEL} a ${esc(TN[a]||a)})`));
+  const resDef=TY.filter(a=>T.filter(p=>mx(a,p.t)<1).length>=2);
+
+  const rLead=bestRole(T,"inicios"),rSwitch=bestRole(T,"cambios"),rCloser=bestRole(T,"cerradores");
+  const hasCompleteRoles=Boolean(rLead&&rSwitch&&rCloser);
+  const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  let bestPerm=null,bestPermSum=-Infinity;
+  if(hasCompleteRoles){
+    perms.forEach(pm=>{
+      const s0=T[pm[0]].sc&&T[pm[0]].sc.inicios!=null&&Number.isFinite(Number(T[pm[0]].sc.inicios))?Number(T[pm[0]].sc.inicios):0;
+      const s1=T[pm[1]].sc&&T[pm[1]].sc.cambios!=null&&Number.isFinite(Number(T[pm[1]].sc.cambios))?Number(T[pm[1]].sc.cambios):0;
+      const s2=T[pm[2]].sc&&T[pm[2]].sc.cerradores!=null&&Number.isFinite(Number(T[pm[2]].sc.cerradores))?Number(T[pm[2]].sc.cerradores):0;
+      const sum=s0+s1+s2;
+      if(sum>bestPermSum){bestPermSum=sum;bestPerm=pm}
+    });
+  }
+  const hasOverlap=hasCompleteRoles&&new Set([rLead.p.i,rSwitch.p.i,rCloser.p.i]).size<3;
+  let rolesBody="";
+  if(hasCompleteRoles){
+    rolesBody=`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p><p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p><p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>${hasOverlap&&bestPerm?`<p class="mu">Orden sugerido (1 por rol): Inicio <strong>${esc(T[bestPerm[0]].n)}</strong> · Cambio <strong>${esc(T[bestPerm[1]].n)}</strong> · Cerrador <strong>${esc(T[bestPerm[2]].n)}</strong>.</p>`:""}`;
+  }else{
+    const partial=[];
+    if(rLead)partial.push(`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p>`);
+    if(rSwitch)partial.push(`<p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p>`);
+    if(rCloser)partial.push(`<p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>`);
+    rolesBody=(partial.length?partial.join(""):"")+'<p class="mu">Roles no disponibles en esta liga.</p>';
+  }
+
+  const cost=T.reduce((s,p)=>s+(p.c||0),0);
+  const noCost=T.some(p=>p.c==null);
+  const xlList=T.filter(p=>p.l>40);
+  const shList=T.filter(p=>p.i.endsWith("_shadow"));
+
+  const summaryGrid=`<div class="team-summary" style="margin-top:12px">
+    <div class="box"><h3>Cobertura ofensiva (rápidos + cargados)</h3><p>Golpeas súper efectivo a <strong>${covAll.length} de 18 tipos</strong>: ${L(covAll)||"ningún tipo"}.</p><p>${resAll.length?"Tipos puros que resisten todos tus ataques cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
+    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p><p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
+    <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
+    <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
+  </div>`;
+
+  const chosenIds=new Set(T.map(p=>p.i));
+  const threats=list.slice(0,30)
+    .map((p,idx)=>({p,rk:idx+1}))
+    .filter(({p})=>!chosenIds.has(p.i))
+    .map(({p,rk})=>analyzeThreat(p,rk,T))
+    .filter(isCriticalThreat)
+    .sort((a,b)=>(b.hitMembers.length-a.hitMembers.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk))
+    .slice(0,8);
+
+  const threatsHtml=threats.length
+    ?`<details class="box"><summary><strong>Amenazas principales del Top 30 del meta (${threats.length})</strong></summary><p class="mu">Pokémon del Top 30 de esta liga que golpean súper efectivo con su rápido o cargado a 2 o más integrantes de tu trío, o con ×2,56 a uno de ellos.</p><div class="threat-list">${threats.map(item=>`<div class="threat-item"><div class="threat-top"><div class="pills"><span class="tm-rk">#${item.rk}</span><strong>${esc(item.p.n)}</strong>${item.p.t.map(tpill).join("")}</div><span class="tag red">Golpea fuerte a ${item.hitMembers.length}/3 (${item.hitMembers.map(m=>esc(m.n)).join(", ")})</span></div><div class="tm-move-row"><span class="tm-lbl">Ataques peligrosos:</span>${item.threatMoves.map(pill).join("")}</div></div>`).join("")}</div></details>`
+    :`<details class="box"><summary><strong>Amenazas principales del Top 30 del meta (0)</strong></summary><p class="mu">Ningún Pokémon del Top 30 golpea súper efectivo a 2 o más miembros de tu equipo ni con ×2,56 a uno de ellos.</p></details>`;
+
+  const suggestHtml=buildSuggestionsBox(lg,list,slotsFilled,true,T,wk);
+
+  const metaHtml=renderMetaTeamsBox(metaTeams,T,ids);
+
+  const typeRows=TY.map(t=>{
+    const cells=T.map(p=>{
+      const[txt,cls]=fmtMx(mx(t,p.t));
+      return `<td><span class="mx-badge ${cls}">${txt}</span></td>`;
+    }).join("");
+    const wkC=T.filter(p=>mx(t,p.t)>1).length;
+    const resC=T.filter(p=>mx(t,p.t)<1).length;
+    const bal=[];
+    if(resC)bal.push(`${resC} res`);
+    if(wkC)bal.push(`${wkC} déb`);
+    return `<tr><td>${tpill(t)}</td>${cells}<td class="mu" style="font-size:.82rem">${bal.length?bal.join(" · "):"Neutro"}</td></tr>`;
+  }).join("");
+
+  const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
+
+  o.innerHTML=`${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}${suggestHtml}${threatsHtml}${metaHtml}${matrixHtml}`;
+}
+
+/* CALCULADORA DE TIPOS CONECTADA A RANKINGS */
+let TYPES_LEAGUE="super";
+function initTypeSelectors(){
+  $("ty1").innerHTML=TY.map(t=>`<option value="${t}">${esc(TN[t]||t)}</option>`).join("");
+  $("ty1").value="water";
+  syncType2Options();
+  $("ty2").value="ground";
+}
+function syncType2Options(){
+  const t1=$("ty1").value,prev=$("ty2").value;
+  const opts=['<option value="">Ninguno (Monotipo)</option>']
+    .concat(TY.filter(t=>t!==t1).map(t=>`<option value="${t}">${esc(TN[t]||t)}</option>`));
+  $("ty2").innerHTML=opts.join("");
+  if(prev&&prev!==t1)$("ty2").value=prev;
+  else $("ty2").value="";
+}
+function renderTypes(){
+  const t1=$("ty1").value,t2=$("ty2").value;
+  const combo=t2&&t2!==t1?[t1,t2]:[t1];
+  const groups=[
+    {key:"dblWk",title:"Debilidad doble",badge:DOUBLE_WEAK_LABEL,cls:"tg-dbl-wk",tagCls:"red",types:[]},
+    {key:"wk",title:"Debilidad",badge:"×1,6",cls:"tg-wk",tagCls:"red",types:[]},
+    {key:"neu",title:"Daño neutro",badge:"×1",cls:"tg-neu",tagCls:"",types:[]},
+    {key:"res",title:"Resistencia",badge:"×0,63",cls:"tg-res",tagCls:"ok",types:[]},
+    {key:"dblRes",title:"Resistencia doble",badge:"×0,39",cls:"tg-dbl-res",tagCls:"ok",types:[]}
+  ];
+  TY.forEach(atk=>{
+    const m=mx(atk,combo);
+    if(isDoubleWeak(m))groups[0].types.push(atk);
+    else if(m>1)groups[1].types.push(atk);
+    else if(m<0.5)groups[4].types.push(atk);
+    else if(m<1)groups[3].types.push(atk);
+    else groups[2].types.push(atk);
+  });
+
+  const defCards=groups.map(g=>{
+    const pills=g.types.length
+      ?`<div class="pills">${g.types.map(tpill).join("")}</div>`
+      :'<p class="mu" style="margin:0">Ningún tipo</p>';
+    return `<div class="type-group ${esc(g.cls)}"><div class="type-group-head"><h3>${esc(g.title)} (${g.types.length})</h3><span class="tag ${esc(g.tagCls)}">${esc(g.badge)}</span></div>${pills}</div>`;
+  }).join("");
+
+  const lg=TYPES_LEAGUE;
+  const quickLeagues=[
+    {k:"super",label:"Super"},
+    {k:"ultra",label:"Ultra"},
+    {k:"master",label:"Master"}
+  ];
+  const leagueBtns=quickLeagues.map(item=>`<button type="button" class="flt-btn" data-type-lg="${esc(item.k)}" aria-pressed="${lg===item.k?"true":"false"}">${esc(item.label)}</button>`).join("");
+
+  let topBody="";
+  if(LEAGUE_STATE[lg]==="loading"){
+    topBody='<p class="mu">Cargando ranking de la liga...</p>';
+  }else if(LEAGUE_STATE[lg]==="error"){
+    topBody=`<div class="err-box"><p>No se pudieron cargar los datos de esta liga (<code>data/liga_${esc(lg)}.json</code>).</p><button type="button" class="btn-sm" data-retry-league="${esc(lg)}">Reintentar</button></div>`;
+  }else{
+    const generalRanked=getRankedList(lg,"general");
+    const matches=generalRanked
+      .filter(({p})=>p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)))
+      .slice(0,5);
+    if(matches.length){
+      topBody=`<div class="type-top-list">${matches.map(({p,rk})=>{
+        const gen=p.sc&&p.sc.general!=null?esc(String(p.sc.general)):"–";
+        const ini=p.sc&&p.sc.inicios!=null?esc(String(p.sc.inicios)):"–";
+        const cer=p.sc&&p.sc.cerradores!=null?esc(String(p.sc.cerradores)):"–";
+        const href=resolveSiteHref(`#ranking-${encodeURIComponent(lg)}?q=${encodeURIComponent(p.n)}&species=${encodeURIComponent(p.i)}`);
+        const beyondBadge=rk>RANKING_PAGE_SIZE?` <span class="tag">Fuera del Top ${esc(String(RANKING_PAGE_SIZE))}</span>`:"";
+        return `<div class="type-top-item"><div class="type-top-info"><div class="pills"><span class="tm-rk">#${rk}</span><strong>${esc(p.n)}</strong>${beyondBadge}${p.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">General: <strong>${gen}</strong> · Inicio: <strong>${ini}</strong> · Cerrador: <strong>${cer}</strong></p></div><a href="${esc(href)}" class="btn-sm" style="text-decoration:none">Ver en Ranking →</a></div>`;
+      }).join("")}</div>`;
+    }else{
+      const lgLabel=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
+      topBody=`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} con la combinación exacta <strong>${esc(tn(combo))}</strong>.</p>`;
+    }
+  }
+
+  const headerPills=`<div class="box" style="margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px"><div><strong>Combinación seleccionada:</strong> ${esc(tn(combo))}</div><div class="pills" style="margin:0">${combo.map(tpill).join("")}</div></div>`;
+  const pvpBox=`<div class="box" style="margin-top:16px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px"><div><h3 style="margin:0">Mejores Pokémon con esta combinación en PvP</h3><p class="mu" style="margin-top:2px">Top 5 del meta para <strong>${esc(tn(combo))}</strong>.</p></div><div class="cal-filters" style="margin:0" role="group" aria-label="Liga para mejores Pokémon por tipo">${leagueBtns}</div></div>${topBody}</div>`;
+
+  $("types-res").innerHTML=`${headerPills}<div class="type-grid">${defCards}</div>${pvpBox}`;
+}
+
+/* EVENTOS Y NOTICIAS */
+const TIPO_META={
+  comunidad:{label:"Día de la Comunidad",cls:"ev-type-comunidad"},
+  incursion:{label:"Incursiones",cls:"ev-type-incursion"},
+  max:{label:"Combates Max",cls:"ev-type-max"},
+  destacada:{label:"Hora destacada",cls:"ev-type-destacada"},
+  temporada:{label:"Temporada",cls:"ev-type-temporada"},
+  evento:{label:"Evento",cls:"ev-type-evento"}
+};
+const normTipo=t=>{
+  const k=String(t||"").toLowerCase();
+  return TIPO_META[k]?k:"evento";
+};
+const tipoInfo=t=>TIPO_META[normTipo(t)];
+const isDateOnlyStr=str=>/^\d{4}-\d{2}-\d{2}$/.test(String(str||"").trim());
+function parseIsoLocal(str,{endOfDay=false}={}){
+  const s=String(str||"").trim();
+  if(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s))return new Date(s);
+  const dateOnly=isDateOnlyStr(s);
+  const a=s.split(/[-T:]/).map(Number);
+  if(dateOnly&&endOfDay){
+    return new Date(a[0],(a[1]||1)-1,a[2]||1,23,59,59,999);
+  }
+  return new Date(a[0],(a[1]||1)-1,a[2]||1,a[3]||0,a[4]||0,a[5]||0);
+}
+function eventBounds(ev){
+  const s=parseIsoLocal(ev.inicio);
+  const endDateOnly=!ev.todo_el_dia&&isDateOnlyStr(ev.fin);
+  const en=parseIsoLocal(ev.fin,{endOfDay:endDateOnly});
+  if(ev.todo_el_dia){
+    s.setHours(0,0,0,0);
+    en.setHours(0,0,0,0);
+    en.setDate(en.getDate()+1);
+  }
+  return{s,en};
+}
+const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DIAS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const f=d=>d.getDate()+" "+MESES[d.getMonth()];
+const fYr=(d,refYr)=>f(d)+(d.getFullYear()!==refYr?" "+d.getFullYear():"");
+const h12=d=>((d.getHours()%12)||12)+":"+String(d.getMinutes()).padStart(2,"0")+" "+(d.getHours()<12?"a. m.":"p. m.");
+function formatEventTime(ev){
+  const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin);
+  const sameDay=s.getFullYear()===en.getFullYear()&&s.getMonth()===en.getMonth()&&s.getDate()===en.getDate();
+  if(ev.todo_el_dia){
+    if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}`;
+    return `Del ${fYr(s,en.getFullYear())} al ${fYr(en,s.getFullYear())}`;
+  }
+  if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)}`;
+  return `Del ${f(s)} (${h12(s)}) al ${f(en)} (${h12(en)})`;
+}
+let ACTIVE_EVENTS=[];
+let MODAL_PREV_FOCUS=null;
+function sortedActiveEvents(now){
+  return EVENTS
+    .map((ev,idx)=>({ev,idx,...eventBounds(ev)}))
+    .filter(x=>!isNaN(x.s)&&!isNaN(x.en)&&x.en>now)
+    .sort((a,b)=>a.s-b.s||a.en-b.en||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
+}
+function openEventModal(idx){
+  const ev=EVENTS[idx];
+  if(!ev)return;
+  const now=new Date(),{s}=eventBounds(ev),ti=tipoInfo(ev.tipo),isLive=now>=s;
+  const dlg=$("ev-modal");
+  if(document.activeElement instanceof HTMLElement){
+    MODAL_PREV_FOCUS=document.activeElement;
+  }
+  dlg.className="ev-modal "+ti.cls;
+  const desc=ev.descripcion?`<p class="evm-desc">${esc(ev.descripcion)}</p>`:"";
+  const bonos=Array.isArray(ev.bonos)&&ev.bonos.length
+    ?`<div><strong style="font-size:.88rem">Bonificaciones destacadas:</strong><ul class="evm-bonos" style="margin-top:4px">${ev.bonos.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
+    :(!desc?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>':"");
+  const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
+  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${bonos}${icsAction}`;
+  dlg.showModal();
+  const closeBtn=dlg.querySelector(".evm-close");
+  if(closeBtn instanceof HTMLElement){
+    requestAnimationFrame(()=>closeBtn.focus());
+  }
+}
+function escapeIcsText(str){
+  return String(str==null?"":str)
+    .replace(/\\/g,"\\\\")
+    .replace(/;/g,"\\;")
+    .replace(/,/g,"\\,")
+    .replace(/\r?\n/g,"\\n");
+}
+function formatIcsDateOnly(d){
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${y}${m}${day}`;
+}
+function formatIcsUtc(d){
+  const y=d.getUTCFullYear();
+  const m=String(d.getUTCMonth()+1).padStart(2,"0");
+  const day=String(d.getUTCDate()).padStart(2,"0");
+  const hh=String(d.getUTCHours()).padStart(2,"0");
+  const mm=String(d.getUTCMinutes()).padStart(2,"0");
+  const ss=String(d.getUTCSeconds()).padStart(2,"0");
+  return `${y}${m}${day}T${hh}${mm}${ss}Z`;
+}
+function foldIcsLine(line){
+  if(line.length<=73)return line;
+  const parts=[];
+  let pos=0;
+  parts.push(line.slice(0,73));
+  pos=73;
+  while(pos<line.length){
+    parts.push(" "+line.slice(pos,pos+72));
+    pos+=72;
+  }
+  return parts.join("\r\n");
+}
+function downloadEventIcs(idx){
+  const ev=EVENTS[idx];
+  if(!ev)return;
+  const{s,en}=eventBounds(ev);
+  if(isNaN(s)||isNaN(en))return;
+  const ti=tipoInfo(ev.tipo);
+  const descParts=[];
+  if(ev.descripcion)descParts.push(ev.descripcion);
+  if(Array.isArray(ev.bonos)&&ev.bonos.length){
+    descParts.push("Bonificaciones:\n"+ev.bonos.map(b=>"- "+b).join("\n"));
+  }
+  descParts.push("Fuente: VivreGO (Pokémon GO)");
+  const slugTitle=norm(ev.titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"evento";
+  const uid=`vivrego-${slugTitle}-${formatIcsDateOnly(s)}@vivrego`;
+  const lines=[
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//VivreGO//Calendario Pokemon GO//ES",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${formatIcsUtc(new Date())}`,
+    ev.todo_el_dia?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:`DTSTART:${formatIcsUtc(s)}`,
+    ev.todo_el_dia?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:`DTEND:${formatIcsUtc(en)}`,
+    `SUMMARY:${escapeIcsText(ev.titulo)}`,
+    `CATEGORIES:${escapeIcsText(ti.label)}`,
+    `DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`,
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ];
+  const icsContent=lines.map(foldIcsLine).join("\r\n")+"\r\n";
+  const blob=new Blob([icsContent],{type:"text/calendar;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=`${slugTitle}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function news(){
+  if(EVENTS_STATE==="loading"){
+    $("news").innerHTML='<div class="infog ev-type-evento"><p class="mu" style="margin:0">Cargando eventos...</p></div>';
+    return;
+  }
+  if(EVENTS_STATE==="error"){
+    $("news").innerHTML='<div class="err-box" style="grid-column:1/-1"><p>No se pudieron cargar los eventos (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></div>';
+    return;
+  }
+  const now=new Date();
+  ACTIVE_EVENTS=sortedActiveEvents(now);
+  const featured=ACTIVE_EVENTS.filter(x=>Boolean(x.ev.destacado)).slice(0,4);
+  if(!featured.length){
+    $("news").innerHTML='<div class="infog ev-type-evento"><p class="mu" style="margin:0">No hay eventos destacados vigentes en este momento.</p></div>';
+    return;
+  }
+  const calSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+  $("news").innerHTML=featured.map(({ev,idx,s})=>{
+    const ti=tipoInfo(ev.tipo),isLive=now>=s;
+    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
+  }).join("");
+}
+function render(){
+  if(EVENTS_STATE==="loading"){
+    $("evs").innerHTML='<li class="mu">Cargando eventos...</li>';
+    return;
+  }
+  if(EVENTS_STATE==="error"){
+    $("evs").innerHTML='<li class="err-box"><p>No se pudieron cargar los eventos del calendario (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></li>';
+    return;
+  }
+  const now=new Date();
+  ACTIVE_EVENTS=sortedActiveEvents(now);
+  const filtered=CAL_FILTER==="all"
+    ?ACTIVE_EVENTS
+    :ACTIVE_EVENTS.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
+  if(!ACTIVE_EVENTS.length){
+    $("evs").innerHTML='<li class="mu">No hay eventos vigentes ni próximos cargados.</li>';
+    return;
+  }
+  if(!filtered.length){
+    const fltLabel=(TIPO_META[CAL_FILTER]&&TIPO_META[CAL_FILTER].label)||CAL_FILTER;
+    $("evs").innerHTML=`<li class="mu">No hay eventos vigentes en la categoría «${esc(fltLabel)}».</li>`;
+    return;
+  }
+  $("evs").innerHTML=filtered.map(({ev,idx,s})=>{
+    const ti=tipoInfo(ev.tipo),isLive=now>=s;
+    return `<li class="ev ${isLive?"live":"next"} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
+  }).join("");
+}
+function tick(){
+  const now=new Date(),n=$("cdnote");
+  const set=(a,b,c,d)=>{$("d").textContent=a;$("h").textContent=b;$("m").textContent=c;$("s").textContent=d};
+  if(EVENTS_STATE==="loading"){set("–","–","–","–");n.textContent="Cargando próximo evento...";return}
+  if(EVENTS_STATE==="error"){set("–","–","–","–");n.textContent="Error al cargar los eventos.";return}
+  const nx=sortedActiveEvents(now).find(x=>Boolean(x.ev.destacado)&&!x.ev.todo_el_dia);
+  if(!nx){set(0,0,0,0);n.textContent="No hay más eventos destacados con horario confirmado.";return}
+  const on=now>=nx.s;
+  const diff=Math.max(0,Math.floor(((on?nx.en:nx.s)-now)/1000));
+  set(Math.floor(diff/86400),Math.floor(diff%86400/3600),Math.floor(diff%3600/60),diff%60);
+  n.textContent=(on?"Termina en: «":"Falta para «")+nx.ev.titulo+"»"+(on?".":" ("+formatEventTime(nx.ev)+").");
+}
+
+/* CALCULADORA DE RANGO PVP (PRECISIÓN FLOAT32) */
+const F32=Math.fround;
+const CPI=[0.094,0.16639787,0.21573247,0.25572005,0.29024988,0.3210876,0.34921268,0.3752356,0.39956728,0.4225,0.44310755,0.4627984,0.48168495,0.49985844,0.51739395,0.5343543,0.5507927,0.5667545,0.5822789,0.5974,0.6121573,0.6265671,0.64065295,0.65443063,0.667934,0.6811649,0.69414365,0.7068842,0.7193991,0.7317,0.7377695,0.74378943,0.74976104,0.7556855,0.76156384,0.76739717,0.7731865,0.77893275,0.784637,0.7903,0.79530001,0.8003,0.8053,0.81029999,0.81529999,0.82029999,0.82529999,0.83029999,0.83529999,0.84029999,0.84529999].map(F32);
+const cpm=l=>{
+  const i=Math.floor(l)-1;
+  return Number.isInteger(l)?CPI[i]:F32(Math.sqrt(F32(F32(F32(CPI[i]*CPI[i])+F32(CPI[i+1]*CPI[i+1]))/F32(2))));
+};
+const LV=[];for(let l=1;l<=51;l+=.5)LV.push([l,cpm(l)]);
+const calcCp=(s,v,c)=>{
+  const cf=F32(c);
+  const atk=F32(s[0]+v[0]);
+  const sqD=F32(Math.sqrt(F32(s[1]+v[1])));
+  const sqH=F32(Math.sqrt(F32(s[2]+v[2])));
+  const factor=F32(F32(F32(atk*sqD)*sqH)/F32(10));
+  const c2=F32(cf*cf);
+  return Math.max(10,Math.floor(F32(factor*c2)));
+};
+const statProd=(A,D,H,c)=>{
+  const cf=F32(c);
+  const aR=F32(F32(A)*cf);
+  const dR=F32(F32(D)*cf);
+  const hR=Math.max(10,Math.floor(F32(F32(H)*cf)));
+  return F32(F32(aR*dR)*F32(hR));
+};
+function league(s,cap,v,top=50,miniv=0){
+  const R=[],maxK=Math.round((top-1)*2);
+  for(let a=miniv;a<16;a++)for(let d=miniv;d<16;d++)for(let h=miniv;h<16;h++){
+    const A=s[0]+a,D=s[1]+d,H=s[2]+h;
+    if(cap===Infinity){
+      const c=LV[maxK][1],cp=calcCp(s,[a,d,h],c);
+      R.push({a,d,h,l:LV[maxK][0],cp,p:statProd(A,D,H,c)});
+    }else{
+      for(let k=maxK;k>=0;k--){
+        const c=LV[k][1],cp=calcCp(s,[a,d,h],c);
+        if(cp<=cap){R.push({a,d,h,l:LV[k][0],cp,p:statProd(A,D,H,c)});break}
+      }
+    }
+  }
+  if(!R.length)return null;
+  R.sort((x,y)=>y.p-x.p||y.cp-x.cp||y.a-x.a);
+  const i=R.findIndex(r=>r.a===v[0]&&r.d===v[1]&&r.h===v[2]);
+  return{n:R.length,rank:i<0?0:R.filter(r=>r.p>R[i].p).length+1,me:R[i],best:R[0],top:R.slice(0,10)};
+}
+const lv=l=>String(l).replace(".",","),pc=(x,y)=>(x/y*100).toFixed(2).replace(".",",");
+const fmt1=n=>n.toFixed(1).replace(".",",");
+const fmtProdK=p=>(p/1000).toFixed(1).replace(".",",")+" K";
+const fmtD=n=>Math.abs(n)<0.05?"0,0":(n>0?"+":"−")+Math.abs(n).toFixed(1).replace(".",",");
+const fmtI=n=>n===0?"0":(n>0?"+":"−")+Math.abs(n);
+let SEL_ID=null,AC_LIST=[],AC_IDX=-1;
+function pick(q){
+  q=norm(q.trim());
+  if(!q)return[];
+  const N=x=>norm(x[1]);
+  const starts=DEX.filter(x=>N(x).startsWith(q));
+  const contains=DEX.filter(x=>!N(x).startsWith(q)&&N(x).includes(q));
+  return starts.concat(contains).slice(0,10);
+}
+function closeDropdown(){
+  $("dres").hidden=true;
+  $("dq").setAttribute("aria-expanded","false");
+  AC_IDX=-1;
+}
+function highlightAc(idx){
+  const items=$("dres").querySelectorAll(".ac-item");
+  if(!items.length)return;
+  AC_IDX=(idx+items.length)%items.length;
+  items.forEach((el,i)=>{
+    const on=i===AC_IDX;
+    el.classList.toggle("active",on);
+    el.setAttribute("aria-selected",on?"true":"false");
+    if(on)el.scrollIntoView({block:"nearest"});
+  });
+}
+function selectPokemon(pk){
+  if(!pk)return;
+  SEL_ID=pk[0];
+  $("dq").value=pk[1];
+  AC_LIST=[];
+  closeDropdown();
+  ivcalc();
+}
+function renderDropdown(q){
+  const box=$("dres");
+  const trimmed=q.trim();
+  if(!trimmed){
+    AC_LIST=[];
+    closeDropdown();
+    return;
+  }
+  const selectedPk=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
+  const isExactSelectedText=Boolean(selectedPk&&norm(selectedPk[1])===norm(trimmed));
+  AC_LIST=isExactSelectedText?DEX.slice(0,10):pick(trimmed);
+  AC_IDX=-1;
+  if(!AC_LIST.length){
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Sin coincidencias</div>';
+    box.hidden=false;
+    $("dq").setAttribute("aria-expanded","true");
+    return;
+  }
+  box.innerHTML=AC_LIST.map((x,i)=>`<button type="button" class="ac-item" role="option" aria-selected="false" data-idx="${i}"><span>${esc(x[1])}</span></button>`).join("");
+  box.hidden=false;
+  $("dq").setAttribute("aria-expanded","true");
+}
+function topTableHtml(rows,refProd,extraHtml=""){
+  return `<details><summary>Ver las 10 mejores combinaciones</summary>${extraHtml}<div class="tw"><table><thead><tr><th>#</th><th>IV</th><th>Nivel</th><th>PC</th><th>%</th></tr></thead><tbody>${rows.map((y,i)=>`<tr><td>${i+1}</td><td>${y.a}/${y.d}/${y.h}</td><td>${lv(y.l)}</td><td>${fmt(y.cp)}</td><td>${pc(y.p,refProd)}</td></tr>`).join("")}</tbody></table></div></details>`;
+}
+const realStatsAt=(s,ivArr,c)=>{
+  const cf=F32(c);
+  return{
+    a:F32(F32(s[0]+ivArr[0])*cf),
+    d:F32(F32(s[1]+ivArr[1])*cf),
+    h:Math.max(10,Math.floor(F32(F32(s[2]+ivArr[2])*cf))),
+    p:statProd(s[0]+ivArr[0],s[1]+ivArr[1],s[2]+ivArr[2],cf)
+  };
+};
+function masterBox(s,v,top,miniv){
+  const r=league(s,Infinity,v,top,miniv);
+  const cp40=calcCp(s,v,cpm(40)),cp50=calcCp(s,v,cpm(50)),cp51=calcCp(s,v,cpm(51));
+  const cTop=cpm(top),cpActive=calcCp(s,v,cTop);
+  const hundoEntry=r&&r.me&&r.me.a===15&&r.me.d===15&&r.me.h===15?r.me:null;
+  const pStats=hundoEntry?{a:F32(F32(s[0]+15)*cTop),d:F32(F32(s[1]+15)*cTop),h:Math.max(10,Math.floor(F32(F32(s[2]+15)*cTop))),p:hundoEntry.p}:realStatsAt(s,[15,15,15],cTop);
+  const mStats=r&&r.me?{a:F32(F32(s[0]+r.me.a)*cTop),d:F32(F32(s[1]+r.me.d)*cTop),h:Math.max(10,Math.floor(F32(F32(s[2]+r.me.h)*cTop))),p:r.me.p}:realStatsAt(s,v,cTop);
+  const dA=mStats.a-pStats.a,dD=mStats.d-pStats.d,dH=mStats.h-pStats.h;
+  const pctNum=Math.min(100,Math.max(0,mStats.p/pStats.p*100));
+  const isTop=pctNum>=99;
+  const fHundo=Math.abs(dA)<0.05&&Math.abs(dD)<0.05&&dH===0?" (100 % funcional)":"";
+  const rankBlock=r&&r.me
+    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>`
+    :`<p class="mu" style="margin-bottom:10px">No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).</p>`;
+  const statsTrio=`<div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mStats.a)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mStats.d)}</b></div><div class="stat-cell"><span>PS</span><b>${mStats.h}</b></div></div>`;
+  const pcBreakdown=`<p class="lg-meta" style="margin-top:8px">PC por nivel: nv. 40: <strong>${fmt(cp40)}</strong> · nv. 50: <strong>${fmt(cp50)}</strong> · nv. 51: <strong>${fmt(cp51)}</strong></p>`;
+  const topRows=r&&r.top?r.top:[];
+  return `<div class="box" data-iv-lg="master"><div class="lg-head"><h3>Liga Master</h3><span class="lg-cap">Nv. ${lv(top)} · ${fmt(cpActive)} PC</span></div>${rankBlock}${statsTrio}<p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(mStats.p)}</strong> (15/15/15: ${fmtProdK(pStats.p)})</p><p class="lg-meta">Vs. 15/15/15: ${fmtD(dA)} Atq · ${fmtD(dD)} Def · ${fmtI(dH)} PS${fHundo}.</p>${topTableHtml(topRows,pStats.p,pcBreakdown)}</div>`;
+}
+function ivcalc(){
+  const o=$("ivr"),rawQ=$("dq").value;
+  if(DEX_STATE==="loading"){
+    closeDropdown();
+    o.innerHTML='<p class="mu" style="margin-top:0">Cargando Pokédex...</p>';
+    return;
+  }
+  if(DEX_STATE==="error"){
+    closeDropdown();
+    o.innerHTML='<div class="err-box"><p>No se pudieron cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
+    return;
+  }
+  const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
+  if(!confirmed){
+    o.innerHTML='<p class="mu" style="margin-top:0">'+(rawQ.trim()?(AC_LIST.length?"Selecciona un Pokémon de la lista o pulsa Enter.":"Ningún Pokémon coincide con tu búsqueda."):"Escribe el nombre de un Pokémon (basta con una parte).")+"</p>";
+    return;
+  }
+  const x=confirmed,v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0))),s=[x[2],x[3],x[4]],raw=Math.round((v[0]+v[1]+v[2])/45*100);
+  const miniv=Math.min(15,Math.max(0,+$("miniv").value||0));
+  const top=($("xl").checked?50:40)+($("bb").checked?1:0);
+  const belowFloor=v.some(n=>n<miniv);
+  const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
+  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${esc(x[1])}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${safeNum(x[2])} / ${safeNum(x[3])} / ${safeNum(x[4])}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span><button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button></div></div>`;
+  const box=(t,cap,lgKey)=>{
+    const r=league(s,cap,v,top,miniv);
+    if(!r)return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3></div><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>`;
+    const b=r.best;
+    if(!r.me){
+      const msg=belowFloor?`No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).`:"Con esos IV supera el límite de PC incluso a nivel 1.";
+      const bestLine=belowFloor?`<p class="lg-meta">#1 (mín. ${miniv}): <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC</p>${topTableHtml(r.top,b.p)}`:"";
+      return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3></div><p class="mu">${msg}</p>${bestLine}</div>`;
+    }
+    const m=r.me;
+    const cm=cpm(m.l),mA=F32(F32(s[0]+m.a)*cm),mD=F32(F32(s[1]+m.d)*cm),mH=Math.max(10,Math.floor(F32(F32(s[2]+m.h)*cm)));
+    const cb=cpm(b.l),bA=F32(F32(s[0]+b.a)*cb),bD=F32(F32(s[1]+b.d)*cb),bH=Math.max(10,Math.floor(F32(F32(s[2]+b.h)*cb)));
+    const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
+    const isTop=pctNum>=99;
+    const lvlExtra=m.l>50?" · MC":m.l>40?" · XL":"";
+    const diffLine=r.rank===1
+      ?`Mejor combinación posible${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> (Nv. ${lv(b.l)}, ${fmt(b.cp)} PC).`
+      :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
+    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(m.p,b.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
+  };
+  o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+  highlightIvLeagueCard(LAST_ACTIVE_IV_LG,false);
+}
+let LAST_ACTIVE_IV_LG="super";
+const VALID_IV_LGS=["super","ultra","master"];
+function normalizeIvLeague(lg){
+  if(!lg)return null;
+  const low=String(lg).trim().toLowerCase();
+  return VALID_IV_LGS.includes(low)?low:null;
+}
+function buildIvShareUrl(targetLg=null){
+  if(!SEL_ID)return"";
+  const v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+  const miniv=Math.min(15,Math.max(0,+$("miniv").value||0));
+  const xl=$("xl").checked?1:0;
+  const bb=$("bb").checked?1:0;
+  const extras=[];
+  if(miniv>0)extras.push(`min=${miniv}`);
+  if(!xl)extras.push("xl=0");
+  if(bb)extras.push("bb=1");
+  const query=extras.length?"?"+extras.join("&"):"";
+  const baseUrl=location.href.split("#")[0];
+  const lgSafe=normalizeIvLeague(targetLg)||normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+  return `${baseUrl}#iv=${lgSafe}:${encodeURIComponent(SEL_ID)}:${v.join("-")}${query}`;
+}
+function highlightIvLeagueCard(lgKey,shouldScroll=false){
+  const safeLg=normalizeIvLeague(lgKey);
+  if(!safeLg)return;
+  LAST_ACTIVE_IV_LG=safeLg;
+  const gridEl=$("ivr")&&$("ivr").querySelector(".three");
+  if(!gridEl)return;
+  const cards=Array.from(gridEl.querySelectorAll("[data-iv-lg]"));
+  const targetCard=cards.find(el=>el.dataset.ivLg===safeLg);
+  if(!targetCard)return;
+  if(gridEl.firstElementChild!==targetCard){
+    gridEl.prepend(targetCard);
+  }
+  cards.forEach(el=>{
+    const isSel=el===targetCard;
+    el.style.borderColor=isSel?"var(--blue)":"";
+    el.style.boxShadow=isSel?"0 0 0 1px var(--blue)":"";
+  });
+  if(shouldScroll){
+    requestAnimationFrame(()=>targetCard.scrollIntoView({behavior:"smooth",block:"nearest"}));
+  }
+}
+function applySharedIvSpec(spec,queryParams){
+  const valid=Boolean(
+    spec&&
+    typeof spec.sid==="string"&&spec.sid.trim()&&
+    Array.isArray(spec.ivs)&&spec.ivs.length===3&&
+    spec.ivs.every(n=>Number.isInteger(n)&&n>=0&&n<=15)
+  );
+  if(!valid){
+    SEL_ID=null;
+    $("dq").value="";
+    $("ivr").innerHTML='<div class="err-box"><p>El enlace compartido de Calculadora IV no es válido (usa el formato <code>#iv=super:especie:0-15-15</code>).</p></div>';
+    return;
+  }
+  const normalizedLg=spec.lg?normalizeIvLeague(spec.lg):"super";
+  if(spec.lg&&!normalizedLg){
+    SEL_ID=null;
+    $("dq").value="";
+    $("ivr").innerHTML=`<div class="err-box"><p>La liga <code>${esc(spec.lg)}</code> no es compatible con la Calculadora IV (usa <code>super</code>, <code>ultra</code> o <code>master</code>).</p></div>`;
+    return;
+  }
+  const found=DEX.find(x=>Array.isArray(x)&&String(x[0]||"").toLowerCase()===spec.sid.trim().toLowerCase());
+  if(!found){
+    SEL_ID=null;
+    $("dq").value="";
+    $("ivr").innerHTML=`<div class="err-box"><p>No se encontró la especie <code>${esc(spec.sid)}</code> en la Pokédex. Puedes buscarla manualmente arriba.</p></div>`;
+    return;
+  }
+  SEL_ID=found[0];
+  $("dq").value=found[1];
+  closeDropdown();
+  ["a","dd","p"].forEach((id,idx)=>{$(id).value=String(spec.ivs[idx])});
+  if(queryParams&&queryParams.min!=null){
+    const parsedMin=parseInt(queryParams.min,10);
+    if(!Number.isNaN(parsedMin)){
+      const mVal=String(Math.min(15,Math.max(0,parsedMin)));
+      if(Array.from($("miniv").options).some(o=>o.value===mVal))$("miniv").value=mVal;
+    }
+  }
+  if(queryParams&&queryParams.xl!=null)$("xl").checked=(queryParams.xl!=="0"&&queryParams.xl!=="false");
+  if(queryParams&&queryParams.bb!=null)$("bb").checked=(queryParams.bb==="1"||queryParams.bb==="true");
+  LAST_ACTIVE_IV_LG=normalizedLg||"super";
+  ivcalc();
+  highlightIvLeagueCard(LAST_ACTIVE_IV_LG,Boolean(spec.lg));
+}
+
+/* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
+const VIEWS=["inicio","calendario","iv","equipo","tipos","ranking","copas"];
+function parseHashParams(qStr){
+  const out={};
+  if(!qStr)return out;
+  qStr.split("&").forEach(pair=>{
+    const eq=pair.indexOf("=");
+    if(eq<0)return;
+    const k=decodeURIComponent(pair.slice(0,eq));
+    const v=decodeURIComponent(pair.slice(eq+1).replace(/\+/g," "));
+    out[k]=v;
+  });
+  return out;
+}
+function route(){
+  const rawFull=(location.hash||"").replace(/^#/,"");
+  const qMark=rawFull.indexOf("?");
+  const rawPath=(qMark>=0?rawFull.slice(0,qMark):rawFull);
+  const queryParams=parseHashParams(qMark>=0?rawFull.slice(qMark+1):"");
+  const rawLower=rawPath.toLowerCase();
+
+  let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
+  if(!rawPath&&INIT_VIEW&&INIT_VIEW!=="ranking-ligaultra"){
+    if(INIT_VIEW.startsWith("ranking-")){
+      view="ranking";
+      const sub=INIT_VIEW.slice("ranking-".length);
+      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
+      if(match)leagueFromHash=match;
+    }else if(VIEWS.includes(INIT_VIEW)){
+      view=INIT_VIEW;
+    }
+  }else if(rawLower.startsWith("iv")){
+    view="iv";
+    if(rawLower.startsWith("iv=")){
+      const spec=rawPath.slice("iv=".length);
+      const parts=spec.split(":");
+      let sidRaw="",ivsRaw="",lgMatched=null;
+      if(parts.length===3){
+        const lgRaw=parts[0].trim().toLowerCase();
+        lgMatched=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw)||null;
+        if(!lgMatched)invalidIvLink=true;
+        sidRaw=parts[1].trim().toLowerCase();
+        ivsRaw=parts[2].trim();
+      }else if(parts.length===2){
+        sidRaw=parts[0].trim().toLowerCase();
+        ivsRaw=parts[1].trim();
+      }
+      const ivNums=ivsRaw.split(/[-/,]/).map(n=>parseInt(n,10));
+      if(!invalidIvLink&&sidRaw&&ivNums.length===3&&ivNums.every(n=>Number.isInteger(n)&&n>=0&&n<=15)){
+        sharedIvSpec={lg:lgMatched,sid:sidRaw,ivs:ivNums};
+      }else{
+        invalidIvLink=true;
+      }
+    }else if(rawLower!=="iv"){
+      invalidIvLink=true;
+    }
+  }else if(rawLower.startsWith("equipo")){
+    view="equipo";
+    if(rawLower.startsWith("equipo=")){
+      const spec=rawPath.slice("equipo=".length);
+      const colon=spec.indexOf(":");
+      if(colon>0){
+        const lgRaw=spec.slice(0,colon).trim().toLowerCase();
+        const lgMatch=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw);
+        const spIds=spec.slice(colon+1).split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+        if(lgMatch&&spIds.length===3){
+          sharedTeamSpec={lg:lgMatch,ids:spIds};
+        }else{
+          invalidSharedLink=true;
+        }
+      }else{
+        invalidSharedLink=true;
+      }
+    }else if(rawLower!=="equipo"){
+      invalidSharedLink=true;
+    }
+  }else if(rawLower==="ranking"||rawLower.startsWith("ranking-")){
+    view="ranking";
+    const sub=rawLower.slice("ranking-".length);
+    if(sub){
+      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub);
+      if(match)leagueFromHash=match;
+    }
+  }else if(VIEWS.includes(rawLower)){
+    view=rawLower;
+  }
+
+  VIEWS.forEach(v=>{
+    const el=$("view-"+v);
+    if(el)el.hidden=(v!==view);
+  });
+  const navTarget=view==="copas"?"ranking":view;
+  document.querySelectorAll("nav a[data-nav]").forEach(a=>{
+    if(a.dataset.nav===navTarget)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  });
+
+  if(view==="ranking"){
+    const lg=leagueFromHash||$("rfmt").value||"super";
+    if(ACTIVE_RANKING_LEAGUE!==lg)RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+    ACTIVE_RANKING_LEAGUE=lg;
+    ACTIVE_SPECIES_FILTER=typeof queryParams.species==="string"?queryParams.species.trim():"";
+    if(Array.from($("rfmt").options).some(o=>o.value===lg)){
+      $("rfmt").value=lg;
+    }
+    if(typeof queryParams.q==="string"){
+      $("q").value=queryParams.q;
+    }
+    if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+      syncRoleOptions();
+      grid(true);
+    }else{
+      const req=ensureLeague(lg);
+      grid(true);
+      req
+        .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+        .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
+    }
+  }else if(view==="copas"){
+    renderAllCupsDirectory();
+  }else if(view==="equipo"){
+    if(invalidSharedLink){
+      TEAM_SEL=[null,null,null];
+      [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
+      updateTeamClearButtons();
+      $("res").innerHTML='<div class="err-box"><p>El enlace compartido de equipo no es válido (usa el formato <code>#equipo=liga:id1,id2,id3</code> con tres Pokémon distintos).</p></div>';
+    }else if(sharedTeamSpec){
+      TEAM_SEL=[null,null,null];
+      [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
+      updateTeamClearButtons();
+      const lg=sharedTeamSpec.lg;
+      if(Array.from($("tleague").options).some(o=>o.value===lg)){
+        $("tleague").value=lg;
+      }
+      if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+        applySharedTeamIds(lg,sharedTeamSpec.ids);
+      }else{
+        $("res").innerHTML='<p class="mu" style="margin-top:0">Cargando datos de la liga para verificar el equipo compartido...</p>';
+        ensureLeague(lg).then(list=>{
+          if($("tleague").value!==lg)return;
+          applySharedTeamIds(lg,sharedTeamSpec.ids,list);
+        }).catch(()=>{
+          if($("tleague").value===lg)team();
+        });
+      }
+    }else{
+      const lg=$("tleague").value;
+      [0,1,2].forEach(i=>{
+        const idx=TEAM_SEL[i];
+        const list=DATA[lg]||[];
+        if(idx!=null&&list[idx]){
+          $("t"+i).value=list[idx].n;
+        }else if(idx!=null&&LEAGUE_STATE[lg]==="ready"){
+          TEAM_SEL[i]=null;
+          $("t"+i).value="";
+        }
+        closeTeamDropdown(i);
+      });
+      updateTeamClearButtons();
+      team();
+      ensureLeague(lg)
+        .then(()=>{
+          if($("tleague").value!==lg)return;
+          [0,1,2].forEach(i=>{
+            const idx=TEAM_SEL[i];
+            if(idx!=null&&DATA[lg]&&DATA[lg][idx])$("t"+i).value=DATA[lg][idx].n;
+          });
+          updateTeamClearButtons();
+          team();
+        })
+        .catch(()=>{if($("tleague").value===lg)team()});
+    }
+  }else if(view==="tipos"){
+    renderTypes();
+    ensureLeague(TYPES_LEAGUE)
+      .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
+      .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+  }else if(view==="iv"){
+    if(invalidIvLink){
+      SEL_ID=null;
+      $("dq").value="";
+      $("ivr").innerHTML='<div class="err-box"><p>El enlace compartido de Calculadora IV no es válido (usa el formato <code>#iv=super:especie:0-15-15</code>).</p></div>';
+    }else if(sharedIvSpec){
+      if(DEX_STATE==="ready"){
+        applySharedIvSpec(sharedIvSpec,queryParams);
+      }else{
+        $("ivr").innerHTML='<p class="mu" style="margin-top:0">Cargando Pokédex para abrir el cálculo compartido...</p>';
+        ensureDex()
+          .then(()=>{if(!$("view-iv").hidden)applySharedIvSpec(sharedIvSpec,queryParams)})
+          .catch(()=>{});
+      }
+    }else if(DEX_STATE==="ready")ivcalc();
+    else ensureDex();
+  }else if(view==="inicio"){
+    renderHomeRankings();
+  }
+  window.scrollTo(0,0);
+}
+
+function applySharedTeamIds(lg,spIds,listArg=null){
+  const list=Array.isArray(listArg)?listArg:(DATA[lg]||[]);
+  const leagueName=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
+  const matchedIndices=[];
+  const missingIds=[];
+
+  spIds.forEach(sid=>{
+    const idx=list.findIndex(p=>p&&String(p.i||"").toLowerCase()===sid);
+    if(idx>=0){
+      matchedIndices.push({idx,mon:list[idx]});
+    }else{
+      missingIds.push(sid);
+    }
+  });
+
+  const hasDupes=matchedIndices.length>1&&new Set(matchedIndices.map(x=>x.idx)).size<matchedIndices.length;
+
+  if(!missingIds.length&&!hasDupes&&matchedIndices.length===3){
+    const foundIndices=matchedIndices.map(x=>x.idx);
+    TEAM_SEL=foundIndices;
+    [0,1,2].forEach(i=>{
+      $("t"+i).value=list[foundIndices[i]].n;
+      closeTeamDropdown(i);
+    });
+    updateTeamClearButtons();
+    team();
+    return;
+  }
+
+  const uniqueValid=[];
+  const seenIdx=new Set();
+  matchedIndices.forEach(item=>{
+    if(!seenIdx.has(item.idx)&&uniqueValid.length<3){
+      seenIdx.add(item.idx);
+      uniqueValid.push(item);
+    }
+  });
+  TEAM_SEL=[null,null,null];
+  [0,1,2].forEach(i=>{
+    if(uniqueValid[i]){
+      TEAM_SEL[i]=uniqueValid[i].idx;
+      $("t"+i).value=uniqueValid[i].mon.n;
+    }else{
+      $("t"+i).value="";
+    }
+    closeTeamDropdown(i);
+  });
+  updateTeamClearButtons();
+
+  const reasons=[];
+  if(missingIds.length){
+    reasons.push(`no están disponibles en <strong>${esc(leagueName)}</strong>: <code>${esc(missingIds.join(", "))}</code>`);
+  }
+  if(hasDupes){
+    reasons.push("contiene Pokémon repetidos");
+  }
+  const detailText=reasons.length?reasons.join(" y "):"uno o más Pokémon del enlace no son válidos en esta liga";
+  $("res").innerHTML=`<div class="err-box"><p>No se pudo cargar el equipo completo del enlace porque ${detailText}. Puedes completar o ajustar el trío manualmente en los selectores de arriba.</p></div>`;
+}
+
+function resolveSiteHref(rawHref){
+  const base=(DATA_BASE&&DATA_BASE!=="../")?String(DATA_BASE).trim():"";
+  if(!base)return rawHref;
+  const normalizedBase=base.endsWith("/")?base:base+"/";
+  if(!rawHref||rawHref.startsWith("#")){
+    return normalizedBase+(rawHref||"#inicio");
+  }
+  if(/^(?:[a-z]+:|\/)/i.test(rawHref))return rawHref;
+  return normalizedBase+rawHref.replace(/^\.\//,"");
+}
+
+function bindEl(id,prop,fn){
+  const el=$(id);
+  if(el)el[prop]=fn;
+}
+syncThemeButton();
+bindEl("theme-toggle","onclick",toggleTheme);
+renderHomeRankings();
+initSelectors();
+initTypeSelectors();
+if(DATA_BASE&&DATA_BASE!=="../"){
+  document.querySelectorAll("header .logo, .view .back, nav[aria-label=\"Secciones\"] a").forEach(a=>{
+    const cur=a.getAttribute("href");
+    if(cur)a.setAttribute("href",resolveSiteHref(cur));
+  });
+}
+const debouncedGrid=debounce(()=>grid(true),120);
+const debouncedCups=debounce(renderAllCupsDirectory,120);
+bindEl("cup-q","oninput",debouncedCups);
+bindEl("rfmt","onchange",()=>{
+  const rfmtEl=$("rfmt");
+  if(!rfmtEl)return;
+  const lg=rfmtEl.value;
+  ACTIVE_RANKING_LEAGUE=lg;
+  RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+    syncRoleOptions();
+    grid(true);
+  }else{
+    const req=ensureLeague(lg);
+    grid(true);
+    req
+      .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+      .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
+  }
+  try{const targetUrl=(!DATA_BASE||DATA_BASE==="../")?("#ranking-"+lg):resolveSiteHref("#ranking-"+lg);history.replaceState(null,"",targetUrl)}catch(_){}
+});
+bindEl("rrole","onchange",()=>{
+  RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  grid(true);
+});
+bindEl("q","oninput",()=>{
+  ACTIVE_SPECIES_FILTER="";
+  debouncedGrid();
+});
+bindEl("grid","onclick",e=>{
+  const clrBtn=e.target.closest("[data-clear-rk-q]");
+  if(clrBtn){
+    debouncedGrid.cancel();
+    ACTIVE_SPECIES_FILTER="";
+    const qEl=$("q");
+    if(qEl)qEl.value="";
+    grid(true);
+    if(qEl)qEl.focus();
+    return;
+  }
+  const moreBtn=e.target.closest("[data-rk-more]");
+  if(moreBtn){
+    RANKING_VISIBLE_LIMIT+=RANKING_PAGE_SIZE;
+    grid(false);
+  }
+});
+bindEl("cnt","onchange",()=>{
+  const cntEl=$("cnt");
+  if(!cntEl)return;
+  document.querySelectorAll("#grid details").forEach(x=>{x.open=cntEl.checked});
+});
+bindEl("tleague","onchange",loadTeamOptions);
+bindEl("ty1","onchange",()=>{syncType2Options();renderTypes()});
+bindEl("ty2","onchange",renderTypes);
+bindEl("types-res","onclick",e=>{
+  const lgBtn=e.target.closest("[data-type-lg]");
+  if(lgBtn){
+    TYPES_LEAGUE=lgBtn.dataset.typeLg||"super";
+    renderTypes();
+    ensureLeague(TYPES_LEAGUE)
+      .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
+      .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+  }
+});
+bindEl("cal-filters","onclick",e=>{
+  const btn=e.target.closest("[data-cal-filter]");
+  if(!btn)return;
+  CAL_FILTER=btn.dataset.calFilter||"all";
+  const fltBox=$("cal-filters");
+  if(fltBox){
+    fltBox.querySelectorAll(".flt-btn").forEach(b=>{
+      b.setAttribute("aria-pressed",b===btn?"true":"false");
+    });
+  }
+  const evsEl=$("evs");
+  if(evsEl)evsEl.scrollTop=0;
+  render();
+});
+bindEl("res","onclick",e=>{
+  const copyBtn=e.target.closest("[data-copy-team]");
+  if(copyBtn){
+    handleCopyLink(copyBtn,buildTeamShareUrl);
+    return;
+  }
+  const pngBtn=e.target.closest("[data-download-png]");
+  if(pngBtn){
+    downloadTeamPng(pngBtn);
+    return;
+  }
+  const addBtn=e.target.closest("[data-add-idx]");
+  if(addBtn){
+    const newIdx=Number(addBtn.dataset.addIdx);
+    const freeSlot=TEAM_SEL.findIndex(v=>v==null);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(freeSlot>=0&&list[newIdx]&&!TEAM_SEL.includes(newIdx)){
+      TEAM_SEL[freeSlot]=newIdx;
+      SUG_REPLACE_SLOT=null;
+      const tInp=$("t"+freeSlot);
+      if(tInp)tInp.value=list[newIdx].n;
+      closeTeamDropdown(freeSlot);
+      updateTeamClearButtons();
+      team();
+    }
+    return;
+  }
+  const repBtn=e.target.closest("[data-replace-slot]");
+  if(repBtn){
+    const slot=Number(repBtn.dataset.replaceSlot);
+    const newIdx=Number(repBtn.dataset.replaceIdx);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(list[newIdx]){
+      TEAM_SEL[slot]=newIdx;
+      SUG_REPLACE_SLOT=slot;
+      const tInp=$("t"+slot);
+      if(tInp)tInp.value=list[newIdx].n;
+      closeTeamDropdown(slot);
+      updateTeamClearButtons();
+      team();
+    }
+    return;
+  }
+  const loadBtn=e.target.closest("[data-load-meta]");
+  if(loadBtn){
+    const indices=loadBtn.dataset.loadMeta.split(",").map(Number);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(indices.length===3&&indices.every(idx=>list[idx])){
+      TEAM_SEL=indices;
+      SUG_REPLACE_SLOT=null;
+      [0,1,2].forEach(s=>{
+        const tInp=$("t"+s);
+        if(tInp)tInp.value=list[indices[s]].n;
+        closeTeamDropdown(s);
+      });
+      updateTeamClearButtons();
+      const resEl=$("res");
+      if(resEl)resEl.scrollTop=0;
+      team();
+      const eqView=$("view-equipo");
+      if(eqView){
+        requestAnimationFrame(()=>{
+          const topY=eqView.getBoundingClientRect().top+window.scrollY-12;
+          window.scrollTo({top:Math.max(0,topY),behavior:"smooth"});
+        });
+      }
+    }
+  }
+});
+bindEl("res","onchange",e=>{
+  const t=e.target;
+  if(!t)return;
+  if(t.id==="sug-target"){
+    SUG_REPLACE_SLOT=Number(t.value);
+    team();
+  }else if(t.id==="sug-strat"){
+    SUG_STRATEGY=t.value==="abb"?"abb":"abc";
+    team();
+  }else if(t.id==="sug-no-xl"){
+    SUG_NO_XL=Boolean(t.checked);
+    team();
+  }else if(t.id==="sug-no-shadow"){
+    SUG_NO_SHADOW=Boolean(t.checked);
+    team();
+  }
+});
+[0,1,2].forEach(slot=>{
+  const inp=$("t"+slot),box=$("tl"+slot);
+  if(!inp||!box)return;
+  inp.onfocus=()=>renderTeamDropdown(slot,true);
+  inp.onclick=()=>{if(box.hidden)renderTeamDropdown(slot,true)};
+  inp.oninput=()=>{
+    TEAM_SEL[slot]=null;
+    SUG_REPLACE_SLOT=null;
+    updateTeamClearButtons();
+    team();
+    renderTeamDropdown(slot,false);
+  };
+  inp.onkeydown=e=>{
+    const st=TEAM_AC[slot];
+    if(e.key==="ArrowDown"){
+      e.preventDefault();
+      if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
+      highlightTeamAc(slot,st.idx+1);
+    }else if(e.key==="ArrowUp"){
+      e.preventDefault();
+      if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
+      highlightTeamAc(slot,st.idx-1);
+    }else if(e.key==="Enter"){
+      if(!box.hidden){
+        e.preventDefault();
+        const chosen=st.list[st.idx>=0?st.idx:0];
+        if(chosen)selectTeamPokemon(slot,chosen);
+      }
+    }else if(e.key==="Escape"){
+      closeTeamDropdown(slot);
+    }
+  };
+  box.onmousedown=e=>{
+    const item=e.target.closest(".ac-item");
+    if(item){
+      e.preventDefault();
+      const chosen=TEAM_AC[slot].list[Number(item.dataset.pos)];
+      if(chosen)selectTeamPokemon(slot,chosen);
+    }
+  };
+});
+document.querySelectorAll(".ac-clear[data-clear]").forEach(btn=>{
+  btn.onclick=e=>{
+    e.preventDefault();
+    e.stopPropagation();
+    clearTeamSlot(Number(btn.dataset.clear),true);
+  };
+});
+bindEl("dq","onfocus",()=>{
+  ensureDex().catch(()=>{});
+  const dqEl=$("dq");
+  if(dqEl&&dqEl.value.trim())renderDropdown(dqEl.value);
+});
+bindEl("dq","oninput",()=>{
+  ensureDex().catch(()=>{});
+  const dqEl=$("dq");
+  if(!dqEl)return;
+  const val=dqEl.value;
+  if(SEL_ID){
+    const cur=DEX.find(x=>x[0]===SEL_ID);
+    if(!cur||norm(cur[1])!==norm(val.trim())){
+      SEL_ID=null;
+    }
+  }
+  renderDropdown(val);
+  ivcalc();
+});
+bindEl("dq","onkeydown",e=>{
+  const dresEl=$("dres"),dqEl=$("dq");
+  if(!dresEl||!dqEl)return;
+  if(e.key==="ArrowDown"){
+    e.preventDefault();
+    if(dresEl.hidden&&dqEl.value.trim())renderDropdown(dqEl.value);
+    highlightAc(AC_IDX+1);
+  }else if(e.key==="ArrowUp"){
+    e.preventDefault();
+    if(dresEl.hidden&&dqEl.value.trim())renderDropdown(dqEl.value);
+    highlightAc(AC_IDX-1);
+  }else if(e.key==="Enter"){
+    if(!dresEl.hidden&&AC_LIST.length){
+      e.preventDefault();
+      selectPokemon(AC_LIST[AC_IDX>=0?AC_IDX:0]);
+    }else if(!SEL_ID&&dqEl.value.trim()){
+      e.preventDefault();
+      const matches=pick(dqEl.value);
+      if(matches.length){
+        AC_LIST=matches;
+        selectPokemon(matches[0]);
+      }else{
+        ivcalc();
+      }
+    }
+  }else if(e.key==="Escape"){
+    closeDropdown();
+  }
+});
+bindEl("dres","onmousedown",e=>{
+  const item=e.target.closest(".ac-item");
+  if(item){
+    e.preventDefault();
+    selectPokemon(AC_LIST[Number(item.dataset.idx)]);
+  }
+});
+document.addEventListener("click",e=>{
+  const retryLg=e.target.closest("[data-retry-league]");
+  if(retryLg){
+    retryLeague(retryLg.dataset.retryLeague);
+    return;
+  }
+  if(e.target.closest("[data-retry-dex]")){
+    retryDex();
+    return;
+  }
+  if(e.target.closest("[data-retry-events]")){
+    loadInitialEventsAndMeta();
+    return;
+  }
+  const acWrap=$("dq")?$("dq").closest(".ac-wrap"):null;
+  if(acWrap&&!acWrap.contains(e.target))closeDropdown();
+  if(!e.target.closest(".team-slot"))closeAllTeamDropdowns(-1);
+});
+["a","dd","p"].forEach(i=>bindEl(i,"oninput",ivcalc));
+bindEl("miniv","onchange",ivcalc);
+bindEl("xl","onchange",ivcalc);
+bindEl("bb","onchange",ivcalc);
+bindEl("ivr","onclick",e=>{
+  const copyIvBtn=e.target.closest("[data-copy-iv]");
+  if(copyIvBtn){
+    const rawTarget=copyIvBtn.dataset.copyIv;
+    const targetLg=rawTarget==="active"?LAST_ACTIVE_IV_LG:normalizeIvLeague(rawTarget);
+    handleCopyLink(copyIvBtn,()=>buildIvShareUrl(targetLg));
+    return;
+  }
+  const cardEl=e.target.closest("[data-iv-lg]");
+  if(cardEl&&cardEl.dataset.ivLg){
+    highlightIvLeagueCard(cardEl.dataset.ivLg,false);
+  }
+});
+function handleEventActivate(e){
+  const icsBtn=e.target.closest("[data-ics-idx]");
+  if(icsBtn){
+    if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ")return;
+    e.preventDefault();
+    e.stopPropagation();
+    downloadEventIcs(Number(icsBtn.dataset.icsIdx));
+    return;
+  }
+  const card=e.target.closest("[data-ev-idx]");
+  if(!card)return;
+  if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ")return;
+  if(e.type==="keydown")e.preventDefault();
+  openEventModal(Number(card.dataset.evIdx));
+}
+bindEl("evs","onclick",handleEventActivate);
+bindEl("evs","onkeydown",handleEventActivate);
+bindEl("news","onclick",handleEventActivate);
+bindEl("news","onkeydown",handleEventActivate);
+const evModal=$("ev-modal");
+if(evModal){
+  evModal.addEventListener("click",e=>{
+    const icsBtn=e.target.closest("[data-ics-idx]");
+    if(icsBtn){
+      downloadEventIcs(Number(icsBtn.dataset.icsIdx));
+      return;
+    }
+    if(e.target===evModal||e.target.closest(".evm-close"))evModal.close();
+  });
+  evModal.addEventListener("close",()=>{
+    const prev=MODAL_PREV_FOCUS;
+    MODAL_PREV_FOCUS=null;
+    if(prev&&prev.isConnected){
+      requestAnimationFrame(()=>prev.focus());
+    }
+  });
+}
+window.addEventListener("hashchange",route);
+loadInitialEventsAndMeta();
+route();
+setInterval(()=>{tick();render();news()},1000);
+</script>
 </body>
 </html>
