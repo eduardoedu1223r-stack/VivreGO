@@ -30,6 +30,56 @@ FORMATS_PHP_REL_CANDIDATES = (
 _OPERADORES_COMPARACION = ("===", "!==", "==", "!=", "<=", ">=", "<", ">")
 
 
+
+PALABRAS_SLUG_CONOCIDAS = [
+    "halloween", "holiday", "fighting", "psychic", "electric", "evolution",
+    "premier", "classic", "little", "jungle", "element", "flying", "spring",
+    "summer", "winter", "autumn", "master", "ultra", "super", "catch",
+    "retro", "remix", "great", "kanto", "johto", "hoenn", "sinnoh",
+    "unova", "kalos", "alola", "galar", "hisui", "paldea", "grass",
+    "water", "rock", "dark", "ghost", "open", "liga", "copa", "cup",
+    "mega", "cap", "all",
+]
+
+
+def _segmentar_token_slug(token: str) -> list[str]:
+    t = (token or "").strip()
+    low = t.lower()
+    if not low.isalpha() or len(low) <= 3:
+        return [t] if t else []
+    n = len(low)
+    dp: list[list[str] | None] = [None] * (n + 1)
+    dp[0] = []
+    vocab = sorted(set(PALABRAS_SLUG_CONOCIDAS), key=len, reverse=True)
+    for i in range(n):
+        if dp[i] is None:
+            continue
+        for w in vocab:
+            if low.startswith(w, i):
+                cand = dp[i] + [w]
+                if dp[i + len(w)] is None or len(cand) < len(dp[i + len(w)]):
+                    dp[i + len(w)] = cand
+    if dp[n] is not None and len(dp[n]) >= 2:
+        return dp[n]
+    return [t]
+
+
+def partir_palabras_slug(valor: str) -> list[str]:
+    """Separa camelCase, transiciones letra/numero, guiones y palabras pegadas."""
+    if not valor:
+        return []
+    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(valor))
+    s = re.sub(r"([A-Za-z])(\d)", r"\1 \2", s)
+    s = re.sub(r"(\d)([A-Za-z])", r"\1 \2", s)
+    s = re.sub(r"[\s_\-/]+", " ", s).strip()
+    if not s:
+        return []
+    partes: list[str] = []
+    for tok in s.split():
+        partes.extend(_segmentar_token_slug(tok))
+    return partes
+
+
 def normalizar_slug_copa(slug):
     """Normaliza un identificador de copa/liga (minúsculas y separadores `_`)."""
     if not isinstance(slug, str):

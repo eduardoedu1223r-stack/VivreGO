@@ -46,9 +46,9 @@ TOP = MAX_POKEMON_LIGA
 # Nombre visible en español para cada formato de PvPoke. Si falta una copa o liga,
 # se genera un nombre legible automáticamente a partir de su slug.
 FORMATOS_ES = {
-    "super": "Liga Super (1500 PC)",
-    "ultra": "Liga Ultra (2500 PC)",
-    "master": "Liga Master (Sin límite)",
+    "super": "Liga Super",
+    "ultra": "Liga Ultra",
+    "master": "Liga Master",
 }
 
 # Descripción corta para cada formato (usada en la tarjeta de Inicio y en el ranking).
