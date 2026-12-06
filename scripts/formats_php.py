@@ -9,7 +9,7 @@ Semántica y limitaciones del parseo estático (sin ejecutar PHP):
   lógicos (`!`, `&&`, `||`, `and`, `or`), paréntesis `()`, comparaciones literales seguras
   (`==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=`) y ternarios estáticos (`cond ? expr_true : expr_false`)
   cuando todas las ramas involucradas sean estáticamente evaluables.
-- Expresiones no estáticas / dinámicas: variables (`\$var`), llamadas a funciones (`time()`, `strtotime(...)`),
+- Expresiones no estáticas / dinámicas: variables (`$var`), llamadas a funciones (`time()`, `strtotime(...)`),
   constantes no literales o expresiones ambiguas/truncadas devuelven `None` en `_interpretar_booleano_php`.
   Cuando `showCup` o `hideRankings` devuelve `None` (y estaba presente), el formato se marca con
   `"dinamico": True` y `"activa": False`, excluyéndose de la detección automática y reportándose
@@ -469,7 +469,202 @@ def _interpretar_booleano_php(expr):
     Semántica explícita para literales de cadena:
     - `""` y `"0"` se evalúan como `False` (coherente con `0` y `false`).
     - Cualquier otro literal de cadena (incluido `"false"`) se evalúa como `True`.
-    - Variables (`$x`), llamadas a funciones o construcciones no resolubles devuelven `None`. """ if expr is None: return None s = expr.strip() if not s: return None  ternario = _dividir_ternario_nivel_superior(s) if ternario is not None: cond_expr, t_expr, f_expr = ternario cond_val = _interpretar_booleano_php(cond_expr) if cond_val is None: return None return _interpretar_booleano_php(t_expr if cond_val else f_expr)  if s.startswith("(") and s.endswith(")"): interior, fin_idx = _extraer_bloque_balanceado(s, 0, "(", ")") if fin_idx == len(s) - 1 and interior is not None: return _interpretar_booleano_php(interior)  comp = _evaluar_comparacion_literal(s) if comp is not None: return comp  tokens = [] i = 0 n = len(s) while i < n: if s[i].isspace(): i += 1 continue if s[i:i + 2] in ("&&", "\vert{}\vert{}"): tokens.append(s[i:i + 2]) i += 2 continue if s[i] in ("!", "(", ")"): tokens.append(s[i]) i += 1 continue if s[i] in ("'", '"'): q = s[i] j = i + 1 chars = [] while j < n: if s[j] == "\\" and j + 1 < n: chars.append(s[j + 1]) j += 2 continue if s[j] == q: break chars.append(s[j]) j += 1 if j >= n or s[j] != q: return None val_str = "".join(chars) tokens.append(False if val_str in ("", "0") else True) i = j + 1 continue m = re.match(r"[A-Za-z0-9_]+", s[i:]) if not m: return None lit = m.group(0).lower() if lit == "true": tokens.append(True) elif lit in ("false", "null", "0"): tokens.append(False) elif lit == "1": tokens.append(True) elif lit == "and": tokens.append("&&") elif lit == "or": tokens.append("\vert{}\vert{}") else: return None i += len(m.group(0))  pos = 0  def parse_or(): nonlocal pos val = parse_and() if val is None: return None while pos < len(tokens) and tokens[pos] == "\vert{}\vert{}": pos += 1 rhs = parse_and() if rhs is None: return None val = val or rhs return val  def parse_and(): nonlocal pos val = parse_not() if val is None: return None while pos < len(tokens) and tokens[pos] == "&&": pos += 1 rhs = parse_not() if rhs is None: return None val = val and rhs return val  def parse_not(): nonlocal pos if pos < len(tokens) and tokens[pos] == "!": pos += 1 sub = parse_not() return None if sub is None else (not sub) return parse_atom()  def parse_atom(): nonlocal pos if pos >= len(tokens): return None tok = tokens[pos] if isinstance(tok, bool): pos += 1 return tok if tok == "(": pos += 1 sub = parse_or() if sub is None or pos >= len(tokens) or tokens[pos] != ")": return None pos += 1 return sub return None  res = parse_or() if res is None or pos != len(tokens): return None return res   def _extraer_literal_cadena_php(expr): if not isinstance(expr, str): return None s = expr.strip() if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'): return s[1:-1] return None   def _extraer_entero_php(expr): if not isinstance(expr, str): return None s = expr.strip() if re.fullmatch(r"\d+", s): return int(s) return None   def _parsear_asociativo_php(cuerpo): campos = {} for item in _dividir_elementos_nivel_superior(cuerpo): prof_cor = prof_par = 0 in_str = None sep = -1 i = 0 n = len(item) while i < n: ch = item[i] if in_str is not None: if ch == "\\" and i + 1 < n: i += 2 continue if ch == in_str: in_str = None i += 1 continue if ch in ("'", '"'): in_str = ch elif ch == "[": prof_cor += 1 elif ch == "]": prof_cor = max(0, prof_cor - 1) elif ch == "(": prof_par += 1 elif ch == ")": prof_par = max(0, prof_par - 1) elif item[i:i + 2] == "=>" and prof_cor == 0 and prof_par == 0: sep = i break i += 1 if sep == -1: continue k = _extraer_literal_cadena_php(item[:sep]) if k is not None: campos[k] = item[sep + 2:].strip() return campos   def parsear_formats_php(contenido_php): """Parsea `$formats = [ ... ];` de PvPoke y devuelve la lista de formatos normalizados."""
+    - Variables (`$x`), llamadas a funciones o construcciones no resolubles devuelven `None`.
+    """
+    if expr is None:
+        return None
+    s = expr.strip()
+    if not s:
+        return None
+
+    ternario = _dividir_ternario_nivel_superior(s)
+    if ternario is not None:
+        cond_expr, t_expr, f_expr = ternario
+        cond_val = _interpretar_booleano_php(cond_expr)
+        if cond_val is None:
+            return None
+        return _interpretar_booleano_php(t_expr if cond_val else f_expr)
+
+    if s.startswith("(") and s.endswith(")"):
+        interior, fin_idx = _extraer_bloque_balanceado(s, 0, "(", ")")
+        if fin_idx == len(s) - 1 and interior is not None:
+            return _interpretar_booleano_php(interior)
+
+    comp = _evaluar_comparacion_literal(s)
+    if comp is not None:
+        return comp
+
+    tokens = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i].isspace():
+            i += 1
+            continue
+        if s[i:i + 2] in ("&&", "||"):
+            tokens.append(s[i:i + 2])
+            i += 2
+            continue
+        if s[i] in ("!", "(", ")"):
+            tokens.append(s[i])
+            i += 1
+            continue
+        if s[i] in ("'", '"'):
+            q = s[i]
+            j = i + 1
+            chars = []
+            while j < n:
+                if s[j] == "\\" and j + 1 < n:
+                    chars.append(s[j + 1])
+                    j += 2
+                    continue
+                if s[j] == q:
+                    break
+                chars.append(s[j])
+                j += 1
+            if j >= n or s[j] != q:
+                return None
+            val_str = "".join(chars)
+            tokens.append(False if val_str in ("", "0") else True)
+            i = j + 1
+            continue
+        m = re.match(r"[A-Za-z0-9_]+", s[i:])
+        if not m:
+            return None
+        lit = m.group(0).lower()
+        if lit == "true":
+            tokens.append(True)
+        elif lit in ("false", "null", "0"):
+            tokens.append(False)
+        elif lit == "1":
+            tokens.append(True)
+        elif lit == "and":
+            tokens.append("&&")
+        elif lit == "or":
+            tokens.append("||")
+        else:
+            return None
+        i += len(m.group(0))
+
+    pos = 0
+
+    def parse_or():
+        nonlocal pos
+        val = parse_and()
+        if val is None:
+            return None
+        while pos < len(tokens) and tokens[pos] == "||":
+            pos += 1
+            rhs = parse_and()
+            if rhs is None:
+                return None
+            val = val or rhs
+        return val
+
+    def parse_and():
+        nonlocal pos
+        val = parse_not()
+        if val is None:
+            return None
+        while pos < len(tokens) and tokens[pos] == "&&":
+            pos += 1
+            rhs = parse_not()
+            if rhs is None:
+                return None
+            val = val and rhs
+        return val
+
+    def parse_not():
+        nonlocal pos
+        if pos < len(tokens) and tokens[pos] == "!":
+            pos += 1
+            sub = parse_not()
+            return None if sub is None else (not sub)
+        return parse_atom()
+
+    def parse_atom():
+        nonlocal pos
+        if pos >= len(tokens):
+            return None
+        tok = tokens[pos]
+        if isinstance(tok, bool):
+            pos += 1
+            return tok
+        if tok == "(":
+            pos += 1
+            sub = parse_or()
+            if sub is None or pos >= len(tokens) or tokens[pos] != ")":
+                return None
+            pos += 1
+            return sub
+        return None
+
+    res = parse_or()
+    if res is None or pos != len(tokens):
+        return None
+    return res
+
+
+def _extraer_literal_cadena_php(expr):
+    if not isinstance(expr, str):
+        return None
+    s = expr.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+        return s[1:-1]
+    return None
+
+
+def _extraer_entero_php(expr):
+    if not isinstance(expr, str):
+        return None
+    s = expr.strip()
+    if re.fullmatch(r"\d+", s):
+        return int(s)
+    return None
+
+
+def _parsear_asociativo_php(cuerpo):
+    campos = {}
+    for item in _dividir_elementos_nivel_superior(cuerpo):
+        prof_cor = prof_par = 0
+        in_str = None
+        sep = -1
+        i = 0
+        n = len(item)
+        while i < n:
+            ch = item[i]
+            if in_str is not None:
+                if ch == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if ch == in_str:
+                    in_str = None
+                i += 1
+                continue
+            if ch in ("'", '"'):
+                in_str = ch
+            elif ch == "[":
+                prof_cor += 1
+            elif ch == "]":
+                prof_cor = max(0, prof_cor - 1)
+            elif ch == "(":
+                prof_par += 1
+            elif ch == ")":
+                prof_par = max(0, prof_par - 1)
+            elif item[i:i + 2] == "=>" and prof_cor == 0 and prof_par == 0:
+                sep = i
+                break
+            i += 1
+        if sep == -1:
+            continue
+        k = _extraer_literal_cadena_php(item[:sep])
+        if k is not None:
+            campos[k] = item[sep + 2:].strip()
+    return campos
+
+
+def parsear_formats_php(contenido_php):
+    """Parsea `$formats = [ ... ];` de PvPoke y devuelve la lista de formatos normalizados."""
     return parsear_formats_php_con_avisos(contenido_php)["formatos"]
 
 
@@ -491,7 +686,20 @@ def parsear_formats_php_con_avisos(contenido_php):
             "formatos": [],
             "copas_activas": [],
             "dinamicas": [],
-            "avisos": ["No se encontró la definición `$formats = [...]` en formats.php."], "valido": False, }  idx_apertura = m.end() - 1 abre = limpio[idx_apertura] cierra = "]" if abre == "[" else ")" bloque_formats, _ = _extraer_bloque_balanceado(limpio, idx_apertura, abre, cierra) if bloque_formats is None: return { "formatos": [], "copas_activas": [], "dinamicas": [], "avisos": ["No se pudo cerrar el bloque `$formats` en formats.php (sintaxis truncada)."],
+            "avisos": ["No se encontró la definición `$formats = [...]` en formats.php."],
+            "valido": False,
+        }
+
+    idx_apertura = m.end() - 1
+    abre = limpio[idx_apertura]
+    cierra = "]" if abre == "[" else ")"
+    bloque_formats, _ = _extraer_bloque_balanceado(limpio, idx_apertura, abre, cierra)
+    if bloque_formats is None:
+        return {
+            "formatos": [],
+            "copas_activas": [],
+            "dinamicas": [],
+            "avisos": ["No se pudo cerrar el bloque `$formats` en formats.php (sintaxis truncada)."],
             "valido": False,
         }
 
