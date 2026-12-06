@@ -434,6 +434,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
     <p class="mu" style="margin:0 0 16px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
     <div class="ctl">
       <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
+      <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
@@ -666,7 +667,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 06/12/2026 05:21.
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 06/12/2026 05:32.
 <details><summary>Licencia de PvPoke (MIT)</summary><pre>MIT License
 
    Copyright (c) 2019 pvpoke
@@ -690,7 +691,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    SOFTWARE.</pre></details></div></footer>
 
 <script>
-const DATA_TS="06/12/2026 05:21";
+const DATA_TS="06/12/2026 05:32";
 const DATA_BASE="../";
 const INIT_VIEW="ranking-coupedusillage";
 const DATA={};
@@ -1126,7 +1127,6 @@ function renderHomeRankings(){
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
     return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   });
-  cards.push(`<a href="${esc(resolveSiteHref("#copas"))}" class="card-link"><h3>Todas las copas y ligas →</h3><p>Explora el directorio completo con las copas activas y el archivo histórico.</p></a>`);
   $("home-rankings").innerHTML=cards.join("");
 }
 
@@ -3102,7 +3102,7 @@ renderHomeRankings();
 initSelectors();
 initTypeSelectors();
 if(DATA_BASE&&DATA_BASE!=="../"){
-  document.querySelectorAll("header .logo, .view .back, nav[aria-label=\"Secciones\"] a").forEach(a=>{
+  document.querySelectorAll("header .logo, .view .back, .btn-cups, nav[aria-label=\"Secciones\"] a").forEach(a=>{
     const cur=a.getAttribute("href");
     if(cur)a.setAttribute("href",resolveSiteHref(cur));
   });
