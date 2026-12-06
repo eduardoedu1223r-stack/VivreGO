@@ -1,0 +1,167 @@
+"""Punto único de verdad compartido por build_data y validar.
+
+Centraliza: carga del módulo `formats_php`, resolución de rutas de `formats.php`, constantes de PC,
+límite visible del ranking, plantillas HTML candidatas y marcadores obligatorios, mapas de tipos
+(ES/colores) y la normalización estricta de booleanos de eventos.
+
+Se importa con `import shared_config` o `import shared_config_5` (los scripts viven en scripts/,
+que ya está en sys.path cuando se ejecuta el build o el validador). No tiene efectos secundarios
+al importarse.
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+
+# --- Carga de formats_php ---------------------------------------------------------------------
+# Nombres de archivo aceptados (el primero que exista gana).
+FORMATS_PHP_CANDIDATES = (
+    "formats_php.py",
+    "formats_php_3_corregido_5.py",
+    "formats_php_3_corregido.py",
+)
+
+# Orden canónico único para resolver `formats.php` en el directorio base de datos de PvPoke.
+FORMATS_PHP_REL_CANDIDATES = (
+    Path("formats.php"),
+    Path("gamemaster") / "formats.php",
+)
+
+
+def rutas_candidatas_formats_php(base_dir):
+    """Devuelve las rutas candidatas de `formats.php` bajo `base_dir` en orden de prioridad."""
+    base = Path(base_dir)
+    return tuple(base / rel for rel in FORMATS_PHP_REL_CANDIDATES)
+
+
+def resolver_ruta_formats_php(base_dir):
+    """Devuelve la primera ruta existente de `formats.php` bajo `base_dir`, o `None` si no existe."""
+    for candidato in rutas_candidatas_formats_php(base_dir):
+        if candidato.exists():
+            return candidato
+    return None
+
+
+def cargar_modulo_formats_php(scripts_dir=SCRIPTS_DIR):
+    """Importa `formats_php` (módulo normal) o lo carga desde un archivo de `scripts/`."""
+    try:
+        import formats_php as mod  # type: ignore
+        return mod
+    except ImportError:
+        pass
+    for nombre in FORMATS_PHP_CANDIDATES:
+        ruta = Path(scripts_dir) / nombre
+        if not ruta.exists():
+            continue
+        spec = importlib.util.spec_from_file_location("formats_php", ruta)
+        if spec is None or spec.loader is None:
+            continue
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["formats_php"] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    raise ImportError(
+        f"No se encontró formats_php en {scripts_dir} (probados: {', '.join(FORMATS_PHP_CANDIDATES)})."
+    )
+
+
+# --- Constantes de PC / ligas -----------------------------------------------------------------
+PC_SOPORTADOS = (500, 1500, 2500, 10000)
+LIMITES_PC_SOPORTADOS = list(PC_SOPORTADOS)      # alias histórico de build_data
+LIGAS_PRINCIPALES = frozenset({"super", "ultra", "master"})
+PC_LIGAS_PRINCIPALES = (1500, 2500, 10000)
+MIN_POKEMON_LIGA = 50
+MAX_POKEMON_LIGA = 200
+MAX_META_TEAMS = 12
+
+# --- Límite visible del ranking (backend -> frontend) -----------------------------------------
+# El build lo inyecta en la plantilla mediante el marcador __RANKING_LIMIT__.
+RANKING_VISIBLE_LIMIT_DEFECTO = 200
+DEFAULT_RANKING_VISIBLE_LIMIT = RANKING_VISIBLE_LIMIT_DEFECTO
+RANKING_LIMIT_MIN, RANKING_LIMIT_MAX = 10, 2000
+
+
+def limite_ranking_desde_config(cfg, defecto=RANKING_VISIBLE_LIMIT_DEFECTO):
+    """Lee `ranking_visible_limit` de config.json (opcional). Lanza ValueError si no es válido."""
+    if not isinstance(cfg, dict) or cfg.get("ranking_visible_limit") is None:
+        return defecto
+    valor = cfg["ranking_visible_limit"]
+    if isinstance(valor, bool) or not isinstance(valor, int) or not (RANKING_LIMIT_MIN <= valor <= RANKING_LIMIT_MAX):
+        raise ValueError(
+            f'"ranking_visible_limit" debe ser un entero entre {RANKING_LIMIT_MIN} y {RANKING_LIMIT_MAX} (recibido: {valor!r})'
+        )
+    return valor
+
+
+# --- Plantilla HTML ---------------------------------------------------------------------------
+# Primero los nombres activos/corregidos (_5 y variantes); después las versiones anteriores.
+TEMPLATE_CANDIDATES = (
+    "template_corregido_5.html",
+    "template_corregido.html",
+    "template.html",
+    "template_12.html",
+    "template_11.html",
+    "template_8.html",
+    "template_7.html",
+    "template_6.html",
+    "template_5.html",
+)
+MARCADORES_PLANTILLA_REQUERIDOS = (
+    "__PAGE_TITLE__",
+    "__PAGE_DESC__",
+    "__CANONICAL_URL__",
+    "__DATA_BASE__",
+    "__INIT_VIEW__",
+    "__SSR_GRID__",
+    "__TS__",
+    "__LIC__",
+    "__RANKING_LIMIT__",
+    "/*__LEAGUE_META__*/{}",
+)
+# Marcadores opcionales: la plantilla funciona sin ellos (usa valores por defecto internos).
+MARCADORES_JSON_OPCIONALES = ("/*__TYPE_MAPS__*/{}",)
+
+
+def resolver_plantilla_html(scripts_dir=SCRIPTS_DIR):
+    for nombre in TEMPLATE_CANDIDATES:
+        p = Path(scripts_dir) / nombre
+        if p.exists():
+            return p
+    return Path(scripts_dir) / TEMPLATE_CANDIDATES[0]
+
+
+# --- Mapas de tipos (fuente canónica; el build inyecta /*__TYPE_MAPS__*/{} y el SSR los usa) ---
+TIPOS_ES = {
+    "normal": "Normal", "fire": "Fuego", "water": "Agua", "electric": "Eléctrico",
+    "grass": "Planta", "ice": "Hielo", "fighting": "Lucha", "poison": "Veneno",
+    "ground": "Tierra", "flying": "Volador", "psychic": "Psíquico", "bug": "Bicho",
+    "rock": "Roca", "ghost": "Fantasma", "dragon": "Dragón", "dark": "Siniestro",
+    "steel": "Acero", "fairy": "Hada",
+}
+TIPOS_COLOR = {
+    "normal": "#a8a878", "fire": "#f08030", "water": "#6890f0", "electric": "#f8d030",
+    "grass": "#78c850", "ice": "#98d8d8", "fighting": "#c03028", "poison": "#a040a0",
+    "ground": "#e0c068", "flying": "#a890f0", "psychic": "#f85888", "bug": "#a8b820",
+    "rock": "#b8a038", "ghost": "#705898", "dragon": "#7038f8", "dark": "#705848",
+    "steel": "#b8b8d0", "fairy": "#ee99ac",
+}
+
+# --- Eventos: booleanos estrictos -------------------------------------------------------------
+CAMPOS_BOOL_EVENTO = ("todo_el_dia", "destacado", "variocolor")
+_BOOL_TEXTO = {"true": True, "false": False}
+
+
+def normalizar_booleano_estricto(valor):
+    """Devuelve `(bool|None, fue_normalizado)`.
+
+    - `bool` real -> (valor, False).
+    - Los textos exactos "true"/"false" (sin distinguir mayúsculas) se normalizan -> (bool, True).
+    - Cualquier otra cosa ("si", "no", 1, "0", "", None...) es ambigua -> (None, False).
+    Evita que `bool("false")` evalúe a True.
+    """
+    if isinstance(valor, bool):
+        return valor, False
+    if isinstance(valor, str) and valor.strip().lower() in _BOOL_TEXTO:
+        return _BOOL_TEXTO[valor.strip().lower()], True
+    return None, False

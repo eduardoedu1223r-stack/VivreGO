@@ -1,15 +1,22 @@
 {
+<<<<<<< Updated upstream
   "timestamp_utc": "2026-12-05T06:27:40.812414+00:00",
   "estado": "OK_CON_ADVERTENCIAS",
+=======
+  "timestamp_utc": "2026-12-05T20:34:46.173898+00:00",
+  "estado": "OPTIMO",
+>>>>>>> Stashed changes
   "resumen": {
     "pokemon_cargados": 1753,
     "movimientos_cargados": 358,
     "eventos_cargados": 22,
-    "formatos_totales": 6,
+    "formatos_totales": 34,
     "formatos_incompletos": 0,
-    "total_warnings": 42
+    "archivos_truncados_top": 190,
+    "total_warnings": 0
   },
   "formatos_incompletos": {},
+<<<<<<< Updated upstream
   "warnings": [
     {
       "archivo": "datos_pvpoke/rankings/all/overall/rankings-1500.json",
@@ -180,10 +187,14 @@
       "detalle": "Truncado de 474 a 250 entradas"
     }
   ],
+=======
+  "warnings": [],
+>>>>>>> Stashed changes
   "detalle_formatos": {
     "great": {
       "nombre": "Liga Super",
       "es_principal": true,
+      "es_activa": true,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
@@ -199,6 +210,7 @@
     "ultra": {
       "nombre": "Liga Ultra",
       "es_principal": true,
+      "es_activa": true,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
@@ -214,6 +226,7 @@
     "master": {
       "nombre": "Liga Master",
       "es_principal": true,
+      "es_activa": true,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
@@ -227,8 +240,9 @@
       "roles_invalidos": []
     },
     "mega_1500": {
-      "nombre": "Mega Great League (1500 PC)",
+      "nombre": "Liga Super (Mega) (1500 PC)",
       "es_principal": false,
+      "es_activa": true,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
@@ -242,8 +256,9 @@
       "roles_invalidos": []
     },
     "mega_2500": {
-      "nombre": "Mega Ultra League (2500 PC)",
+      "nombre": "Liga Ultra (Mega) (2500 PC)",
       "es_principal": false,
+      "es_activa": true,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
@@ -257,8 +272,451 @@
       "roles_invalidos": []
     },
     "mega_10000": {
-      "nombre": "Mega Master League (10000 PC)",
+      "nombre": "Liga Master (Mega) (10000 PC)",
       "es_principal": false,
+      "es_activa": true,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "spectral": {
+      "nombre": "Battle Frontier (Spectral)",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 189,
+        "leads": 189,
+        "closers": 189,
+        "switches": 189,
+        "chargers": 189,
+        "attackers": 189,
+        "consistency": 189
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "cauldron": {
+      "nombre": "Battle Frontier (Cauldron)",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "battlefrontiermaster": {
+      "nombre": "Battle Frontier (Master)",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "fable": {
+      "nombre": "Devon Fable Cup",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "gymbreakers": {
+      "nombre": "Gymbreakers Invitational Season 7",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "catch": {
+      "nombre": "Copa Captura",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "chrysalis": {
+      "nombre": "Copa Chrysalis",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "classic_10000": {
+      "nombre": "Copa Classic",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "classic_1500": {
+      "nombre": "Copa Classic",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "classic_2500": {
+      "nombre": "Copa Classic",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "classic_500": {
+      "nombre": "Copa Classic",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "colormega": {
+      "nombre": "Megacopa Color",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "copadiluvio": {
+      "nombre": "Copa Diluvio",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 140,
+        "leads": 140,
+        "closers": 140,
+        "switches": 140,
+        "chargers": 140,
+        "attackers": 140,
+        "consistency": 140
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "coupedusillage": {
+      "nombre": "Copa Estela",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 225,
+        "leads": 225,
+        "closers": 225,
+        "switches": 225,
+        "chargers": 225,
+        "attackers": 225,
+        "consistency": 225
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "fantasy": {
+      "nombre": "Copa Fantasía",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 197,
+        "leads": 197,
+        "closers": 197,
+        "switches": 197,
+        "chargers": 197,
+        "attackers": 197,
+        "consistency": 197
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "halloweenmega": {
+      "nombre": "Megacopa de Halloween",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "laic2027": {
+      "nombre": "Copa Laic2027",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "laic2027gbl": {
+      "nombre": "Copa Laic2027Gbl",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "little": {
+      "nombre": "Copa Chica",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "premier_10000": {
+      "nombre": "Liga Liga Premier",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "premier_1500": {
+      "nombre": "Liga Liga Premier",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "premier_2500": {
+      "nombre": "Liga Liga Premier",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "premier_500": {
+      "nombre": "Liga Liga Premier",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "remix": {
+      "nombre": "Copa Remix",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "retro": {
+      "nombre": "Copa Retro",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "trail": {
+      "nombre": "Copa Sendero",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 250,
+        "leads": 250,
+        "closers": 250,
+        "switches": 250,
+        "chargers": 250,
+        "attackers": 250,
+        "consistency": 250
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "tsuki": {
+      "nombre": "Copa Tsuki",
+      "es_principal": false,
+      "es_activa": false,
+      "roles_ok": {
+        "overall": 207,
+        "leads": 207,
+        "closers": 207,
+        "switches": 207,
+        "chargers": 207,
+        "attackers": 207,
+        "consistency": 207
+      },
+      "roles_faltantes": [],
+      "roles_invalidos": []
+    },
+    "willpower": {
+      "nombre": "Copa Voluntad",
+      "es_principal": false,
+      "es_activa": false,
       "roles_ok": {
         "overall": 250,
         "leads": 250,
