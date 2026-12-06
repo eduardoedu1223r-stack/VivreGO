@@ -97,6 +97,7 @@ def limite_ranking_desde_config(cfg, defecto=RANKING_VISIBLE_LIMIT_DEFECTO):
 # --- Plantilla HTML ---------------------------------------------------------------------------
 # Primero los nombres activos/corregidos (_5 y variantes); después las versiones anteriores.
 TEMPLATE_CANDIDATES = (
+    "template_3.html",
     "template_corregido_5.html",
     "template_corregido.html",
     "template.html",

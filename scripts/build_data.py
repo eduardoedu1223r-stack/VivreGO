@@ -58,6 +58,52 @@ FORMATOS_DESC = {
     "master": "Clasificación a nivel 50 sin límite de PC.",
 }
 
+FORMATOS_META = {
+    "super": {
+        "short": "Meta abierto hasta 1500 PC.",
+        "desc": (
+            "Los mejores Pokémon y ataques del meta abierto a 1500 PC. "
+            "Ideal para aprender conteos de energía, cambios seguros y núcleos equilibrados."
+        ),
+    },
+    "ultra": {
+        "short": "Clasificación y ataques hasta 2500 PC.",
+        "desc": (
+            "Clasificación y movimientos recomendados hasta 2500 PC. "
+            "Suele exigir mayor inversión en polvo estelar o Caramelos XL."
+        ),
+    },
+    "master": {
+        "short": "Nivel 50 sin límite de PC.",
+        "desc": (
+            "Clasificación a nivel 50 sin límite de PC. "
+            "Predominan especies legendarias, singulares y estadísticas base altas."
+        ),
+    },
+}
+
+
+def construir_textos_formato(slug, titulo, es_copa=False, activa=True):
+    limpio = _normalizar_slug_copa(slug or "")
+    base_slug = re.sub(r"_\d+$", "", limpio)
+    meta = FORMATOS_META.get(limpio) or FORMATOS_META.get(base_slug)
+    if meta:
+        return meta["short"], meta["desc"]
+    if es_copa and activa:
+        return (
+            f"Copa activa ({titulo}).",
+            f"Clasificación y movimientos recomendados para {titulo}. Revisa las restricciones vigentes antes de armar tu equipo.",
+        )
+    if es_copa and not activa:
+        return (
+            f"Archivo: {titulo}.",
+            f"Formato temático o de temporada anterior ({titulo}). Se mantiene como referencia histórica.",
+        )
+    return (
+        f"Formato PvP: {titulo}.",
+        f"Clasificación y movimientos recomendados para {titulo}.",
+    )
+
 # Mapeo de los nombres en inglés de los roles de PvPoke a nuestras claves en español.
 ROLES_PVPOKE = {
     "overall": "general",
@@ -1282,12 +1328,12 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         )
 
         titulo_copa = formatear_titulo_formato(slug_limpio)
-        desc_copa = formatear_desc_formato(slug_limpio, titulo_copa, es_copa=True, activa=es_activa)
+        short_copa, desc_copa = construir_textos_formato(slug_limpio, titulo_copa, es_copa=True, activa=es_activa)
         cap_txt = f"para {pc_copa} PC con su mejor IV" if pc_copa < 10000 else "sin límite de PC"
 
         extra_leagues_meta[slug_limpio] = {
             "label": titulo_copa,
-            "short": titulo_copa,
+            "short": short_copa,
             "capTxt": cap_txt,
             "desc": desc_copa,
             "isCup": True,

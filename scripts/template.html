@@ -431,7 +431,8 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2 id="rk-title">Ranking PvP</h2>
     <p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
-    <p class="mu" style="margin:0 0 16px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
+    <p class="mu" style="margin:0 0 6px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
+    <p class="mu" id="rk-long-desc" style="margin:0 0 16px"></p>
     <div class="ctl">
       <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
@@ -900,11 +901,11 @@ const RANKING_PAGE_SIZE=(()=>{const n=parseInt("__RANKING_LIMIT__",10);return Nu
 let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
 
 function getLeagueKeys(){
-  const extraKeys=Object.keys(EXTRA_LEAGUES);
-  if(extraKeys.length)return extraKeys;
   const base=["super","ultra","master"];
-  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length);
-  return base.concat(extras);
+  const extraKeys=Object.keys(EXTRA_LEAGUES);
+  const dataExtras=Object.keys(DATA).filter(k=>!base.includes(k)&&!extraKeys.includes(k)&&Array.isArray(DATA[k])&&DATA[k].length);
+  const combined=base.concat(extraKeys.filter(k=>!base.includes(k))).concat(dataExtras);
+  return Array.from(new Set(combined));
 }
 
 function getGroupedLeagueKeys(){
@@ -949,7 +950,7 @@ function renderAllCupsDirectory(){
         :variant==="main"
           ?'<span class="tag">Principal</span>'
           :'<span class="tag gold">Archivo</span>';
-      return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="cup-btn ${cls}"><div class="cup-btn-info"><span class="cup-btn-title">${esc(info.label)}</span><span class="cup-btn-desc">${esc(info.desc||"")}</span></div><div class="cup-btn-side">${badge}<span>→</span></div></a>`;
+      return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="cup-btn ${cls}"><div class="cup-btn-info"><span class="cup-btn-title">${esc(info.label)}</span><span class="cup-btn-desc">${esc(info.short||info.desc||"")}</span></div><div class="cup-btn-side">${badge}<span>→</span></div></a>`;
     }).join("");
     return `<section class="cups-sec"><div class="cups-sec-head"><h3>${esc(title)} (${filtered.length})</h3><span class="mu" style="margin:0">${esc(subtitle)}</span></div><div class="cups-grid">${items}</div></section>`;
   };
@@ -1019,7 +1020,11 @@ function grid(resetScroll=true){
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
   const info=LEAGUES[lg];
   $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
-  $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
+  $("rk-desc").textContent=(info&&(info.short||info.desc))||(info?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.");
+  const longEl=$("rk-long-desc");
+  if(longEl){
+    longEl.textContent=(info&&info.desc)?info.desc:"Clasificación y movimientos recomendados según los datos de PvPoke.";
+  }
   if(LEAGUE_STATE[lg]==="loading"){
     const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
     if(!hasSsr){
