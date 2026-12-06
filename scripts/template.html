@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Selector de formato de ranking</title>
+  <title>__PAGE_TITLE__</title>
+  <meta name="description" content="__PAGE_DESC__" />
+  <link rel="canonical" href="__CANONICAL_URL__" />
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -33,7 +35,7 @@
     }
   </style>
 </head>
-<body>
+<body data-init-view="__INIT_VIEW__" data-ts="__TS__" data-lic="__LIC__" data-ranking-limit="__RANKING_LIMIT__">
   <div class="controls">
     <label for="rfmt">Formato:</label>
     <select id="rfmt">
@@ -42,11 +44,22 @@
       <option value="master">Liga Master</option>
     </select>
   </div>
-  <div id="grid"></div>
+  <div id="grid">__SSR_GRID__</div>
 
   <script>
     const DATA_BASE = "";
-    const RANKING_PAGE_SIZE = 25;
+    const PAGE_TITLE = "__PAGE_TITLE__";
+    const PAGE_DESC = "__PAGE_DESC__";
+    const CANONICAL_URL = "__CANONICAL_URL__";
+    const INIT_VIEW = "__INIT_VIEW__";
+    const BUILD_TS = "__TS__";
+    const LIC_INFO = "__LIC__";
+    const RANKING_PAGE_SIZE = Number("__RANKING_LIMIT__") || 25;
+    const LEAGUE_META = /*__LEAGUE_META__*/{};
+    const TYPE_MAPS = /*__TYPE_MAPS__*/{};
+    const TN = TYPE_MAPS.TN || {};
+    const TC = TYPE_MAPS.TC || {};
+
     let ACTIVE_RANKING_LEAGUE = "super";
     let ACTIVE_SPECIES_FILTER = "";
     let RANKING_VISIBLE_LIMIT = RANKING_PAGE_SIZE;
