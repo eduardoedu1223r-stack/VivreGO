@@ -79,7 +79,14 @@ resolver_copas_activas_desde_config = _MOD_FORMATS_PHP.resolver_copas_activas_de
 resolver_copas_activas_detallado = _MOD_FORMATS_PHP.resolver_copas_activas_detallado
 
 # Nombres aceptados para el script de build (el primero que exista).
-BUILD_SCRIPT_CANDIDATES = ("build_data.py", "build_data_2.py", "build_data_3.py", "build_data_corregido.py")
+BUILD_SCRIPT_CANDIDATES = (
+    "build_data.py",
+    "build_data_8.py",
+    "build_data_7.py",
+    "build_data_2.py",
+    "build_data_3.py",
+    "build_data_corregido.py",
+)
 
 _ISO_FECHA_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$"
@@ -232,7 +239,6 @@ def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None
             elif fin < ini:
                 errs.append(f"{et} ({ev.get('titulo')}): «fin» es anterior a «inicio».")
         for campo in CAMPOS_BOOL_EVENTO:
-            # bool("false") es True en Python: solo se aceptan booleanos JSON reales (true/false).
             if campo in ev and not isinstance(ev[campo], bool):
                 errs.append(
                     f"{et} ({ev.get('titulo', '?')}): «{campo}» debe ser el booleano true o false "
@@ -301,7 +307,7 @@ def validar_copas(base, pk_idx=None, mv_idx=None, config_dir=CONFIG_DIR, lista_e
         if not isinstance(cfg, dict):
             return
     except (OSError, ValueError, TypeError):
-        return  # el modo 'fuentes' ya informa de un config.json roto
+        return
 
     copas = _resolver_copas_activas(base, cfg, lista_errores=errs, lista_avisos=avs)
     raiz = Path(base) / "rankings"
@@ -473,6 +479,20 @@ class _GridSSRParser(HTMLParser):
         return "".join(self._chunks)
 
 
+def _carpeta_copa_esperada(lg_key, meta):
+    """Alinea la carpeta esperada `dist/copa-<slug>/` con la convención de `build_data`."""
+    if isinstance(meta, dict):
+        url_meta = meta.get("url")
+        if isinstance(url_meta, str) and url_meta.strip():
+            limpio_url = url_meta.strip().strip("/")
+            if limpio_url.startswith("copa-"):
+                slug_url = _normalizar_slug_copa(limpio_url[len("copa-"):])
+                if slug_url:
+                    return f"copa-{slug_url}"
+    slug_limpio = _normalizar_slug_copa(str(lg_key))
+    return f"copa-{slug_limpio}" if slug_limpio else ""
+
+
 def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     """Verificación post-build sobre dist/:
     1. La cantidad (y claves) de dist/data/liga_*.json coincide con EXTRA_LEAGUES en dist/index.html.
@@ -546,9 +566,9 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     if isinstance(extra_leagues, dict):
         for lg_key, meta in extra_leagues.items():
             if isinstance(meta, dict) and meta.get("isCup") and meta.get("active"):
-                slug_limpio = re.sub(r"[^a-z0-9-]+", "-", str(lg_key).lower()).strip("-")
-                if slug_limpio and not (dist_dir / f"copa-{slug_limpio}").is_dir():
-                    errs.append(f"dist/copa-{slug_limpio}/: falta carpeta estática para copa activa '{lg_key}'.")
+                carpeta_esp = _carpeta_copa_esperada(lg_key, meta)
+                if carpeta_esp and not (dist_dir / carpeta_esp).is_dir():
+                    errs.append(f"dist/{carpeta_esp}/: falta carpeta estática para copa activa '{lg_key}'.")
 
     for copa_dir in carpetas_copa:
         copa_index = copa_dir / "index.html"
@@ -563,6 +583,12 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
 
         if "__SSR_GRID__" in copa_html:
             errs.append(f"dist/{copa_dir.name}/index.html: el marcador __SSR_GRID__ quedó sin reemplazar.")
+            continue
+        if "/*__LEAGUE_META__*/" in copa_html:
+            errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__LEAGUE_META__*/{{}} quedó sin reemplazar.")
+            continue
+        if "/*__TYPE_MAPS__*/" in copa_html:
+            errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__TYPE_MAPS__*/{{}} quedó sin reemplazar.")
             continue
 
         parser = _GridSSRParser()
@@ -616,7 +642,7 @@ def main():
     for e in errs:
         print(f"::error::{e}")
     if errs:
-        print(f"\nValidación FALLIDA ({len(errores)} error/es). No se publica nada.")
+        print(f"\nValidación FALLIDA ({len(errs)} error/es). No se publica nada.")
         sys.exit(1)
     etiqueta_ok = f"{modo} + --check-dist" if (check_dist and modo != "dist") else modo
     print(f"Validación '{etiqueta_ok}' correcta.")

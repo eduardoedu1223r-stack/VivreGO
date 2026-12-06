@@ -18,6 +18,8 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 # Nombres de archivo aceptados (el primero que exista gana).
 FORMATS_PHP_CANDIDATES = (
     "formats_php.py",
+    "formats_php_7.py",
+    "formats_php_6.py",
     "formats_php_3_corregido_5.py",
     "formats_php_3_corregido.py",
 )
@@ -95,8 +97,11 @@ def limite_ranking_desde_config(cfg, defecto=RANKING_VISIBLE_LIMIT_DEFECTO):
 
 
 # --- Plantilla HTML ---------------------------------------------------------------------------
-# Primero los nombres activos/corregidos (_5 y variantes); después las versiones anteriores.
+# Prioriza las versiones más recientes primero y mantiene compatibilidad con anteriores.
 TEMPLATE_CANDIDATES = (
+    "template_7.html",
+    "template_6.html",
+    "template_5.html",
     "template_3.html",
     "template_corregido_5.html",
     "template_corregido.html",
@@ -104,9 +109,6 @@ TEMPLATE_CANDIDATES = (
     "template_12.html",
     "template_11.html",
     "template_8.html",
-    "template_7.html",
-    "template_6.html",
-    "template_5.html",
 )
 MARCADORES_PLANTILLA_REQUERIDOS = (
     "__PAGE_TITLE__",

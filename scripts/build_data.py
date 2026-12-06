@@ -83,6 +83,12 @@ FORMATOS_META = {
 }
 
 
+def nombre_carpeta_copa(slug):
+    """Devuelve el nombre de carpeta canónico para una copa (`copa-<slug_normalizado>`)."""
+    limpio = _normalizar_slug_copa(slug or "")
+    return f"copa-{limpio}" if limpio else ""
+
+
 def construir_textos_formato(slug, titulo, es_copa=False, activa=True):
     limpio = _normalizar_slug_copa(slug or "")
     base_slug = re.sub(r"_\d+$", "", limpio)
@@ -103,6 +109,7 @@ def construir_textos_formato(slug, titulo, es_copa=False, activa=True):
         f"Formato PvP: {titulo}.",
         f"Clasificación y movimientos recomendados para {titulo}.",
     )
+
 
 # Mapeo de los nombres en inglés de los roles de PvPoke a nuestras claves en español.
 ROLES_PVPOKE = {
@@ -268,7 +275,7 @@ NOMBRES_ESPECIE = {
     "kyurem_white": "Kyurem Blanco",
 }
 
-# Traducciones de ataques rápidos y cargados de PvPoke (en inglés -> español).
+# Traducciones únicas y deduplicadas de ataques rápidos y cargados de PvPoke (en inglés -> español).
 # Si un ataque no está aquí, se formatea en Title Case como respaldo.
 ATAQUES_ES = {
     # --- Ataques rápidos ---
@@ -284,6 +291,7 @@ ATAQUES_ES = {
     "Confusion": "Confusión",
     "Counter": "Contraataque",
     "Cut": "Corte",
+    "Double Kick": "Doble Patada",
     "Dragon Breath": "Dragoaliento",
     "Dragon Tail": "Cola Dragón",
     "Ember": "Ascuas",
@@ -294,6 +302,7 @@ ATAQUES_ES = {
     "Fire Spin": "Giro Fuego",
     "Frost Breath": "Aliento Helado",
     "Fury Cutter": "Corte Furia",
+    "Fury Cutter (Shadow)": "Corte Furia",
     "Gust": "Tornado",
     "Hex": "Infortunio",
     "Hidden Power": "Poder Oculto",
@@ -320,7 +329,9 @@ ATAQUES_ES = {
     "Rock Smash": "Golpe Roca",
     "Rock Throw": "Lanzarrocas",
     "Rollout": "Desenrollar",
+    "Rollout (Shadow)": "Desenrollar",
     "Sand Attack": "Ataque Arena",
+    "Sand Tomb": "Bucle Arena",
     "Scratch": "Arañazo",
     "Shadow Claw": "Garra Umbría",
     "Smack Down": "Antiaéreo",
@@ -341,18 +352,17 @@ ATAQUES_ES = {
     "Wing Attack": "Ataque Ala",
     "Yawn": "Bostezo",
     "Zen Headbutt": "Cabezazo Zen",
-    "Double Kick": "Doble Patada",
-    "Rollout (Shadow)": "Desenrollar",
-    "Fury Cutter (Shadow)": "Corte Furia",
-    "Sand Tomb": "Bucle Arena",
     # --- Ataques cargados ---
     "Aerial Ace": "Golpe Aéreo",
     "Air Cutter": "Aire Afilado",
     "Ancient Power": "Poder Pasado",
+    "Aqua Cutter": "Acua Tajo",
     "Aqua Jet": "Acua Jet",
     "Aqua Tail": "Acua Cola",
+    "Armor Cannon": "Cañón Armadura",
     "Aura Sphere": "Esfera Aural",
     "Avalanche": "Alud",
+    "Bitter Blade": "Espada Lamento",
     "Blast Burn": "Anillo Ígneo",
     "Blaze Kick": "Patada Ígnea",
     "Blizzard": "Ventisca",
@@ -365,6 +375,7 @@ ATAQUES_ES = {
     "Bubble Beam": "Rayo Burbuja",
     "Bug Buzz": "Zumbido",
     "Bulldoze": "Terratemblor",
+    "Chilling Water": "Agua Fría",
     "Close Combat": "A Bocajarro",
     "Crabhammer": "Martillazo",
     "Cross Chop": "Tajo Cruzado",
@@ -377,6 +388,7 @@ ATAQUES_ES = {
     "Discharge": "Chispazo",
     "Doom Desire": "Deseo Oculto",
     "Draco Meteor": "Cometa Draco",
+    "Dragon Ascent": "Ascenso Draco",
     "Dragon Claw": "Garra Dragón",
     "Dragon Pulse": "Pulso Dragón",
     "Drain Punch": "Puño Drenaje",
@@ -388,7 +400,6 @@ ATAQUES_ES = {
     "Earthquake": "Terremoto",
     "Energy Ball": "Energibola",
     "Feather Dance": "Danza Pluma",
-    "Feint Attack": "Finta",
     "Fell Stinger": "Aguijón Letal",
     "Flame Charge": "Nitrocarga",
     "Flamethrower": "Lanzallamas",
@@ -400,26 +411,33 @@ ATAQUES_ES = {
     "Freeze-Dry": "Liofilización",
     "Frenzy Plant": "Planta Feroz",
     "Frustration": "Frustración",
+    "Fusion Bolt": "Rayo Fusión",
+    "Fusion Flare": "Llama Fusión",
     "Future Sight": "Premonición",
+    "Gale Wings": "Alas Vendaval",
     "Giga Impact": "Gigaimpacto",
+    "Glaciate": "Mundo Gélido",
     "Grass Knot": "Hierba Lazo",
     "Gunk Shot": "Lanza Mugre",
     "Gyro Ball": "Giro Bola",
+    "Heart Stamp": "Corazón",
     "Heat Wave": "Onda Ígnea",
     "Heavy Slam": "Cuerpo Pesado",
     "High Horsepower": "Fuerza Equina",
+    "Horn Leech": "Asta Drenaje",
     "Hurricane": "Vendaval",
     "Hydro Cannon": "Hidrocañón",
     "Hydro Pump": "Hidrobomba",
     "Hyper Beam": "Hiperrayo",
     "Hyper Fang": "Hipercolmillo",
     "Ice Beam": "Rayo Hielo",
+    "Ice Burn": "Llama Gélida",
     "Ice Punch": "Puño Hielo",
+    "Icicle Spear": "Carámbano",
     "Icy Wind": "Viento Hielo",
     "Iron Head": "Cabeza de Hierro",
     "Leaf Blade": "Hoja Aguda",
     "Leaf Storm": "Lluevehojas",
-    "Leaf Tornado": "Ciclón de Hojas",
     "Liquidation": "Hidroariete",
     "Low Sweep": "Puntapié",
     "Lunge": "Plancha",
@@ -430,36 +448,46 @@ ATAQUES_ES = {
     "Meteor Mash": "Puño Meteoro",
     "Mirror Shot": "Disparo Espejo",
     "Moonblast": "Fuerza Lunar",
+    "Moongeist Beam": "Rayo Umbrío",
     "Mud Bomb": "Bomba Lodo",
     "Muddy Water": "Agua Lodosa",
+    "Mystical Fire": "Llama Embrujada",
     "Night Shade": "Tinieblas",
     "Night Slash": "Tajo Umbrío",
     "Oblivion Wing": "Ala Mortífera",
     "Ominous Wind": "Viento Aciago",
+    "Origin Pulse": "Pulso Primigenio",
     "Outrage": "Enfado",
     "Overheat": "Sofoco",
+    "Palpitoad": "Palpitoad",
     "Parabolic Charge": "Carga Parábola",
     "Payback": "Vendetta",
     "Petal Blizzard": "Tormenta Floral",
+    "Pin Missile": "Pin Misil",
     "Play Rough": "Carantoña",
     "Poison Fang": "Colmillo Veneno",
+    "Poltergeist": "Poltergeist",
     "Power Gem": "Joya de Luz",
     "Power Whip": "Latigazo",
     "Power-Up Punch": "Puño Incremento",
+    "Precipice Blades": "Filo del Abismo",
     "Psybeam": "Psicorrayo",
     "Psychic": "Psíquico",
     "Psychic Fangs": "Psicocolmillo",
+    "Psyshock": "Psicocarga",
     "Psystrike": "Onda Mental",
     "Razor Shell": "Concha Filo",
     "Return": "Retroceso",
+    "Roar of Time": "Distorsión",
     "Rock Blast": "Pedrada",
     "Rock Slide": "Avalancha",
     "Rock Tomb": "Tumba Rocas",
     "Rock Wrecker": "Derribarrocas",
+    "Rolling Kick": "Patada Giro",
     "Sacred Fire": "Fuego Sagrado",
     "Sacred Sword": "Espada Santa",
-    "Sand Tomb": "Bucle Arena",
     "Scald": "Escaldar",
+    "Scorching Sands": "Arenas Ardientes",
     "Seed Bomb": "Bomba Germen",
     "Shadow Ball": "Bola Sombra",
     "Shadow Bone": "Hueso Sombrío",
@@ -471,59 +499,30 @@ ATAQUES_ES = {
     "Sludge": "Residuos",
     "Sludge Bomb": "Bomba Lodo",
     "Sludge Wave": "Onda Tóxica",
-    "Smack Down": "Antiaéreo",
     "Solar Beam": "Rayo Solar",
     "Spacial Rend": "Corte Vacío",
     "Sparkling Aria": "Aria Burbuja",
-    "Stomp": "Pisotón",
     "Stone Edge": "Roca Afilada",
+    "Stomp": "Pisotón",
     "Struggle": "Combate",
     "Submission": "Sumisión",
+    "Sunsteel Strike": "Meteoimpacto",
     "Superpower": "Fuerza Bruta",
     "Surf": "Surf",
     "Swift": "Rapidez",
     "Synchronoise": "Sincrorruido",
-    "Take Down": "Derribo",
     "Thunder": "Trueno",
     "Thunder Punch": "Puño Trueno",
     "Thunderbolt": "Rayo",
     "Trailblaze": "Alborada",
     "Tri Attack": "Triataque",
+    "Triple Axel": "Triple Axel",
     "Twister": "Ciclón",
+    "V-create": "V de Fuego",
     "Vice Grip": "Agarre",
     "Wild Charge": "Voltio Cruel",
-    "Wing Attack": "Ataque Ala",
     "X-Scissor": "Tijera X",
     "Zap Cannon": "Electrocañón",
-    "Scorching Sands": "Arenas Ardientes",
-    "Mystical Fire": "Llama Embrujada",
-    "Poltergeist": "Poltergeist",
-    "Aqua Cutter": "Acua Tajo",
-    "Bitter Blade": "Espada Lamento",
-    "Armor Cannon": "Cañón Armadura",
-    "Chilling Water": "Agua Fría",
-    "Triple Axel": "Triple Axel",
-    "Roar of Time": "Distorsión",
-    "Freeze Shock": "Rayo Gélido",
-    "Ice Burn": "Llama Gélida",
-    "V-create": "V de Fuego",
-    "Fusion Bolt": "Rayo Fusión",
-    "Fusion Flare": "Llama Fusión",
-    "Heart Stamp": "Corazón",
-    "Horn Leech": "Asta Drenaje",
-    "Icicle Spear": "Carámbano",
-    "Pin Missile": "Pin Misil",
-    "Rolling Kick": "Patada Giro",
-    "Psyshock": "Psicocarga",
-    "Precipice Blades": "Filo del Abismo",
-    "Origin Pulse": "Pulso Primigenio",
-    "Moongeist Beam": "Rayo Umbrío",
-    "Sunsteel Strike": "Meteoimpacto",
-    "Glaciate": "Mundo Gélido",
-    " Brutal Swing": "Tajo Brutal",
-    "Palpitoad": "Palpitoad",
-    "Dragon Ascent": "Ascenso Draco",
-    "Gale Wings": "Vendaval",
 }
 
 
@@ -565,7 +564,6 @@ def nombre_especie(species_id, fallback=""):
     if sid in NOMBRES_ESPECIE:
         return NOMBRES_ESPECIE[sid]
 
-    # Manejar formas con sufijos conocidos.
     for sufijo, etiqueta in SUFIJOS_FORMA:
         if sid.endswith(sufijo):
             base_id = sid[: -len(sufijo)]
@@ -643,15 +641,7 @@ def formatear_desc_formato(slug, titulo, es_copa=False, activa=True):
 
 
 def _clave_orden_general(entrada):
-    """Devuelve una clave numérica segura para ordenar por `sc["general"]`.
-
-    Regla y valor por defecto:
-    - Si `sc["general"]` es un número finito (`int`/`float`, excluyendo `bool`), se usa su valor `float`.
-    - Si falta `"general"`, es `None`, no es numérico o no es finito (`NaN`/`inf`), se asigna `-math.inf`
-      para enviarlo al final en orden descendente (`reverse=True`) sin lanzar `TypeError`.
-    - Los empates en puntuación general conservan el orden relativo original de `resultado`
-      (garantía de `list.sort` estable en Python).
-    """
+    """Devuelve una clave numérica segura para ordenar por `sc["general"]`."""
     if not isinstance(entrada, dict):
         return -math.inf
     sc = entrada.get("sc")
@@ -665,15 +655,7 @@ def _clave_orden_general(entrada):
 
 
 def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegibles=frozenset(), top_n=TOP, *, obligatorio=False):
-    """Construye la lista de entradas de ranking para un archivo rankings-<pc>.json.
-
-    Política ante JSON corruptos / errores de E/S:
-    - Si `obligatorio=True` (ligas principales) y el archivo de ranking existe pero es ilegible o tiene
-      JSON corrupto, lanza `ValueError` para detener el build antes de publicar datos incompletos.
-    - Si `obligatorio=False` (copas secundarias) o falla `top-roles` (opcional), se registra el
-      aviso explícito con la ruta y el motivo, y se devuelve `[]` (o se omite `top-roles`) sin
-      silenciar el error.
-    """
+    """Construye la lista de entradas de ranking para un archivo rankings-<pc>.json."""
     ruta_rk = Path(ruta_ranking)
     if not ruta_rk.exists():
         if obligatorio:
@@ -706,7 +688,6 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
     if ruta_top_roles and Path(ruta_top_roles).exists():
         roles_data = leer_json(ruta_top_roles, reportar_error=True)
 
-    # roles_por_especie[speciesId][rol_es] = puntuación
     roles_por_especie = {}
     if isinstance(roles_data, list):
         for entrada_rol in roles_data:
@@ -737,7 +718,6 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
         pk = pokemon_idx.get(sid)
         if not pk:
             continue
-        # Excluir especies no liberadas en el juego si el dato está presente.
         if pk.get("released") is False:
             continue
 
@@ -762,7 +742,6 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
                 "x": bool(mv.get("legacy")),
             })
 
-        # Puntuaciones por rol: usar top-roles si existe; si no, caer al 'score' del ranking general.
         sc = dict(roles_por_especie.get(sid, {}))
         if "general" not in sc:
             raw_score = item.get("score")
@@ -775,7 +754,6 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
             else:
                 sc["general"] = 0.0
 
-        # Nivel y coste de segundo ataque cargado desde el objeto del ranking o gamemaster.
         nivel = item.get("level")
         if nivel is None and isinstance(item.get("ivs"), list) and len(item["ivs"]) >= 4:
             nivel = item["ivs"][3]
@@ -807,7 +785,6 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
             "c": coste,
         })
 
-    # Ordenar por puntuación general descendente de forma segura y limitar a top_n.
     resultado.sort(key=_clave_orden_general, reverse=True)
     return resultado[:top_n]
 
@@ -828,7 +805,6 @@ def construir_dex(gamemaster):
             continue
         if pk.get("released") is False:
             continue
-        # Omitir formas de Mega o clones/especiales sin estadísticas base válidas.
         if "_mega" in sid:
             continue
         base_stats = pk.get("baseStats")
@@ -883,7 +859,6 @@ def _extraer_ids_equipo(entrada):
             if len(ids) >= 3:
                 return ids[:3]
 
-    # A veces los miembros vienen en claves individuales como lead / switch / closer o p1 / p2 / p3.
     for grupo in (("lead", "switch", "closer"), ("p1", "p2", "p3"), ("slot1", "slot2", "slot3")):
         ids = []
         for k in grupo:
@@ -947,7 +922,6 @@ def _normalizar_entrada_meta_team(entrada, orden_fallback=0):
     if not tag_texto:
         tag_texto = f"Equipo meta #{orden_fallback + 1}"
 
-    # Clave de ordenación: priorizar winrate, luego usage, luego score, y al final el orden original.
     sort_key = (
         -(winrate if winrate is not None else -1.0),
         -(usage if usage is not None else -1.0),
@@ -982,12 +956,7 @@ def _extraer_lista_equipos_de_json(datos):
 
 
 def construir_meta_teams(src_dir, ligas_validas_por_slug):
-    """Lee datos_pvpoke/training/*.json y genera un mapa {clave_liga: [equipo, ...]} con hasta MAX_META_TEAMS por liga.
-
-    Política ante JSON corruptos / errores de E/S en training/:
-    `training/` es opcional en el pipeline, por lo que un archivo corrupto o ilegible registra
-    un aviso explícito con su ruta y causa, y el build continúa usando los demás archivos válidos.
-    """
+    """Lee datos_pvpoke/training/*.json y genera un mapa {clave_liga: [equipo, ...]} con hasta MAX_META_TEAMS por liga."""
     training_dir = Path(src_dir) / "training"
     if not training_dir.is_dir():
         return {}
@@ -999,7 +968,6 @@ def construir_meta_teams(src_dir, ligas_validas_por_slug):
     if not archivos:
         return {}
 
-    # Agrupar candidatos por clave de liga normalizada.
     candidatos_por_liga = {}
     for ruta in archivos:
         datos = leer_json(ruta, reportar_error=True)
@@ -1009,7 +977,6 @@ def construir_meta_teams(src_dir, ligas_validas_por_slug):
         if not crudos:
             continue
 
-        # Determinar a qué liga(s) pertenece este archivo.
         claves_archivo = []
         if isinstance(datos, dict):
             for campo_liga in ("cup", "format", "league", "slug"):
@@ -1020,7 +987,6 @@ def construir_meta_teams(src_dir, ligas_validas_por_slug):
                         claves_archivo.append(ligas_validas_por_slug[slug_l])
 
         if not claves_archivo:
-            # Inferir desde el nombre del archivo o carpeta (ej. training/great/teams.json o training/teams-great.json).
             rel_partes = list(ruta.relative_to(training_dir).with_suffix("").parts)
             candidatos_nombre = []
             for parte in reversed(rel_partes):
@@ -1077,7 +1043,6 @@ def _validar_marcadores_plantilla(html, ruta_plantilla):
 def _inyectar_json_en_marcador(html, marcador_comentario, valor_json):
     """Reemplaza /*__MARCADOR__*/{} por el JSON serializado de forma segura para <script>."""
     payload = json.dumps(valor_json, ensure_ascii=False, separators=(",", ":"))
-    # Evitar que '</script>' dentro de cadenas JSON cierre prematuramente la etiqueta <script>.
     payload = payload.replace("</", "<\\/")
     patron = re.compile(re.escape(marcador_comentario) + r"\s*\{\s*\}")
     if not patron.search(html):
@@ -1091,7 +1056,7 @@ def _limpiar_copas_huerfanas(dist_dir, slugs_validos):
         return
     for entrada in dist_dir.iterdir():
         if entrada.is_dir() and entrada.name.startswith("copa-"):
-            slug_dir = entrada.name[len("copa-"):]
+            slug_dir = _normalizar_slug_copa(entrada.name[len("copa-"):])
             if slug_dir not in slugs_validos:
                 shutil.rmtree(entrada)
 
@@ -1194,11 +1159,12 @@ def _escribir_pagina_copa(
     cap_txt,
 ):
     """Genera dist/copa-<slug>/index.html preconfigurada para esa copa y con su ranking SSR."""
-    carpeta_copa = dist_dir / f"copa-{slug_copa}"
+    carpeta_nombre = nombre_carpeta_copa(slug_copa)
+    carpeta_copa = dist_dir / carpeta_nombre
     carpeta_copa.mkdir(parents=True, exist_ok=True)
 
     page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
-    canonical_url = f"copa-{slug_copa}/"
+    canonical_url = f"{carpeta_nombre}/"
     ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
 
     html_copa = (
@@ -1276,7 +1242,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     copas_activas_norm = {_normalizar_slug_copa(c) for c in (res_copas.get("copas") or []) if c}
 
     rankings_root = Path(src_dir) / "rankings"
-    copas_en_disco = {}  # slug_limpio -> (carpeta_path, pc_elegido, ruta_ranking, ruta_top_roles)
+    copas_en_disco = {}
     if rankings_root.is_dir():
         for carpeta in sorted(rankings_root.iterdir()):
             if not carpeta.is_dir() or carpeta.name == "all":
@@ -1285,7 +1251,6 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             if not slug_limpio or slug_limpio in LIGAS_PRINCIPALES:
                 continue
 
-            # Buscar archivo rankings-<pc>.json en overall/ según PC_SOPORTADOS.
             elegido = None
             for pc in PC_SOPORTADOS:
                 cand_rk = carpeta / "overall" / f"rankings-{pc}.json"
@@ -1297,7 +1262,6 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             if elegido:
                 copas_en_disco[slug_limpio] = (carpeta, elegido[0], elegido[1], elegido[2])
 
-    # Construir JSON de cada copa encontrada en disco y registrar metadatos para EXTRA_LEAGUES.
     extra_leagues_meta = {}
     ligas_validas_por_slug = {
         "super": "super",
@@ -1330,6 +1294,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         titulo_copa = formatear_titulo_formato(slug_limpio)
         short_copa, desc_copa = construir_textos_formato(slug_limpio, titulo_copa, es_copa=True, activa=es_activa)
         cap_txt = f"para {pc_copa} PC con su mejor IV" if pc_copa < 10000 else "sin límite de PC"
+        carpeta_copa_nombre = nombre_carpeta_copa(slug_limpio)
 
         extra_leagues_meta[slug_limpio] = {
             "label": titulo_copa,
@@ -1339,10 +1304,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             "isCup": True,
             "active": es_activa,
             "file": f"data/liga_{slug_limpio}.json",
-            "url": f"copa-{slug_limpio}/",
+            "url": f"{carpeta_copa_nombre}/",
         }
 
-    # Limpiar carpetas estáticas de copas que ya no existan en rankings/.
     _limpiar_copas_huerfanas(out_dist, set(copas_en_disco.keys()))
 
     # 3. Construir y guardar dex.json, eventos.json y meta_teams.json.
@@ -1393,7 +1357,6 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     tz_local = datetime.now().astimezone().tzinfo or ZoneInfo("UTC")
     ts = datetime.now(tz_local).strftime("%d/%m/%Y %H:%M")
 
-    # Página principal (dist/index.html).
     super_cap_txt = "para 1500 PC con su mejor IV"
     index_html = (
         plantilla_con_json
@@ -1409,7 +1372,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     )
     (out_dist / "index.html").write_text(index_html, encoding="utf-8")
 
-    # Páginas estáticas por copa (dist/copa-<slug>/index.html).
+    # Pasar `plantilla_con_json` para que cada página de copa conserve EXTRA_LEAGUES y TYPE_MAPS inyectados.
     for slug_limpio, meta in extra_leagues_meta.items():
         _escribir_pagina_copa(
             plantilla_con_json,
