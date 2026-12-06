@@ -14,6 +14,9 @@ Semántica y limitaciones del parseo estático (sin ejecutar PHP):
   Cuando `showCup` o `hideRankings` devuelve `None` (y estaba presente), el formato se marca con
   `"dinamico": True` y `"activa": False`, excluyéndose de la detección automática y reportándose
   en `avisos` y `dinamicas`.
+- Metadatos y reglas de elegibilidad: además de `cup`, `cp`, `title`, `showCup` y `hideRankings`,
+  extrae `rules`, `include`, `exclude`, `meta`, `allowShadows`, `allowMegas` y `levelCap` cuando
+  están definidos como literales o arrays PHP estáticos.
 """
 from pathlib import Path
 import re
@@ -28,56 +31,6 @@ FORMATS_PHP_REL_CANDIDATES = (
 )
 
 _OPERADORES_COMPARACION = ("===", "!==", "==", "!=", "<=", ">=", "<", ">")
-
-PALABRAS_SLUG_CONOCIDAS = [
-    "battlefrontier", "frontier", "halloween", "holiday", "fighting", "psychic",
-    "electric", "evolution", "premier", "classic", "little", "jungle", "element",
-    "flying", "spring", "summer", "winter", "autumn", "master", "ultra", "super",
-    "catch", "retro", "remix", "great", "kanto", "johto", "hoenn", "sinnoh",
-    "unova", "kalos", "alola", "galar", "hisui", "paldea", "grass", "water",
-    "rock", "dark", "ghost", "open", "liga", "copa", "cup", "mega", "cap", "all",
-    "color", "dusillage", "gym", "breakers", "laic", "gbl", "fantasy", "fossil",
-    "willpower", "scorch", "mountain", "hisuian", "paldean", "solar", "lunar",
-    "springtime", "summer", "winter", "autumn", "type", "single", "dual",
-]
-
-
-def _segmentar_token_slug(token):
-    t = (token or "").strip()
-    low = t.lower()
-    if not low.isalpha() or len(low) <= 3:
-        return [t] if t else []
-    n = len(low)
-    dp = [None] * (n + 1)
-    dp[0] = []
-    vocab = sorted(set(PALABRAS_SLUG_CONOCIDAS), key=len, reverse=True)
-    for i in range(n):
-        if dp[i] is None:
-            continue
-        for w in vocab:
-            if low.startswith(w, i):
-                cand = dp[i] + [w]
-                if dp[i + len(w)] is None or len(cand) < len(dp[i + len(w)]):
-                    dp[i + len(w)] = cand
-    if dp[n] is not None and len(dp[n]) >= 2:
-        return dp[n]
-    return [t]
-
-
-def partir_palabras_slug(valor):
-    """Separa camelCase, transiciones letra/numero, guiones y palabras pegadas."""
-    if not valor:
-        return []
-    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(valor))
-    s = re.sub(r"([A-Za-z])(\d)", r"\1 \2", s)
-    s = re.sub(r"(\d)([A-Za-z])", r"\1 \2", s)
-    s = re.sub(r"[\s_\-/]+", " ", s).strip()
-    if not s:
-        return []
-    partes = []
-    for tok in s.split():
-        partes.extend(_segmentar_token_slug(tok))
-    return partes
 
 
 def normalizar_slug_copa(slug):
@@ -357,7 +310,7 @@ def _dividir_ternario_nivel_superior(expr):
 
 
 def _valor_literal_php(tok_expr):
-    """Devuelve `(True/False, valor_python)` para literales escalares PHP simples, o `None`."""
+    """Devuelve `(True, valor_python)` para literales escalares PHP simples, o `None`."""
     s = tok_expr.strip()
     if not s:
         return None
@@ -464,13 +417,7 @@ def _evaluar_comparacion_literal(expr):
 
 
 def _interpretar_booleano_php(expr):
-    """Evalúa expresiones PHP estáticas y devuelve `True`, `False`, o `None` si son dinámicas.
-
-    Semántica explícita para literales de cadena:
-    - `""` y `"0"` se evalúan como `False` (coherente con `0` y `false`).
-    - Cualquier otro literal de cadena (incluido `"false"`) se evalúa como `True`.
-    - Variables (`$x`), llamadas a funciones o construcciones no resolubles devuelven `None`.
-    """
+    """Evalúa expresiones PHP estáticas y devuelve `True`, `False`, o `None` si son dinámicas."""
     if expr is None:
         return None
     s = expr.strip()
@@ -608,9 +555,9 @@ def _interpretar_booleano_php(expr):
 def _extraer_literal_cadena_php(expr):
     if not isinstance(expr, str):
         return None
-    s = expr.strip()
-    if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
-        return s[1:-1]
+    lit = _valor_literal_php(expr)
+    if lit is not None and isinstance(lit[1], str):
+        return lit[1]
     return None
 
 
@@ -661,6 +608,84 @@ def _parsear_asociativo_php(cuerpo):
         if k is not None:
             campos[k] = item[sep + 2:].strip()
     return campos
+
+
+def _parsear_valor_php(expr):
+    """Convierte un valor PHP estático (escalar o array `[...]` / `array(...)`) a tipos Python."""
+    if not isinstance(expr, str):
+        return None
+    s = expr.strip()
+    if not s:
+        return None
+
+    lit = _valor_literal_php(s)
+    if lit is not None:
+        return lit[1]
+
+    interior = None
+    if s.startswith("[") and s.endswith("]"):
+        bloque, fin = _extraer_bloque_balanceado(s, 0, "[", "]")
+        if fin == len(s) - 1:
+            interior = bloque
+    elif re.match(r"^array\s*\(", s) and s.endswith(")"):
+        idx_ap = s.find("(")
+        bloque, fin = _extraer_bloque_balanceado(s, idx_ap, "(", ")")
+        if fin == len(s) - 1:
+            interior = bloque
+
+    if interior is None:
+        return None
+
+    elementos = _dividir_elementos_nivel_superior(interior)
+    if not elementos:
+        return []
+
+    asoc = _parsear_asociativo_php(interior)
+    if asoc:
+        return {k: _parsear_valor_php(v) for k, v in asoc.items()}
+
+    return [_parsear_valor_php(el) for el in elementos]
+
+
+def _normalizar_filtros_php(expr):
+    """Normaliza bloques PHP `include` / `exclude` en una lista de dicts `{filterType, values, name}`."""
+    parsed = _parsear_valor_php(expr)
+    if not isinstance(parsed, list):
+        return []
+    filtros = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        ftype_raw = item.get("filterType") or item.get("type")
+        if not isinstance(ftype_raw, str) or not ftype_raw.strip():
+            continue
+        vals_raw = item.get("values")
+        if isinstance(vals_raw, list):
+            vals = [v for v in vals_raw if v is not None]
+        elif vals_raw is not None:
+            vals = [vals_raw]
+        else:
+            vals = []
+        filtro = {
+            "filterType": ftype_raw.strip().lower(),
+            "values": vals,
+        }
+        if isinstance(item.get("name"), str) and item["name"].strip():
+            filtro["name"] = item["name"].strip()
+        filtros.append(filtro)
+    return filtros
+
+
+def _normalizar_reglas_texto_php(expr):
+    """Extrae una lista de cadenas limpias desde `'rules' => [...]`."""
+    parsed = _parsear_valor_php(expr)
+    if not isinstance(parsed, list):
+        return []
+    reglas = []
+    for item in parsed:
+        if isinstance(item, str) and item.strip():
+            reglas.append(item.strip())
+    return reglas
 
 
 def parsear_formats_php(contenido_php):
@@ -729,6 +754,21 @@ def parsear_formats_php_con_avisos(contenido_php):
 
         cp_val = _extraer_entero_php(campos.get("cp", ""))
         title_val = _extraer_literal_cadena_php(campos.get("title", "")) or cup_raw
+        meta_val = _extraer_literal_cadena_php(campos.get("meta", ""))
+        level_cap = _extraer_entero_php(campos.get("levelCap", ""))
+
+        allow_shadows = (
+            _interpretar_booleano_php(campos["allowShadows"])
+            if "allowShadows" in campos else None
+        )
+        allow_megas = (
+            _interpretar_booleano_php(campos["allowMegas"])
+            if "allowMegas" in campos else None
+        )
+
+        rules_list = _normalizar_reglas_texto_php(campos["rules"]) if "rules" in campos else []
+        include_list = _normalizar_filtros_php(campos["include"]) if "include" in campos else []
+        exclude_list = _normalizar_filtros_php(campos["exclude"]) if "exclude" in campos else []
 
         show_expr = campos.get("showCup")
         hide_expr = campos.get("hideRankings")
@@ -754,6 +794,13 @@ def parsear_formats_php_con_avisos(contenido_php):
             "cp": cp_val,
             "slug_pc": slug_pc,
             "title": title_val,
+            "meta": meta_val,
+            "rules": rules_list,
+            "include": include_list,
+            "exclude": exclude_list,
+            "allowShadows": allow_shadows,
+            "allowMegas": allow_megas,
+            "levelCap": level_cap,
             "showCup": show_val,
             "hideRankings": hide_val,
             "dinamico": es_dinamico,
@@ -811,6 +858,7 @@ def resolver_copas_activas_detallado(cfg, contenido_php=None):
     if modo != "auto":
         return {
             "copas": respaldo,
+            "formatos": [],
             "uso_respaldo": False,
             "motivo": "modo manual",
             "respaldo_disponible": respaldo_disponible,
@@ -822,6 +870,7 @@ def resolver_copas_activas_detallado(cfg, contenido_php=None):
     if not isinstance(contenido_php, str) or not contenido_php.strip():
         return {
             "copas": respaldo,
+            "formatos": [],
             "uso_respaldo": True,
             "motivo": "no se proporcionó contenido de formats.php",
             "respaldo_disponible": respaldo_disponible,
@@ -835,6 +884,7 @@ def resolver_copas_activas_detallado(cfg, contenido_php=None):
         motivo = parsed["avisos"][0] if parsed["avisos"] else "formats.php no es válido"
         return {
             "copas": respaldo,
+            "formatos": parsed.get("formatos") or [],
             "uso_respaldo": True,
             "motivo": motivo,
             "respaldo_disponible": respaldo_disponible,
@@ -860,6 +910,7 @@ def resolver_copas_activas_detallado(cfg, contenido_php=None):
 
     return {
         "copas": copas,
+        "formatos": parsed["formatos"],
         "uso_respaldo": False,
         "motivo": "ok",
         "respaldo_disponible": respaldo_disponible,

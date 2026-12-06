@@ -624,7 +624,6 @@ function touchCupLru(relUrl){
   }catch(_){}
 }
 function pruneStorage(){
-  /* Borra cachés de builds anteriores, claves no persistibles y ajusta el LRU de copas a máximo 3 entradas. */
   try{
     const current=`vivrego:${DATA_TS}:`;
     const rawLru=readCupLru();
@@ -681,7 +680,6 @@ function saveToStorage(storageKey,data,relUrl=""){
     return true;
   }catch(err){
     if(!isQuotaError(err))return false;
-    /* Cuota llena: primero desaloja copas del LRU una a una; si aún no alcanza, limpia claves de VivreGO y reintenta. */
     try{
       const currentPrefix=`vivrego:${DATA_TS}:`;
       const lru=readCupLru().filter(u=>u!==relUrl);
@@ -706,7 +704,7 @@ function saveToStorage(storageKey,data,relUrl=""){
       return true;
     }catch(_){
       try{localStorage.removeItem(storageKey)}catch(__){}
-      return false;   // sin persistencia: el dato sigue disponible en FETCH_CACHE durante la sesión
+      return false;
     }
   }
 }
@@ -851,25 +849,14 @@ function loadInitialEventsAndMeta(){
 
 const TY=["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
 const TYPE_MAPS=/*__TYPE_MAPS__*/{};
-/* Fallback local; el build inyecta los mapas de shared_config y validar.py comprueba que coincidan. */
 const TN=Object.assign({normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"},TYPE_MAPS.es||{});
 const CH=Object.fromEntries(Object.entries({normal:"|rock steel|ghost",fire:"grass ice bug steel|fire water rock dragon|",water:"fire ground rock|water grass dragon|",electric:"water flying|electric grass dragon|ground",grass:"water ground rock|fire grass poison flying bug dragon steel|",ice:"grass ground flying dragon|fire water ice steel|",fighting:"normal ice rock dark steel|poison flying psychic bug fairy|ghost",poison:"grass fairy|poison ground rock ghost|steel",ground:"fire electric poison rock steel|grass bug|flying",flying:"grass fighting bug|electric rock steel|",psychic:"fighting poison|psychic steel|dark",bug:"grass psychic dark|fire fighting poison flying ghost steel fairy|",rock:"fire ice flying bug|fighting ground steel|",ghost:"psychic ghost|dark|normal",dragon:"dragon|steel|fairy",dark:"psychic ghost|fighting dark fairy|",steel:"ice rock fairy|fire water electric steel|",fairy:"fighting dragon dark|fire poison steel|"}).map(([k,v])=>[k,v.split("|").map(x=>x.split(" ").filter(Boolean))]));
 const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString("es"),mn=m=>m.n,tn=a=>a.map(t=>TN[t]||t).join(" / ");
 const mx=(a,d)=>d.reduce((m,x)=>CH[a][0].includes(x)?m*1.6:CH[a][1].includes(x)?m*.625:CH[a][2].includes(x)?m*.390625:m,1);
-/* EFECTIVIDAD: criterio ÚNICO de "debilidad doble". Los multiplicadores posibles son 0,39 · 0,625 · 1 · 1,6 · 2,56;
-   1,6×1,6 = 2,5600000000000005 en coma flotante, por eso se compara con un margen (>=2,55) y nunca con ==2,56 ni con >2.
-   Úsalo en TODO sitio que decida "×2,56" (insignias, puntuaciones, amenazas, debilidades dobles). */
 const DOUBLE_WEAK_MIN=2.55;
 const DOUBLE_WEAK_LABEL="×2,56";
 const isDoubleWeak=v=>v>=DOUBLE_WEAK_MIN;
 const TC=Object.assign({normal:"#a8a878",fire:"#f08030",water:"#6890f0",electric:"#f8d030",grass:"#78c850",ice:"#98d8d8",fighting:"#c03028",poison:"#a040a0",ground:"#e0c068",flying:"#a890f0",psychic:"#f85888",bug:"#a8b820",rock:"#b8a038",ghost:"#705898",dragon:"#7038f8",dark:"#705848",steel:"#b8b8d0",fairy:"#ee99ac"},TYPE_MAPS.color||{});
-/* SEGURIDAD (XSS) — norma para todo HTML construido con plantillas de JS:
-   · Texto o atributos entre comillas con datos dinámicos (JSON, hash de la URL, localStorage, formularios): ${esc(valor)}.
-   · Números que vienen de datos: ${safeNum(valor)} (devuelve "–" si no es un número finito).
-   · URLs: href="${esc(url)}" y encodeURIComponent() en cada parámetro; nunca datos sin escapar en style="", onclick="" ni href="javascript:".
-   · Los fragmentos ya montados (xxxHtml, pill(), tpill(), card()) son seguros porque solo se componen con esc()/safeNum().
-   · Al añadir un campo nuevo a un dato: envuélvelo en esc()/safeNum() en el mismo commit. Claves de liga que vienen del hash:
-     valídalas con isSafeLeagueKey() antes de usarlas en rutas o selectores. */
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeNum=v=>{const n=Number(v);return v!==null&&v!==""&&Number.isFinite(n)?String(n):"–"};
 const isSafeLeagueKey=k=>typeof k==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(k);
@@ -894,15 +881,13 @@ const ROLES=[
 ];
 let ACTIVE_RANKING_LEAGUE="super";
 let ACTIVE_SPECIES_FILTER="";
-/* Límite visible del ranking: lo inyecta el build (config.json -> ranking_visible_limit) en el marcador de abajo.
-   Sin build (plantilla abierta directamente) el valor no es numérico y se usa 200. */
 const RANKING_PAGE_SIZE=(()=>{const n=parseInt("__RANKING_LIMIT__",10);return Number.isFinite(n)&&n>0?n:200})();
 let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
 
 function getLeagueKeys(){
-  const extraKeys=Object.keys(EXTRA_LEAGUES);
-  if(extraKeys.length)return extraKeys;
   const base=["super","ultra","master"];
+  const extraKeys=Object.keys(EXTRA_LEAGUES).filter(k=>!base.includes(k));
+  if(extraKeys.length)return base.concat(extraKeys);
   const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length);
   return base.concat(extras);
 }
@@ -960,7 +945,7 @@ function renderAllCupsDirectory(){
   container.innerHTML=html||'<p class="mu">Ninguna copa o liga coincide con tu filtro.</p>';
 }
 
-function buildGroupedLeagueOptionsHtml(useShortLabel=false){
+function buildGroupedLeagueOptionsHtml({useShortLabel=false,includeInactive=false,tempInactiveKey=null}={}){
   const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
   const renderOpts=keys=>keys.map(k=>{
     const info=LEAGUES[k]||{label:k,short:k};
@@ -970,13 +955,47 @@ function buildGroupedLeagueOptionsHtml(useShortLabel=false){
   const groups=[];
   if(main.length)groups.push(`<optgroup label="Ligas principales">${renderOpts(main)}</optgroup>`);
   if(activeCups.length)groups.push(`<optgroup label="Copas activas">${renderOpts(activeCups)}</optgroup>`);
-  if(inactiveCups.length)groups.push(`<optgroup label="Copas inactivas">${renderOpts(inactiveCups)}</optgroup>`);
+  if(includeInactive&&inactiveCups.length){
+    groups.push(`<optgroup label="Copas inactivas">${renderOpts(inactiveCups)}</optgroup>`);
+  }else if(tempInactiveKey&&inactiveCups.includes(tempInactiveKey)){
+    groups.push(`<optgroup label="Copa histórica (vista actual)">${renderOpts([tempInactiveKey])}</optgroup>`);
+  }
   return groups.join("");
 }
 
+function syncRankingSelector(selectedKey=null){
+  const rfmt=$("rfmt");
+  if(!rfmt)return;
+  const target=selectedKey||rfmt.value||"super";
+  const isInactive=Boolean(LEAGUES[target]&&LEAGUES[target].isCup&&!LEAGUES[target].active);
+  rfmt.innerHTML=buildGroupedLeagueOptionsHtml({
+    useShortLabel:false,
+    includeInactive:false,
+    tempInactiveKey:isInactive?target:null
+  });
+  if(Array.from(rfmt.options).some(o=>o.value===target)){
+    rfmt.value=target;
+  }
+}
+
+function syncTeamSelector(selectedKey=null){
+  const tleague=$("tleague");
+  if(!tleague)return;
+  const target=selectedKey||tleague.value||"super";
+  const isInactive=Boolean(LEAGUES[target]&&LEAGUES[target].isCup&&!LEAGUES[target].active);
+  tleague.innerHTML=buildGroupedLeagueOptionsHtml({
+    useShortLabel:true,
+    includeInactive:false,
+    tempInactiveKey:isInactive?target:null
+  });
+  if(Array.from(tleague.options).some(o=>o.value===target)){
+    tleague.value=target;
+  }
+}
+
 function initSelectors(){
-  $("rfmt").innerHTML=buildGroupedLeagueOptionsHtml(false);
-  $("tleague").innerHTML=buildGroupedLeagueOptionsHtml(true);
+  syncRankingSelector("super");
+  syncTeamSelector("super");
 }
 
 function syncRoleOptions(){
@@ -1551,10 +1570,8 @@ function pairScore(att,def){
   if(isDoubleWeak(mDef))sc-=3.0;else if(mDef>1)sc-=2.0;else if(mDef<1)sc+=1.1;
   return sc;
 }
-/* Equipos curados (CURATED_META): solo se usan los que existen COMPLETOS en la liga actual. Si falta algún id
-   (no está en training/ o no es jugable esta temporada/copa) ese preset se descarta sin romper el render. */
 function resolveCuratedPresets(lg,idxMap,list){
-  const raw=Object.prototype.hasOwnProperty.call(CURATED_META,lg)?CURATED_META[lg]:null;   // evita claves heredadas ("constructor"...)
+  const raw=Object.prototype.hasOwnProperty.call(CURATED_META,lg)?CURATED_META[lg]:null;
   if(!Array.isArray(raw)||!Array.isArray(list))return[];
   const out=[];
   raw.forEach(item=>{
@@ -1652,9 +1669,6 @@ function renderMetaTeamsBox(metaTeams,userTeam,userIds){
   return `<details class="box" open><summary><strong>${esc(title)}</strong></summary><p class="mu">${esc(desc)}</p><div class="meta-list">${metaCards}</div></details>`;
 }
 
-/* AMENAZAS DEL TOP 30: misma lógica para sugerencias y para el analizador.
-   hitMembers = integrantes golpeados súper efectivo (>1); dblHits = integrantes golpeados con ×2,56 (isDoubleWeak).
-   Amenaza crítica = golpea a 2 o más integrantes, o con ×2,56 a 1. */
 function analyzeThreat(p,rk,members){
   const cMoves=[p.f,...p.m];
   const threatMoves=cMoves.filter(m=>members.some(mem=>mx(m.t,mem.t)>1));
@@ -2696,9 +2710,7 @@ function route(){
     if(ACTIVE_RANKING_LEAGUE!==lg)RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
     ACTIVE_RANKING_LEAGUE=lg;
     ACTIVE_SPECIES_FILTER=typeof queryParams.species==="string"?queryParams.species.trim():"";
-    if(Array.from($("rfmt").options).some(o=>o.value===lg)){
-      $("rfmt").value=lg;
-    }
+    syncRankingSelector(lg);
     if(typeof queryParams.q==="string"){
       $("q").value=queryParams.q;
     }
@@ -2725,9 +2737,7 @@ function route(){
       [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
       updateTeamClearButtons();
       const lg=sharedTeamSpec.lg;
-      if(Array.from($("tleague").options).some(o=>o.value===lg)){
-        $("tleague").value=lg;
-      }
+      syncTeamSelector(lg);
       if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
         applySharedTeamIds(lg,sharedTeamSpec.ids);
       }else{
@@ -2888,6 +2898,7 @@ bindEl("rfmt","onchange",()=>{
   const lg=rfmtEl.value;
   ACTIVE_RANKING_LEAGUE=lg;
   RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  syncRankingSelector(lg);
   if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
     syncRoleOptions();
     grid(true);
@@ -2930,7 +2941,11 @@ bindEl("cnt","onchange",()=>{
   if(!cntEl)return;
   document.querySelectorAll("#grid details").forEach(x=>{x.open=cntEl.checked});
 });
-bindEl("tleague","onchange",loadTeamOptions);
+bindEl("tleague","onchange",()=>{
+  const tl=$("tleague");
+  if(tl)syncTeamSelector(tl.value);
+  loadTeamOptions();
+});
 bindEl("ty1","onchange",()=>{syncType2Options();renderTypes()});
 bindEl("ty2","onchange",renderTypes);
 bindEl("types-res","onclick",e=>{
