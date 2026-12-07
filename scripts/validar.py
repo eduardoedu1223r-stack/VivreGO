@@ -784,23 +784,24 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                     extra_leagues = None
                 else:
                     archivos_liga = sorted(data_dir.glob("liga_*.json"))
-                    claves_html = set(extra_leagues.keys())
+                    claves_esperadas = set(LIGAS_PRINCIPALES) | set(extra_leagues.keys())
                     claves_archivos = {f.stem[len("liga_"):] for f in archivos_liga}
 
-                    if len(archivos_liga) != len(claves_html):
+                    if len(archivos_liga) != len(claves_esperadas):
                         errs.append(
                             f"dist/: discrepancia de ligas/copas — hay {len(archivos_liga)} archivo(s) "
-                            f"dist/data/liga_*.json pero {len(claves_html)} clave(s) en EXTRA_LEAGUES."
+                            f"dist/data/liga_*.json pero {len(claves_esperadas)} esperada(s) "
+                            f"({len(LIGAS_PRINCIPALES)} principales + {len(extra_leagues)} en EXTRA_LEAGUES)."
                         )
-                    faltan_json = sorted(claves_html - claves_archivos)
-                    sobran_json = sorted(claves_archivos - claves_html)
+                    faltan_json = sorted(claves_esperadas - claves_archivos)
+                    sobran_json = sorted(claves_archivos - claves_esperadas)
                     if faltan_json:
                         errs.append(
-                            f"dist/data/: faltan archivos JSON para claves de EXTRA_LEAGUES: {', '.join(faltan_json)}."
+                            f"dist/data/: faltan archivos liga_*.json esperados: {', '.join(faltan_json)}."
                         )
                     if sobran_json:
                         errs.append(
-                            f"dist/data/: archivos liga_*.json sin entrada en EXTRA_LEAGUES: {', '.join(sobran_json)}."
+                            f"dist/data/: archivos liga_*.json residuales no referenciados: {', '.join(sobran_json)}."
                         )
                     for f_liga in archivos_liga:
                         n_items = len_lista(f_liga)

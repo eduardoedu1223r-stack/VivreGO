@@ -1229,6 +1229,18 @@ def _limpiar_copas_huerfanas(dist_dir, slugs_validos):
                 shutil.rmtree(entrada)
 
 
+def _limpiar_liga_json_residuales(data_dir, nombres_esperados):
+    """Elimina archivos `dist/data/liga_*.json` residuales que no pertenezcan al build actual."""
+    if not data_dir.exists():
+        return []
+    eliminados = []
+    for archivo in sorted(data_dir.glob("liga_*.json")):
+        if archivo.is_file() and archivo.name not in nombres_esperados:
+            archivo.unlink()
+            eliminados.append(archivo.name)
+    return eliminados
+
+
 def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
     """Genera HTML inicial (SSR) de las filas del ranking para inyectar en <div id="grid">."""
     if not entradas_liga:
@@ -1531,6 +1543,14 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
 
     # Limpiar carpetas estáticas de copas que ya no existan en rankings/.
     _limpiar_copas_huerfanas(out_dist, set(extra_leagues_meta.keys()))
+
+    archivos_liga_esperados = {f"liga_{k}.json" for k in set(LIGAS_PRINCIPALES) | set(extra_leagues_meta.keys())}
+    residuales_eliminados = _limpiar_liga_json_residuales(data_dir, archivos_liga_esperados)
+    if residuales_eliminados:
+        print(
+            f"Limpieza en {data_dir}: {len(residuales_eliminados)} archivo(s) residual(es) eliminado(s): "
+            f"{', '.join(residuales_eliminados)}."
+        )
 
     # 3. Construir y guardar dex.json, eventos.json y meta_teams.json.
     dex = construir_dex(gamemaster)
