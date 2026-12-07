@@ -396,6 +396,21 @@ bindEl("res","onclick",e=>{
     }
     return;
   }
+  const cmpBtn=e.target.closest("[data-compare-slot]");
+  if(cmpBtn){
+    const slot=Number(cmpBtn.dataset.compareSlot);
+    const idx=Number(cmpBtn.dataset.compareIdx);
+    SUG_COMPARE={slot,idx};
+    renderReplacementComparePanel(slot,idx);
+    return;
+  }
+  const closeCmpBtn=e.target.closest("[data-close-compare]");
+  if(closeCmpBtn){
+    SUG_COMPARE=null;
+    const panel=$("sug-compare-panel");
+    if(panel){panel.hidden=true;panel.replaceChildren();}
+    return;
+  }
   const repBtn=e.target.closest("[data-replace-slot]");
   if(repBtn){
     const slot=Number(repBtn.dataset.replaceSlot);
@@ -404,6 +419,7 @@ bindEl("res","onclick",e=>{
     if(list[newIdx]){
       TEAM_SEL[slot]=newIdx;
       SUG_REPLACE_SLOT=slot;
+      SUG_COMPARE=null;
       const tInp=$("t"+slot);
       if(tInp)tInp.value=list[newIdx].n;
       closeTeamDropdown(slot);

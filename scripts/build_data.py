@@ -952,16 +952,31 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
         tipos_raw = pk.get("types") or []
         tipos = [t.lower() for t in tipos_raw if isinstance(t, str) and t.lower() != "none"]
 
-        turns = max(1, int((fast_mv.get("cooldown") or 500) // 500))
+        turns = max(1, round((fast_mv.get("cooldown") or 500) / 500))
         rapido = {
             "n": limpiar_nombre_ataque(fast_mv.get("name") or fast_id),
             "t": (fast_mv.get("type") or "normal").lower(),
+            "p": fast_mv.get("power") if fast_mv.get("power") is not None else 0,
             "g": fast_mv.get("energyGain") if fast_mv.get("energyGain") is not None else 0,
             "u": turns,
             "x": bool(fast_mv.get("legacy")) or (fast_id in elite_moves_pk),
         }
 
-        resultado.append({
+        mu_compact = {}
+        for m_entry in list(item.get("matchups") or []) + list(item.get("counters") or []):
+            if not isinstance(m_entry, dict):
+                continue
+            opp = m_entry.get("opponent")
+            rating = m_entry.get("rating")
+            if isinstance(opp, str) and opp.strip() and rating is not None and not isinstance(rating, bool):
+                try:
+                    val_r = float(rating)
+                    if math.isfinite(val_r):
+                        mu_compact[opp.strip()] = int(round(val_r))
+                except (TypeError, ValueError):
+                    continue
+
+        entry = {
             "i": sid,
             "n": nombre_especie(sid, pk.get("speciesName") or item.get("speciesName") or sid),
             "t": tipos,
@@ -970,7 +985,10 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
             "sc": sc,
             "l": nivel,
             "c": coste,
-        })
+        }
+        if mu_compact:
+            entry["mu"] = mu_compact
+        resultado.append(entry)
 
     resultado.sort(key=_clave_orden_general, reverse=True)
     return resultado[:top_n]

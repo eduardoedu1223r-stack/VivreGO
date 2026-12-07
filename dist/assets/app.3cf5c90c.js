@@ -701,6 +701,32 @@ let SUG_NO_XL=false;
 let SUG_NO_SHADOW=false;
 let SUG_STRATEGY="abc";
 let SUG_REPLACE_SLOT=null;
+let SUG_COMPARE=null;
+
+function domEl(tag,props={},...children){
+  const node=document.createElement(tag);
+  if(props&&typeof props==="object"){
+    Object.entries(props).forEach(([k,v])=>{
+      if(v==null||v===false)return;
+      if(k==="className")node.className=String(v);
+      else if(k==="text")node.textContent=String(v);
+      else if(k==="dataset"&&typeof v==="object"){
+        Object.entries(v).forEach(([dk,dv])=>{if(dv!=null)node.dataset[dk]=String(dv)});
+      }else if(k==="style"&&typeof v==="object"){
+        Object.assign(node.style,v);
+      }else if(k==="open"||k==="hidden"||k==="disabled"||k==="checked"){
+        node[k]=Boolean(v);
+      }else{
+        node.setAttribute(k,String(v));
+      }
+    });
+  }
+  children.flat(Infinity).forEach(ch=>{
+    if(ch==null||ch===false)return;
+    node.appendChild(typeof ch==="string"||typeof ch==="number"?document.createTextNode(String(ch)):ch);
+  });
+  return node;
+}
 
 function closeTeamDropdown(slot){
   const box=$("tl"+slot),inp=$("t"+slot);
@@ -804,6 +830,7 @@ function clearTeamSlot(slot,focusInput=true){
 function loadTeamOptions(){
   TEAM_SEL=[null,null,null];
   SUG_REPLACE_SLOT=null;
+  SUG_COMPARE=null;
   [0,1,2].forEach(i=>{
     $("t"+i).value="";
     closeTeamDropdown(i);
@@ -1178,6 +1205,168 @@ function estimateHeuristicRoles(trio){
     if(total>bestSum){bestSum=total;bestPerm=pm}
   });
   return{lead:trio[bestPerm[0]],sw:trio[bestPerm[1]],closer:trio[bestPerm[2]]};
+}
+function evaluateMemberEnergyAndRole(mon){
+  const fast=mon&&mon.f?mon.f:{};
+  const charged=Array.isArray(mon&&mon.m)?mon.m:[];
+  const g=Number(fast.g)||0;
+  const u=Math.max(1,Number(fast.u)||1);
+  const ept=g/u;
+  const chargedCosts=charged.map(m=>Number(m&&m.e)||0).filter(e=>e>0);
+  const minE=chargedCosts.length?Math.min(...chargedCosts):0;
+  const fastNeeded=g>0&&minE>0?Math.ceil(minE/g):0;
+  const turnsToFirst=fastNeeded*u;
+
+  let energyLabel="Carga lenta / Alto impacto";
+  let energyTone="gold";
+  if(ept>=4.0||(turnsToFirst>0&&turnsToFirst<=10)){
+    energyLabel="Generación rápida";
+    energyTone="ok";
+  }else if(ept>=3.0&&(turnsToFirst===0||turnsToFirst<=14)){
+    energyLabel="Equilibrado";
+    energyTone="";
+  }
+
+  const st=getBaseStatsForSpecies(mon&&mon.i);
+  const isShadow=typeof (mon&&mon.i)==="string"&&mon.i.endsWith("_shadow");
+  const effA=st?st.a*(isShadow?1.2:1.0):140;
+  const effD=st?st.d*(isShadow?0.833:1.0):140;
+  const effH=st?st.h:140;
+  const bulk=effD*effH;
+  const bulkScore=Math.min(98,Math.max(55,52+Math.log2(Math.max(1,bulk/8000))*11));
+
+  const sc=mon&&mon.sc?mon.sc:{};
+  const leadVal=sc.inicios!=null&&Number.isFinite(Number(sc.inicios))?Number(sc.inicios):Math.min(95,62+(effA/Math.max(1,Math.sqrt(bulk)))*10+ept*2);
+  const swVal=sc.cambios!=null&&Number.isFinite(Number(sc.cambios))?Number(sc.cambios):Math.min(95,bulkScore*0.85+ept*2);
+  const closerVal=sc.cerradores!=null&&Number.isFinite(Number(sc.cerradores))?Number(sc.cerradores):Math.min(95,60+effA*0.09+bulkScore*0.2);
+  const spamVal=ept>=4.0?(86+Math.min(12,(ept-4)*6)):(ept*18+(turnsToFirst>0&&turnsToFirst<=10?12:0));
+
+  const roleScores=[
+    {role:"Lead",score:leadVal},
+    {role:"Safe Swap",score:swVal},
+    {role:"Switch",score:swVal*0.93+ept*1.8},
+    {role:"Closer",score:closerVal},
+    {role:"Presión (Spammer)",score:spamVal},
+    {role:"Defensivo (Tanque)",score:bulkScore}
+  ].sort((a,b)=>b.score-a.score);
+
+  return{
+    primaryRole:roleScores[0].role,
+    secondaryRole:roleScores[1].role,
+    energyLabel,
+    energyTone,
+    ept:Number(ept.toFixed(2)),
+    turnsToFirst
+  };
+}
+function getMatchupRating(attMon,defMon){
+  if(!attMon||!defMon)return null;
+  if(attMon.mu&&typeof attMon.mu[defMon.i]==="number"&&Number.isFinite(attMon.mu[defMon.i])){
+    return attMon.mu[defMon.i];
+  }
+  if(defMon.mu&&typeof defMon.mu[attMon.i]==="number"&&Number.isFinite(defMon.mu[attMon.i])){
+    return 1000-defMon.mu[attMon.i];
+  }
+  return null;
+}
+function evaluate1v1Outcome(myMon,threatMon){
+  const r=getMatchupRating(myMon,threatMon);
+  if(r!==null){
+    return{rating:r,wins:r>500,loses:r<500,source:"pvpoke"};
+  }
+  const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
+  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica"};
+}
+function analyzeTeamThreats1v1(T,list){
+  const chosenIds=new Set(T.map(p=>p.i));
+  return list.slice(0,30)
+    .map((p,idx)=>({p,rk:idx+1}))
+    .filter(({p})=>!chosenIds.has(p.i))
+    .map(({p,rk})=>{
+      const typeInfo=analyzeThreat(p,rk,T);
+      const outcomes=T.map(myMon=>({myMon,...evaluate1v1Outcome(myMon,p)}));
+      const winners=outcomes.filter(o=>o.wins);
+      const losers=outcomes.filter(o=>o.loses);
+      const unanswered=winners.length===0&&losers.length>0;
+      const usedPvpoke=outcomes.some(o=>o.source==="pvpoke");
+      return{
+        ...typeInfo,
+        outcomes,
+        winners,
+        losers,
+        unanswered,
+        usedPvpoke
+      };
+    })
+    .filter(item=>item.unanswered||item.losers.length>=2||item.dblHits>=1||(item.threatMoves.length>0&&item.hitMembers.length>=2))
+    .sort((a,b)=>(Number(b.unanswered)-Number(a.unanswered))||(b.losers.length-a.losers.length)||(a.winners.length-b.winners.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
+}
+function evaluateReplacementTradeoff(T,targetSlot,cand,threats1v1){
+  const targetMon=T[targetSlot];
+  const newTeam=T.map((m,i)=>i===targetSlot?cand:m);
+  const oldWk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
+  const newWk=TY.filter(a=>newTeam.filter(p=>mx(a,p.t)>1).length>=2);
+  const oldRes=TY.filter(a=>T.filter(p=>mx(a,p.t)<1).length>=2);
+  const newRes=TY.filter(a=>newTeam.filter(p=>mx(a,p.t)<1).length>=2);
+  const oldCov=TY.filter(t=>T.flatMap(p=>[p.f,...p.m]).some(m=>mx(m.t,[t])>1));
+  const newCov=TY.filter(t=>newTeam.flatMap(p=>[p.f,...p.m]).some(m=>mx(m.t,[t])>1));
+
+  const coveredThreats=[];
+  const exposedThreats=[];
+  threats1v1.forEach(th=>{
+    const prevWin=th.winners.length>0;
+    const nextWin=newTeam.some(mem=>evaluate1v1Outcome(mem,th.p).wins);
+    const candWins=evaluate1v1Outcome(cand,th.p).wins;
+    const oldLost=evaluate1v1Outcome(targetMon,th.p).loses;
+    if((!prevWin&&nextWin)||(oldLost&&candWins)){
+      coveredThreats.push(th.p.n);
+    }else if(prevWin&&!nextWin){
+      exposedThreats.push(th.p.n);
+    }
+  });
+
+  const removedWk=oldWk.filter(t=>!newWk.includes(t));
+  const addedWk=newWk.filter(t=>!oldWk.includes(t));
+  const gainedCov=newCov.filter(t=>!oldCov.includes(t));
+  const lostCov=oldCov.filter(t=>!newCov.includes(t));
+  const gainedRes=newRes.filter(t=>!oldRes.includes(t));
+  const lostRes=oldRes.filter(t=>!newRes.includes(t));
+
+  const gainedTypeNames=[...new Set([...removedWk,...gainedCov,...gainedRes])].map(t=>TN[t]||t);
+  const lostTypeNames=[...new Set([...addedWk,...lostCov,...lostRes])].map(t=>TN[t]||t);
+
+  const posParts=[];
+  if(coveredThreats.length)posParts.push(`cubre ${coveredThreats.slice(0,2).join(", ")}`);
+  if(gainedTypeNames.length)posParts.push(`mejora frente a ${gainedTypeNames.slice(0,2).join(", ")}`);
+  const negParts=[];
+  if(lostTypeNames.length)negParts.push(`reduce respuesta contra ${lostTypeNames.slice(0,2).join(", ")}`);
+  if(exposedThreats.length)negParts.push(`expone frente a ${exposedThreats.slice(0,2).join(", ")}`);
+
+  let justification=`Sustituir a ${targetMon.n} por ${cand.n}`;
+  if(posParts.length&&negParts.length){
+    justification+=` ${posParts.join(" y ")}, pero ${negParts.join(" y ")}.`;
+  }else if(posParts.length){
+    justification+=` ${posParts.join(" y ")} sin pérdidas relevantes de cobertura.`;
+  }else if(negParts.length){
+    justification+=` aporta puntuación individual (#${cand.rk||"–"}), aunque ${negParts.join(" y ")}.`;
+  }else{
+    justification+=" mantiene un equilibrio similar de tipos y enfrentamientos.";
+  }
+
+  return{
+    targetMon,
+    cand,
+    newTeam,
+    coveredThreats,
+    exposedThreats,
+    oldWk,
+    newWk,
+    oldRes,
+    newRes,
+    gainedTypeNames,
+    lostTypeNames,
+    justification
+  };
 }
 function bestRole(teamArr,roleKey){
   if(!Array.isArray(teamArr))return null;
@@ -1593,12 +1782,17 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     introHtml=`<p style="margin-bottom:6px">Sugerencias personalizadas del Top ${metaTop.length} para acompañar a ${baseNames} (se añadirá en el hueco <strong>Pokémon ${freeSlotNum}</strong>):</p>`+strategyDesc+threatHtml;
   }
 
+  const threats1v1=isCompleteTrio?analyzeTeamThreats1v1(T,list):[];
+
   const candHtml=candidates.length
     ?`<div class="sug-list">${candidates.map(c=>{
-      const btnHtml=isCompleteTrio
-        ?`<button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Probar cambio</button>`
+      const candWithRk=Object.assign({},c.cand,{rk:c.rk});
+      const tradeoff=isCompleteTrio?evaluateReplacementTradeoff(T,targetSlot,candWithRk,threats1v1):null;
+      const reasonTxt=tradeoff?tradeoff.justification:(c.perks.length?c.perks.join(" · "):"Aporta consistencia general y equilibrio al equipo.");
+      const btnsHtml=isCompleteTrio
+        ?`<div class="sug-actions"><button type="button" class="btn-sm" data-compare-slot="${targetSlot}" data-compare-idx="${c.idx}">Comparar cambio (Actual vs. Propuesto)</button><button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Probar cambio</button></div>`
         :`<button type="button" class="btn-sm" data-add-idx="${c.idx}">Añadir al equipo</button>`;
-      return `<div class="sug-item"><div class="sug-info"><div class="pills"><span class="tm-rk">#${c.rk}</span><strong>${esc(c.cand.n)}</strong>${tagsHtml(c.cand)}${c.cand.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">${c.perks.length?c.perks.join(" · "):"Aporta consistencia general y equilibrio al equipo."}</p></div>${btnHtml}</div>`;
+      return `<div class="sug-item"><div class="sug-info"><div class="pills"><span class="tm-rk">#${c.rk}</span><strong>${esc(c.cand.n)}</strong>${tagsHtml(c.cand)}${c.cand.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">${esc(reasonTxt)}</p></div>${btnsHtml}</div>`;
     }).join("")}</div>`
     :`<p class="mu">No se encontraron candidatos disponibles dentro del Top ${metaTop.length} con los filtros activos (prueba desactivar «Sin Caramelos XL» o «Sin Oscuros»).</p>`;
 
@@ -1606,9 +1800,67 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     ?`Sugerencias de mejora (${candidates.length})`
     :`Sugerencias de compañeros (${candidates.length})`;
 
-  const heuristicNote='<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: este análisis evalúa cobertura, roles y amenazas del Top 30 mediante reglas heurísticas, sin simular energía exacta, cebos ni escudos turno a turno (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>';
+  const heuristicNote='<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>';
 
-  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}${candHtml}${heuristicNote}</div>`;
+  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</div>`;
+}
+
+function renderReplacementComparePanel(slot,candIdx){
+  const panel=$("sug-compare-panel");
+  if(!panel)return;
+  const lg=$("tleague")?$("tleague").value:"super";
+  const list=DATA[lg]||[];
+  const ids=TEAM_SEL.filter(v=>v!=null);
+  if(ids.length<3||!list[candIdx]){
+    panel.hidden=true;
+    panel.replaceChildren();
+    return;
+  }
+  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  if(T.length<3||!T[slot]){
+    panel.hidden=true;
+    panel.replaceChildren();
+    return;
+  }
+  const cand=Object.assign({},list[candIdx],{rk:candIdx+1});
+  const threats1v1=analyzeTeamThreats1v1(T,list);
+  const diff=evaluateReplacementTradeoff(T,slot,cand,threats1v1);
+  const fmtTypeList=arr=>arr.length?arr.map(t=>TN[t]||t).join(", "):"Ninguno";
+
+  const oldRoles=bestRole(T,"inicios")&&bestRole(T,"cambios")&&bestRole(T,"cerradores")
+    ?`Inicio: ${bestRole(T,"inicios").p.n} · Cambio: ${bestRole(T,"cambios").p.n} · Cerrador: ${bestRole(T,"cerradores").p.n}`
+    :"Estimación por perfil y energía";
+  const newRoles=bestRole(diff.newTeam,"inicios")&&bestRole(diff.newTeam,"cambios")&&bestRole(diff.newTeam,"cerradores")
+    ?`Inicio: ${bestRole(diff.newTeam,"inicios").p.n} · Cambio: ${bestRole(diff.newTeam,"cambios").p.n} · Cerrador: ${bestRole(diff.newTeam,"cerradores").p.n}`
+    :"Estimación por perfil y energía";
+
+  const cardActual=domEl("div",{className:"compare-col"},
+    domEl("h4",{text:`Actual (${diff.targetMon.n})`}),
+    domEl("p",{className:"mu",text:`Debilidades compartidas: ${fmtTypeList(diff.oldWk)}`}),
+    domEl("p",{className:"mu",text:`Resistencias compartidas: ${fmtTypeList(diff.oldRes)}`}),
+    domEl("p",{className:"mu",text:`Roles: ${oldRoles}`})
+  );
+  const cardProp=domEl("div",{className:"compare-col is-proposed"},
+    domEl("h4",{text:`Propuesto (${diff.cand.n})`}),
+    domEl("p",{className:"mu",text:`Debilidades compartidas: ${fmtTypeList(diff.newWk)}`}),
+    domEl("p",{className:"mu",text:`Resistencias compartidas: ${fmtTypeList(diff.newRes)}`}),
+    domEl("p",{className:"mu",text:`Roles: ${newRoles}`})
+  );
+
+  const head=domEl("div",{className:"compare-head"},
+    domEl("strong",{text:`Comparativa: ${diff.targetMon.n} → ${diff.cand.n}`}),
+    domEl("div",{className:"sug-actions"},
+      domEl("button",{type:"button",className:"btn-sm",dataset:{replaceSlot:slot,replaceIdx:candIdx},text:"Aplicar este cambio"}),
+      domEl("button",{type:"button",className:"btn-sm",dataset:{closeCompare:"1"},text:"Cerrar"})
+    )
+  );
+  const summary=domEl("p",{className:"mu",style:{margin:"6px 0"},text:diff.justification});
+  const threatsDelta=domEl("p",{className:"mu",style:{margin:"0 0 8px"},text:
+    `Amenazas 1v1 resueltas: ${diff.coveredThreats.length?diff.coveredThreats.join(", "):"ninguna nueva"} · Nuevas exposiciones: ${diff.exposedThreats.length?diff.exposedThreats.join(", "):"ninguna"}.`
+  });
+
+  panel.replaceChildren(head,summary,threatsDelta,domEl("div",{className:"two"},cardActual,cardProp));
+  panel.hidden=false;
 }
 
 function team(){
@@ -1660,12 +1912,16 @@ function team(){
 
   const memberCards=ids.map(idx=>{
     const p=list[idx],rk=idx+1;
-    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(p.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${p.m.map(pill).join("")}</div></article>`;
+    const er=evaluateMemberEnergyAndRole(p);
+    const eptTxt=`${er.ept.toLocaleString("es")} E/turno`+(er.turnsToFirst>0?` · 1.º cargado en ${er.turnsToFirst}t`:"");
+    const roleChips=`<div class="tm-role-row"><span class="tag ok">${esc(er.primaryRole)}</span><span class="tag">${esc(er.secondaryRole)}</span><span class="tag ${esc(er.energyTone)}" title="${esc(eptTxt)}">${esc(er.energyLabel)} (${esc(eptTxt)})</span></div>`;
+    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div>${roleChips}<div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(p.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${p.m.map(pill).join("")}</div></article>`;
   }).join("");
 
-  const allMoves=T.flatMap(p=>[p.f,...p.m]);
+  const fastMoves=T.map(p=>p.f).filter(Boolean);
   const mv=T.flatMap(p=>p.m);
-  const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
+  const covFast=TY.filter(t=>fastMoves.some(m=>mx(m.t,[t])>1));
+  const covCharged=TY.filter(t=>mv.some(m=>mx(m.t,[t])>1));
   const resAll=TY.filter(t=>mv.length&&mv.every(m=>mx(m.t,[t])<1));
   const resDual=DUAL_META.filter(d=>!resAll.includes(d[0])&&!resAll.includes(d[1])&&mv.length&&mv.every(m=>mx(m.t,d)<1)).map(d=>esc(tn(d)));
 
@@ -1709,24 +1965,14 @@ function team(){
   const shList=T.filter(p=>p.i.endsWith("_shadow"));
 
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
-    <div class="box"><h3>Cobertura ofensiva (rápidos + cargados)</h3><p>Golpeas súper efectivo a <strong>${covAll.length} de 18 tipos</strong>: ${L(covAll)||"ningún tipo"}.</p><p>${resAll.length?"Tipos puros que resisten todos tus ataques cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
+    <div class="box"><h3>Cobertura ofensiva diferenciada</h3><p><strong>Ataques rápidos</strong> (presión sin escudos): <strong>${covFast.length} de 18 tipos</strong> (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados</strong> (cierre y respuesta): <strong>${covCharged.length} de 18 tipos</strong> (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos puros que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
+    <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas</strong> (riesgo de barrido): ${wk.length?"<strong>"+L(wk)+"</strong>.":"ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p><strong>Resistencias compartidas</strong> (núcleo defensivo): ${resDef.length?"<strong>"+L(resDef)+"</strong>.":"ningún tipo es resistido por 2 o más miembros."}</p></div>
     <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
     <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
   </div>`;
 
-  const chosenIds=new Set(T.map(p=>p.i));
-  const threats=list.slice(0,30)
-    .map((p,idx)=>({p,rk:idx+1}))
-    .filter(({p})=>!chosenIds.has(p.i))
-    .map(({p,rk})=>analyzeThreat(p,rk,T))
-    .filter(isCriticalThreat)
-    .sort((a,b)=>(b.hitMembers.length-a.hitMembers.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk))
-    .slice(0,8);
-
-  const threatsHtml=threats.length
-    ?`<details class="box"><summary><strong>Amenazas principales del Top 30 del meta (${threats.length})</strong></summary><p class="mu">Pokémon del Top 30 de esta liga que golpean súper efectivo con su rápido o cargado a 2 o más integrantes de tu trío, o con ×2,56 a uno de ellos.</p><div class="threat-list">${threats.map(item=>`<div class="threat-item"><div class="threat-top"><div class="pills"><span class="tm-rk">#${item.rk}</span><strong>${esc(item.p.n)}</strong>${item.p.t.map(tpill).join("")}</div><span class="tag red">Golpea fuerte a ${item.hitMembers.length}/3 (${item.hitMembers.map(m=>esc(m.n)).join(", ")})</span></div><div class="tm-move-row"><span class="tm-lbl">Ataques peligrosos:</span>${item.threatMoves.map(pill).join("")}</div></div>`).join("")}</div></details>`
-    :`<details class="box"><summary><strong>Amenazas principales del Top 30 del meta (0)</strong></summary><p class="mu">Ningún Pokémon del Top 30 golpea súper efectivo a 2 o más miembros de tu equipo ni con ×2,56 a uno de ellos.</p></details>`;
+  const threats=analyzeTeamThreats1v1(T,list).slice(0,8);
+  const unansweredCount=threats.filter(t=>t.unanswered).length;
 
   const suggestHtml=buildSuggestionsBox(lg,list,slotsFilled,true,T,wk);
 
@@ -1747,7 +1993,49 @@ function team(){
 
   const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
-  o.innerHTML=`${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}${suggestHtml}${threatsHtml}${metaHtml}${matrixHtml}`;
+  o.innerHTML=`${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${matrixHtml}`;
+
+  const threatsMount=$("team-threats-mount");
+  if(threatsMount){
+    const det=domEl("details",{className:"box",open:unansweredCount>0});
+    const sum=domEl("summary",{},
+      domEl("strong",{text:`Análisis de amenazas 1v1 del Top 30 (${threats.length})`}),
+      unansweredCount>0?domEl("span",{className:"tag red",style:{marginLeft:"8px"},text:`${unansweredCount} sin respuesta (0/3)`}):null
+    );
+    const intro=domEl("p",{className:"mu",text:"Cruce 1v1 frente a amenazas principales del formato usando puntuaciones de PvPoke (rating > 500 = victoria; < 500 = derrota) con respaldo por tipos y movimientos cuando no hay dato precalculado."});
+    det.appendChild(sum);
+    det.appendChild(intro);
+    if(!threats.length){
+      det.appendChild(domEl("p",{className:"mu",text:"No se detectaron amenazas críticas sin respuesta dentro del Top 30 de esta liga."}));
+    }else{
+      const listWrap=domEl("div",{className:"threat-list"});
+      threats.forEach(item=>{
+        const winNames=item.winners.map(w=>w.rating!=null?`${w.myMon.n} (${w.rating})`:w.myMon.n);
+        const loseNames=item.losers.map(l=>l.rating!=null?`${l.myMon.n} (${l.rating})`:l.myMon.n);
+        const statusBadge=item.unanswered
+          ?domEl("span",{className:"tag red",text:"Sin respuesta (0 respuestas)"})
+          :domEl("span",{className:"tag gold",text:`${item.winners.length}/3 le ganan`});
+        const itemEl=domEl("div",{className:item.unanswered?"threat-item is-unanswered":"threat-item"},
+          domEl("div",{className:"threat-top"},
+            domEl("div",{className:"pills"},
+              domEl("span",{className:"tm-rk",text:`#${item.rk}`}),
+              domEl("strong",{text:item.p.n}),
+              domEl("span",{className:"mu",style:{margin:"0"},text:`(${tn(item.p.t)})`})
+            ),
+            statusBadge
+          ),
+          domEl("p",{className:"mu",style:{margin:"0"},text:`Le ganan (>500): ${winNames.length?winNames.join(", "):"ninguno"}`}),
+          domEl("p",{className:"mu",style:{margin:"0"},text:`Pierden (<500): ${loseNames.length?loseNames.join(", "):"ninguno"}`})
+        );
+        listWrap.appendChild(itemEl);
+      });
+      det.appendChild(listWrap);
+    }
+    threatsMount.replaceChildren(det);
+  }
+  if(SUG_COMPARE&&SUG_COMPARE.slot!=null&&SUG_COMPARE.idx!=null){
+    renderReplacementComparePanel(SUG_COMPARE.slot,SUG_COMPARE.idx);
+  }
 }
 
 /* CALCULADORA DE TIPOS CONECTADA A RANKINGS */
@@ -2952,6 +3240,21 @@ bindEl("res","onclick",e=>{
     }
     return;
   }
+  const cmpBtn=e.target.closest("[data-compare-slot]");
+  if(cmpBtn){
+    const slot=Number(cmpBtn.dataset.compareSlot);
+    const idx=Number(cmpBtn.dataset.compareIdx);
+    SUG_COMPARE={slot,idx};
+    renderReplacementComparePanel(slot,idx);
+    return;
+  }
+  const closeCmpBtn=e.target.closest("[data-close-compare]");
+  if(closeCmpBtn){
+    SUG_COMPARE=null;
+    const panel=$("sug-compare-panel");
+    if(panel){panel.hidden=true;panel.replaceChildren();}
+    return;
+  }
   const repBtn=e.target.closest("[data-replace-slot]");
   if(repBtn){
     const slot=Number(repBtn.dataset.replaceSlot);
@@ -2960,6 +3263,7 @@ bindEl("res","onclick",e=>{
     if(list[newIdx]){
       TEAM_SEL[slot]=newIdx;
       SUG_REPLACE_SLOT=slot;
+      SUG_COMPARE=null;
       const tInp=$("t"+slot);
       if(tInp)tInp.value=list[newIdx].n;
       closeTeamDropdown(slot);
