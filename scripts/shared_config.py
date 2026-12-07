@@ -98,6 +98,10 @@ def limite_ranking_desde_config(cfg, defecto=RANKING_VISIBLE_LIMIT_DEFECTO):
 # --- Plantilla HTML ---------------------------------------------------------------------------
 # Prioriza las versiones más recientes primero y mantiene compatibilidad con anteriores.
 TEMPLATE_CANDIDATES = ("template.html",)
+ASSET_CSS_MARKER = "<!--__APP_CSS__-->"
+ASSET_JS_MARKER = "<!--__APP_JS__-->"
+STYLES_SUBDIR = "styles"
+JS_SUBDIR = "js"
 MARCADORES_PLANTILLA_REQUERIDOS = (
     "__PAGE_TITLE__",
     "__PAGE_DESC__",
@@ -120,6 +124,25 @@ def resolver_plantilla_html(scripts_dir=SCRIPTS_DIR):
         if p.exists():
             return p
     return Path(scripts_dir) / TEMPLATE_CANDIDATES[0]
+
+
+def leer_modulos_frontend(scripts_dir=SCRIPTS_DIR):
+    """Lee y concatena los módulos CSS (`scripts/styles/*.css`) y JS (`scripts/js/*.js`) en orden."""
+    base = Path(scripts_dir)
+    styles_dir = base / STYLES_SUBDIR
+    js_dir = base / JS_SUBDIR
+    css_files = sorted(p for p in styles_dir.glob("*.css") if p.is_file()) if styles_dir.is_dir() else []
+    js_files = sorted(p for p in js_dir.glob("*.js") if p.is_file()) if js_dir.is_dir() else []
+    css_txt = "\n\n".join(p.read_text(encoding="utf-8").strip() for p in css_files).strip()
+    js_txt = "\n\n".join(p.read_text(encoding="utf-8").strip() for p in js_files).strip()
+    return {
+        "styles_dir": styles_dir,
+        "js_dir": js_dir,
+        "css_files": css_files,
+        "js_files": js_files,
+        "css_txt": css_txt,
+        "js_txt": js_txt,
+    }
 
 
 # --- Mapas de tipos (fuente canónica; el build inyecta /*__TYPE_MAPS__*/{} y el SSR los usa) ---

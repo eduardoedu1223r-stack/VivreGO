@@ -18,6 +18,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import shared_config  # noqa: E402
 from shared_config import (  # noqa: E402
+    ASSET_CSS_MARKER,
+    ASSET_JS_MARKER,
     DEFAULT_RANKING_VISIBLE_LIMIT,
     LIGAS_PRINCIPALES,
     MARCADORES_JSON_OPCIONALES,
@@ -31,6 +33,7 @@ from shared_config import (  # noqa: E402
     TIPOS_COLOR,
     TIPOS_ES,
     cargar_modulo_formats_php,
+    leer_modulos_frontend,
     limite_ranking_desde_config,
 )
 
@@ -1386,19 +1389,21 @@ def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
     return "\n".join(filas)
 
 
-def _extraer_y_versionar_assets(plantilla_html, dist_dir):
-    """Extrae <style> y <script> principales a dist/assets/app.<hash>.{css,js} y limpia huérfanos."""
-    m_style = re.search(r"<style>(.*?)</style>", plantilla_html, re.S)
-    if not m_style:
-        raise RuntimeError("No se encontró el bloque <style> principal en la plantilla.")
-    css_txt = m_style.group(1).strip()
+def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DIR):
+    """Ensambla los módulos CSS/JS en dist/assets/app.<hash>.{css,js}, limpia huérfanos e inyecta referencias."""
+    if ASSET_CSS_MARKER not in plantilla_html:
+        raise RuntimeError(f"No se encontró el marcador {ASSET_CSS_MARKER} en la plantilla.")
+    if ASSET_JS_MARKER not in plantilla_html:
+        raise RuntimeError(f"No se encontró el marcador {ASSET_JS_MARKER} en la plantilla.")
 
-    # Toma el último <script>...</script> sin atributos (app principal), preservando el <script> de tema en <head> y cualquier JSON-LD.
-    script_matches = list(re.finditer(r"<script>(.*?)</script>", plantilla_html, re.S))
-    if not script_matches:
-        raise RuntimeError("No se encontró el bloque <script> principal en la plantilla.")
-    m_script = script_matches[-1]
-    js_txt = m_script.group(1).strip()
+    modulos = leer_modulos_frontend(scripts_dir)
+    if not modulos["css_files"] or not modulos["css_txt"]:
+        raise RuntimeError(f"No se encontraron módulos CSS válidos en {modulos['styles_dir']}.")
+    if not modulos["js_files"] or not modulos["js_txt"]:
+        raise RuntimeError(f"No se encontraron módulos JS válidos en {modulos['js_dir']}.")
+
+    css_txt = modulos["css_txt"]
+    js_txt = modulos["js_txt"]
 
     css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
     js_hash = hashlib.sha256(js_txt.encode("utf-8")).hexdigest()[:8]
@@ -1418,15 +1423,15 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir):
     (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
     (assets_dir / js_name).write_text(js_txt + "\n", encoding="utf-8")
 
-    shell = (
-        plantilla_html[:m_script.start()]
-        + f'<script>window.__VIVREGO_BOOT__=__BOOT_JSON__;</script>\n<script defer src="__ASSETS_BASE__{js_name}"></script>'
-        + plantilla_html[m_script.end():]
+    shell = plantilla_html.replace(
+        ASSET_CSS_MARKER,
+        f'<link rel="stylesheet" href="__ASSETS_BASE__{css_name}">',
+        1,
     )
-    shell = (
-        shell[:m_style.start()]
-        + f'<link rel="stylesheet" href="__ASSETS_BASE__{css_name}">'
-        + shell[m_style.end():]
+    shell = shell.replace(
+        ASSET_JS_MARKER,
+        f'<script>window.__VIVREGO_BOOT__=__BOOT_JSON__;</script>\n<script defer src="__ASSETS_BASE__{js_name}"></script>',
+        1,
     )
     return shell, css_name, js_name
 
@@ -1752,9 +1757,10 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         )
 
     plantilla_base = ruta_plantilla.read_text(encoding="utf-8")
-    _validar_marcadores_plantilla(plantilla_base, ruta_plantilla)
+    modulos_frontend = leer_modulos_frontend(SCRIPTS_DIR)
+    _validar_marcadores_plantilla(plantilla_base + "\n" + modulos_frontend["js_txt"], ruta_plantilla)
 
-    shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist)
+    shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist, scripts_dir=SCRIPTS_DIR)
 
     ruta_lic = ROOT / "LICENSE.txt"
     licencia = ruta_lic.read_text(encoding="utf-8").strip() if ruta_lic.exists() else "Licencia MIT."

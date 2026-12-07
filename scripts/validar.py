@@ -37,6 +37,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 # Única fuente de verdad compartida con build_data.py (constantes, plantillas, mapas de tipos, formats_php).
 import shared_config  # noqa: E402
 from shared_config import (  # noqa: E402
+    ASSET_CSS_MARKER,
+    ASSET_JS_MARKER,
     CAMPOS_BOOL_EVENTO,
     CAMPOS_LISTA_EVENTO_OPCIONALES,
     CAMPOS_OBLIGATORIOS_EVENTO,
@@ -55,6 +57,7 @@ from shared_config import (  # noqa: E402
     TIPOS_COLOR,
     TIPOS_ES,
     TIPOS_EVENTO_VALIDOS,
+    leer_modulos_frontend,
     limite_ranking_desde_config,
 )
 
@@ -676,23 +679,47 @@ def validar_calculadora_iv(lista_errores=None, lista_avisos=None):
 
 
 def _validar_plantilla(tpl_path, lista_errores=None, lista_avisos=None):
-    """Marcadores obligatorios y alineación de los mapas de tipos plantilla <-> backend."""
+    """Marcadores obligatorios, módulos CSS/JS fuente y alineación de mapas de tipos."""
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
     try:
         txt = tpl_path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         errs.append(f"{tpl_path.name}: no se pudo leer ({exc}).")
         return
+
+    for mk_asset in (ASSET_CSS_MARKER, ASSET_JS_MARKER):
+        if mk_asset not in txt:
+            errs.append(f"{tpl_path.name}: falta el marcador de asset modular {mk_asset}.")
+    if "<style>" in txt:
+        errs.append(f"{tpl_path.name}: conserva un bloque <style> inline en lugar de usar scripts/styles/.")
+
+    modulos = leer_modulos_frontend(tpl_path.parent)
+    if not modulos["css_files"]:
+        errs.append(f"No se encontraron módulos CSS en {modulos['styles_dir']}.")
+    else:
+        for css_file in modulos["css_files"]:
+            if css_file.stat().st_size == 0:
+                errs.append(f"El módulo CSS {css_file} está vacío.")
+    if not modulos["js_files"]:
+        errs.append(f"No se encontraron módulos JS en {modulos['js_dir']}.")
+    else:
+        for js_file in modulos["js_files"]:
+            if js_file.stat().st_size == 0:
+                errs.append(f"El módulo JS {js_file} está vacío.")
+    if not (modulos["js_dir"] / "06-iv-calculator.js").is_file():
+        errs.append("Falta el módulo fuente scripts/js/06-iv-calculator.js requerido por tests/test_calculadora_iv.mjs.")
+
+    fuente_completa = txt + "\n" + modulos["js_txt"]
     for mk in MARCADORES_PLANTILLA_REQUERIDOS:
-        if mk not in txt:
-            errs.append(f"{tpl_path.name}: falta el marcador obligatorio {mk}.")
+        if mk not in fuente_completa:
+            errs.append(f"{tpl_path.name}/js: falta el marcador obligatorio {mk}.")
     for mk in MARCADORES_JSON_OPCIONALES:
-        if mk not in txt:
-            avs.append(f"{tpl_path.name}: no contiene {mk}; usará solo sus valores por defecto internos.")
+        if mk not in fuente_completa:
+            avs.append(f"{tpl_path.name}/js: no contiene {mk}; usará solo sus valores por defecto internos.")
     for nombre_js, esperado, etiqueta in (("TN", TIPOS_ES, "traducciones de tipos"), ("TC", TIPOS_COLOR, "colores de tipos")):
-        m = re.search(rf"const\s+{nombre_js}\s*=\s*(?:Object\.assign\s*\(\s*)?\{{(.*?)\}}", txt, re.S)
+        m = re.search(rf"const\s+{nombre_js}\s*=\s*(?:Object\.assign\s*\(\s*)?\{{(.*?)\}}", fuente_completa, re.S)
         if not m:
-            avs.append(f"{tpl_path.name}: no se encontró el mapa {nombre_js} para comparar las {etiqueta}.")
+            avs.append(f"{tpl_path.name}/js: no se encontró el mapa {nombre_js} para comparar las {etiqueta}.")
             continue
         en_plantilla = {
             (k1 or k2): val
@@ -701,7 +728,7 @@ def _validar_plantilla(tpl_path, lista_errores=None, lista_avisos=None):
         if en_plantilla != esperado:
             difs = sorted(k for k in set(en_plantilla) | set(esperado) if en_plantilla.get(k) != esperado.get(k))
             errs.append(
-                f"{tpl_path.name}: el mapa {nombre_js} no coincide con shared_config ({etiqueta}); "
+                f"{tpl_path.name}/js: el mapa {nombre_js} no coincide con shared_config ({etiqueta}); "
                 f"revisa: {', '.join(difs)}."
             )
 
@@ -803,6 +830,9 @@ def _validar_assets_html(html_txt, etiqueta, prefijo_esperado, dist_dir, errs):
             errs.append(f"{etiqueta}: ruta inesperada para {ext}: {href!r} (se esperaba {prefijo_esperado}...).")
             continue
         nombre = href[len(prefijo_esperado):]
+        if not re.fullmatch(rf"app\.[0-9a-f]{{8}}{re.escape(ext)}", nombre):
+            errs.append(f"{etiqueta}: nombre de asset inesperado para {ext}: {nombre!r} (se esperaba app.<8hex>{ext}).")
+            continue
         ruta_asset = Path(dist_dir) / "assets" / nombre
         if not ruta_asset.is_file() or ruta_asset.stat().st_size == 0:
             errs.append(f"{etiqueta}: falta o está vacío el asset referenciado {ruta_asset}.")
@@ -1052,6 +1082,11 @@ def main():
         elif modo == "proyecto":
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
+            tpl_path = next((SCRIPTS_DIR / n for n in TEMPLATE_CANDIDATES if (SCRIPTS_DIR / n).is_file()), None)
+            if tpl_path is None:
+                errs.append(f"Falta plantilla HTML en scripts/ (probadas: {', '.join(TEMPLATE_CANDIDATES)}).")
+            else:
+                _validar_plantilla(tpl_path, lista_errores=errs, lista_avisos=avs)
             validar_calculadora_iv(lista_errores=errs, lista_avisos=avs)
         else:
             errs.append(f"Modo desconocido: {modo}")

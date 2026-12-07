@@ -1,0 +1,661 @@
+/* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
+const VIEWS=["inicio","calendario","iv","equipo","tipos","ranking","copas"];
+function parseHashParams(qStr){
+  const out={};
+  if(!qStr)return out;
+  qStr.split("&").forEach(pair=>{
+    const eq=pair.indexOf("=");
+    if(eq<0)return;
+    const k=decodeURIComponent(pair.slice(0,eq));
+    const v=decodeURIComponent(pair.slice(eq+1).replace(/\+/g," "));
+    out[k]=v;
+  });
+  return out;
+}
+function route(){
+  const rawFull=(location.hash||"").replace(/^#/,"");
+  const qMark=rawFull.indexOf("?");
+  const rawPath=(qMark>=0?rawFull.slice(0,qMark):rawFull);
+  const queryParams=parseHashParams(qMark>=0?rawFull.slice(qMark+1):"");
+  const rawLower=rawPath.toLowerCase();
+
+  let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
+  if(!rawPath&&INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
+    if(INIT_VIEW.startsWith("ranking-")){
+      view="ranking";
+      const sub=INIT_VIEW.slice("ranking-".length);
+      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
+      if(match)leagueFromHash=match;
+    }else if(VIEWS.includes(INIT_VIEW)){
+      view=INIT_VIEW;
+    }
+  }else if(rawLower.startsWith("iv")){
+    view="iv";
+    if(rawLower.startsWith("iv=")){
+      const spec=rawPath.slice("iv=".length);
+      const parts=spec.split(":");
+      let sidRaw="",ivsRaw="",lgMatched=null;
+      if(parts.length===3){
+        const lgRaw=parts[0].trim().toLowerCase();
+        lgMatched=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw)||null;
+        if(!lgMatched)invalidIvLink=true;
+        sidRaw=parts[1].trim().toLowerCase();
+        ivsRaw=parts[2].trim();
+      }else if(parts.length===2){
+        sidRaw=parts[0].trim().toLowerCase();
+        ivsRaw=parts[1].trim();
+      }
+      const ivNums=ivsRaw.split(/[-/,]/).map(n=>parseInt(n,10));
+      if(!invalidIvLink&&sidRaw&&ivNums.length===3&&ivNums.every(n=>Number.isInteger(n)&&n>=0&&n<=15)){
+        sharedIvSpec={lg:lgMatched,sid:sidRaw,ivs:ivNums};
+      }else{
+        invalidIvLink=true;
+      }
+    }else if(rawLower!=="iv"){
+      invalidIvLink=true;
+    }
+  }else if(rawLower.startsWith("equipo")){
+    view="equipo";
+    if(rawLower.startsWith("equipo=")){
+      const spec=rawPath.slice("equipo=".length);
+      const colon=spec.indexOf(":");
+      if(colon>0){
+        const lgRaw=spec.slice(0,colon).trim().toLowerCase();
+        const lgMatch=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw);
+        const spIds=spec.slice(colon+1).split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+        if(lgMatch&&spIds.length===3){
+          sharedTeamSpec={lg:lgMatch,ids:spIds};
+        }else{
+          invalidSharedLink=true;
+        }
+      }else{
+        invalidSharedLink=true;
+      }
+    }else if(rawLower!=="equipo"){
+      invalidSharedLink=true;
+    }
+  }else if(rawLower==="ranking"||rawLower.startsWith("ranking-")){
+    view="ranking";
+    const sub=rawLower.slice("ranking-".length);
+    if(sub){
+      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub);
+      if(match)leagueFromHash=match;
+    }
+  }else if(VIEWS.includes(rawLower)){
+    view=rawLower;
+  }
+
+  VIEWS.forEach(v=>{
+    const el=$("view-"+v);
+    if(el)el.hidden=(v!==view);
+  });
+  const navTarget=view==="copas"?"ranking":view;
+  document.querySelectorAll("nav a[data-nav]").forEach(a=>{
+    if(a.dataset.nav===navTarget)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  });
+
+  if(view==="ranking"){
+    const lg=leagueFromHash||$("rfmt").value||"super";
+    if(ACTIVE_RANKING_LEAGUE!==lg)RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+    ACTIVE_RANKING_LEAGUE=lg;
+    ACTIVE_SPECIES_FILTER=typeof queryParams.species==="string"?queryParams.species.trim():"";
+    syncRankingSelector(lg);
+    if(typeof queryParams.q==="string"){
+      $("q").value=queryParams.q;
+    }
+    if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+      syncRoleOptions();
+      grid(true);
+    }else{
+      const req=ensureLeague(lg);
+      grid(true);
+      req
+        .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+        .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
+    }
+  }else if(view==="copas"){
+    renderAllCupsDirectory();
+  }else if(view==="equipo"){
+    if(invalidSharedLink){
+      TEAM_SEL=[null,null,null];
+      [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
+      updateTeamClearButtons();
+      $("res").innerHTML='<div class="err-box"><p>El enlace compartido de equipo no es válido (usa el formato <code>#equipo=liga:id1,id2,id3</code> con tres Pokémon distintos).</p></div>';
+    }else if(sharedTeamSpec){
+      TEAM_SEL=[null,null,null];
+      [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
+      updateTeamClearButtons();
+      const lg=sharedTeamSpec.lg;
+      syncTeamSelector(lg);
+      if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+        applySharedTeamIds(lg,sharedTeamSpec.ids);
+      }else{
+        $("res").innerHTML='<p class="mu" style="margin-top:0">Cargando datos de la liga para verificar el equipo compartido...</p>';
+        ensureLeague(lg).then(list=>{
+          if($("tleague").value!==lg)return;
+          applySharedTeamIds(lg,sharedTeamSpec.ids,list);
+        }).catch(()=>{
+          if($("tleague").value===lg)team();
+        });
+      }
+    }else{
+      const lg=$("tleague").value;
+      [0,1,2].forEach(i=>{
+        const idx=TEAM_SEL[i];
+        const list=DATA[lg]||[];
+        if(idx!=null&&list[idx]){
+          $("t"+i).value=list[idx].n;
+        }else if(idx!=null&&LEAGUE_STATE[lg]==="ready"){
+          TEAM_SEL[i]=null;
+          $("t"+i).value="";
+        }
+        closeTeamDropdown(i);
+      });
+      updateTeamClearButtons();
+      team();
+      ensureLeague(lg)
+        .then(()=>{
+          if($("tleague").value!==lg)return;
+          [0,1,2].forEach(i=>{
+            const idx=TEAM_SEL[i];
+            if(idx!=null&&DATA[lg]&&DATA[lg][idx])$("t"+i).value=DATA[lg][idx].n;
+          });
+          updateTeamClearButtons();
+          team();
+        })
+        .catch(()=>{if($("tleague").value===lg)team()});
+    }
+  }else if(view==="tipos"){
+    renderTypes();
+    ensureLeague(TYPES_LEAGUE)
+      .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
+      .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+  }else if(view==="iv"){
+    if(invalidIvLink){
+      SEL_ID=null;
+      $("dq").value="";
+      $("ivr").innerHTML='<div class="err-box"><p>El enlace compartido de Calculadora IV no es válido (usa el formato <code>#iv=super:especie:0-15-15</code>).</p></div>';
+    }else if(sharedIvSpec){
+      if(DEX_STATE==="ready"){
+        applySharedIvSpec(sharedIvSpec,queryParams);
+      }else{
+        $("ivr").innerHTML='<p class="mu" style="margin-top:0">Cargando Pokédex para abrir el cálculo compartido...</p>';
+        ensureDex()
+          .then(()=>{if(!$("view-iv").hidden)applySharedIvSpec(sharedIvSpec,queryParams)})
+          .catch(()=>{});
+      }
+    }else if(DEX_STATE==="ready")ivcalc();
+    else ensureDex();
+  }else if(view==="inicio"){
+    renderHomeRankings();
+  }
+  window.scrollTo(0,0);
+}
+
+function applySharedTeamIds(lg,spIds,listArg=null){
+  const list=Array.isArray(listArg)?listArg:(DATA[lg]||[]);
+  const leagueName=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
+  const matchedIndices=[];
+  const missingIds=[];
+
+  spIds.forEach(sid=>{
+    const idx=list.findIndex(p=>p&&String(p.i||"").toLowerCase()===sid);
+    if(idx>=0){
+      matchedIndices.push({idx,mon:list[idx]});
+    }else{
+      missingIds.push(sid);
+    }
+  });
+
+  const hasDupes=matchedIndices.length>1&&new Set(matchedIndices.map(x=>x.idx)).size<matchedIndices.length;
+
+  if(!missingIds.length&&!hasDupes&&matchedIndices.length===3){
+    const foundIndices=matchedIndices.map(x=>x.idx);
+    TEAM_SEL=foundIndices;
+    [0,1,2].forEach(i=>{
+      $("t"+i).value=list[foundIndices[i]].n;
+      closeTeamDropdown(i);
+    });
+    updateTeamClearButtons();
+    team();
+    return;
+  }
+
+  const uniqueValid=[];
+  const seenIdx=new Set();
+  matchedIndices.forEach(item=>{
+    if(!seenIdx.has(item.idx)&&uniqueValid.length<3){
+      seenIdx.add(item.idx);
+      uniqueValid.push(item);
+    }
+  });
+  TEAM_SEL=[null,null,null];
+  [0,1,2].forEach(i=>{
+    if(uniqueValid[i]){
+      TEAM_SEL[i]=uniqueValid[i].idx;
+      $("t"+i).value=uniqueValid[i].mon.n;
+    }else{
+      $("t"+i).value="";
+    }
+    closeTeamDropdown(i);
+  });
+  updateTeamClearButtons();
+
+  const reasons=[];
+  if(missingIds.length){
+    reasons.push(`no están disponibles en <strong>${esc(leagueName)}</strong>: <code>${esc(missingIds.join(", "))}</code>`);
+  }
+  if(hasDupes){
+    reasons.push("contiene Pokémon repetidos");
+  }
+  const detailText=reasons.length?reasons.join(" y "):"uno o más Pokémon del enlace no son válidos en esta liga";
+  $("res").innerHTML=`<div class="err-box"><p>No se pudo cargar el equipo completo del enlace porque ${detailText}. Puedes completar o ajustar el trío manualmente en los selectores de arriba.</p></div>`;
+}
+
+function resolveSiteHref(rawHref){
+  const base=(DATA_BASE&&DATA_BASE!=="__DATA_BASE__")?String(DATA_BASE).trim():"";
+  if(!base)return rawHref;
+  const normalizedBase=base.endsWith("/")?base:base+"/";
+  if(!rawHref||rawHref.startsWith("#")){
+    return normalizedBase+(rawHref||"#inicio");
+  }
+  if(/^(?:[a-z]+:|\/)/i.test(rawHref))return rawHref;
+  return normalizedBase+rawHref.replace(/^\.\//,"");
+}
+
+function bindEl(id,prop,fn){
+  const el=$(id);
+  if(el)el[prop]=fn;
+}
+syncThemeButton();
+bindEl("theme-toggle","onclick",toggleTheme);
+renderHomeRankings();
+initSelectors();
+initTypeSelectors();
+if(DATA_BASE&&DATA_BASE!=="__DATA_BASE__"){
+  document.querySelectorAll("header .logo, .view .back, .btn-cups, nav[aria-label=\"Secciones\"] a").forEach(a=>{
+    const cur=a.getAttribute("href");
+    if(cur)a.setAttribute("href",resolveSiteHref(cur));
+  });
+}
+const debouncedGrid=debounce(()=>grid(true),120);
+const debouncedCups=debounce(renderAllCupsDirectory,120);
+bindEl("cup-q","oninput",debouncedCups);
+bindEl("rfmt","onchange",()=>{
+  const rfmtEl=$("rfmt");
+  if(!rfmtEl)return;
+  const lg=rfmtEl.value;
+  ACTIVE_RANKING_LEAGUE=lg;
+  RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  syncRankingSelector(lg);
+  if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
+    syncRoleOptions();
+    grid(true);
+  }else{
+    const req=ensureLeague(lg);
+    grid(true);
+    req
+      .then(()=>{if(ACTIVE_RANKING_LEAGUE===lg){syncRoleOptions();grid(true)}})
+      .catch(()=>{if(ACTIVE_RANKING_LEAGUE===lg)grid(true)});
+  }
+  try{const targetUrl=(!DATA_BASE||DATA_BASE==="__DATA_BASE__")?("#ranking-"+lg):resolveSiteHref("#ranking-"+lg);history.replaceState(null,"",targetUrl)}catch(_){}
+});
+bindEl("rrole","onchange",()=>{
+  RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  syncRoleDesc();
+  grid(true);
+});
+bindEl("q","oninput",()=>{
+  ACTIVE_SPECIES_FILTER="";
+  debouncedGrid();
+});
+bindEl("grid","onclick",e=>{
+  const clrBtn=e.target.closest("[data-clear-rk-q]");
+  if(clrBtn){
+    debouncedGrid.cancel();
+    ACTIVE_SPECIES_FILTER="";
+    const qEl=$("q");
+    if(qEl)qEl.value="";
+    grid(true);
+    if(qEl)qEl.focus();
+    return;
+  }
+  const moreBtn=e.target.closest("[data-rk-more]");
+  if(moreBtn){
+    RANKING_VISIBLE_LIMIT+=RANKING_PAGE_SIZE;
+    grid(false);
+  }
+});
+bindEl("cnt","onchange",()=>{
+  const cntEl=$("cnt");
+  if(!cntEl)return;
+  document.querySelectorAll("#grid details").forEach(x=>{x.open=cntEl.checked});
+});
+bindEl("tleague","onchange",()=>{
+  const tl=$("tleague");
+  if(tl)syncTeamSelector(tl.value);
+  loadTeamOptions();
+});
+bindEl("ty1","onchange",()=>{syncType2Options();renderTypes()});
+bindEl("ty2","onchange",renderTypes);
+bindEl("types-res","onclick",e=>{
+  const lgBtn=e.target.closest("[data-type-lg]");
+  if(lgBtn){
+    TYPES_LEAGUE=lgBtn.dataset.typeLg||"super";
+    renderTypes();
+    ensureLeague(TYPES_LEAGUE)
+      .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
+      .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+  }
+});
+bindEl("cal-filters","onclick",e=>{
+  const btn=e.target.closest("[data-cal-filter]");
+  if(!btn)return;
+  CAL_FILTER=btn.dataset.calFilter||"all";
+  const fltBox=$("cal-filters");
+  if(fltBox){
+    fltBox.querySelectorAll(".flt-btn").forEach(b=>{
+      b.setAttribute("aria-pressed",b===btn?"true":"false");
+    });
+  }
+  const evsEl=$("evs");
+  if(evsEl)evsEl.scrollTop=0;
+  render();
+});
+bindEl("res","onclick",e=>{
+  const copyBtn=e.target.closest("[data-copy-team]");
+  if(copyBtn){
+    handleCopyLink(copyBtn,buildTeamShareUrl);
+    return;
+  }
+  const pngBtn=e.target.closest("[data-download-png]");
+  if(pngBtn){
+    downloadTeamPng(pngBtn);
+    return;
+  }
+  const addBtn=e.target.closest("[data-add-idx]");
+  if(addBtn){
+    const newIdx=Number(addBtn.dataset.addIdx);
+    const freeSlot=TEAM_SEL.findIndex(v=>v==null);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(freeSlot>=0&&list[newIdx]&&!TEAM_SEL.includes(newIdx)){
+      TEAM_SEL[freeSlot]=newIdx;
+      SUG_REPLACE_SLOT=null;
+      const tInp=$("t"+freeSlot);
+      if(tInp)tInp.value=list[newIdx].n;
+      closeTeamDropdown(freeSlot);
+      updateTeamClearButtons();
+      team();
+    }
+    return;
+  }
+  const repBtn=e.target.closest("[data-replace-slot]");
+  if(repBtn){
+    const slot=Number(repBtn.dataset.replaceSlot);
+    const newIdx=Number(repBtn.dataset.replaceIdx);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(list[newIdx]){
+      TEAM_SEL[slot]=newIdx;
+      SUG_REPLACE_SLOT=slot;
+      const tInp=$("t"+slot);
+      if(tInp)tInp.value=list[newIdx].n;
+      closeTeamDropdown(slot);
+      updateTeamClearButtons();
+      team();
+    }
+    return;
+  }
+  const loadBtn=e.target.closest("[data-load-meta]");
+  if(loadBtn){
+    const indices=loadBtn.dataset.loadMeta.split(",").map(Number);
+    const tlEl=$("tleague"),lg=tlEl?tlEl.value:"super",list=DATA[lg]||[];
+    if(indices.length===3&&indices.every(idx=>list[idx])){
+      TEAM_SEL=indices;
+      SUG_REPLACE_SLOT=null;
+      [0,1,2].forEach(s=>{
+        const tInp=$("t"+s);
+        if(tInp)tInp.value=list[indices[s]].n;
+        closeTeamDropdown(s);
+      });
+      updateTeamClearButtons();
+      const resEl=$("res");
+      if(resEl)resEl.scrollTop=0;
+      team();
+      const eqView=$("view-equipo");
+      if(eqView){
+        requestAnimationFrame(()=>{
+          const topY=eqView.getBoundingClientRect().top+window.scrollY-12;
+          window.scrollTo({top:Math.max(0,topY),behavior:"smooth"});
+        });
+      }
+    }
+  }
+});
+bindEl("res","onchange",e=>{
+  const t=e.target;
+  if(!t)return;
+  if(t.id==="sug-target"){
+    SUG_REPLACE_SLOT=Number(t.value);
+    team();
+  }else if(t.id==="sug-strat"){
+    SUG_STRATEGY=t.value==="abb"?"abb":"abc";
+    team();
+  }else if(t.id==="sug-no-xl"){
+    SUG_NO_XL=Boolean(t.checked);
+    team();
+  }else if(t.id==="sug-no-shadow"){
+    SUG_NO_SHADOW=Boolean(t.checked);
+    team();
+  }
+});
+[0,1,2].forEach(slot=>{
+  const inp=$("t"+slot),box=$("tl"+slot);
+  if(!inp||!box)return;
+  inp.onfocus=()=>renderTeamDropdown(slot,true);
+  inp.onclick=()=>{if(box.hidden)renderTeamDropdown(slot,true)};
+  inp.oninput=()=>{
+    TEAM_SEL[slot]=null;
+    SUG_REPLACE_SLOT=null;
+    updateTeamClearButtons();
+    team();
+    renderTeamDropdown(slot,false);
+  };
+  inp.onkeydown=e=>{
+    const st=TEAM_AC[slot];
+    if(e.key==="ArrowDown"){
+      e.preventDefault();
+      if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
+      highlightTeamAc(slot,st.idx+1);
+    }else if(e.key==="ArrowUp"){
+      e.preventDefault();
+      if(box.hidden)renderTeamDropdown(slot,TEAM_SEL[slot]!=null);
+      highlightTeamAc(slot,st.idx-1);
+    }else if(e.key==="Enter"){
+      if(!box.hidden){
+        e.preventDefault();
+        const chosen=st.list[st.idx>=0?st.idx:0];
+        if(chosen)selectTeamPokemon(slot,chosen);
+      }
+    }else if(e.key==="Escape"){
+      closeTeamDropdown(slot);
+    }
+  };
+  box.onmousedown=e=>{
+    const item=e.target.closest(".ac-item");
+    if(item){
+      e.preventDefault();
+      const chosen=TEAM_AC[slot].list[Number(item.dataset.pos)];
+      if(chosen)selectTeamPokemon(slot,chosen);
+    }
+  };
+});
+document.querySelectorAll(".ac-clear[data-clear]").forEach(btn=>{
+  btn.onclick=e=>{
+    e.preventDefault();
+    e.stopPropagation();
+    clearTeamSlot(Number(btn.dataset.clear),true);
+  };
+});
+bindEl("dq","onfocus",()=>{
+  ensureDex().catch(()=>{});
+  const dqEl=$("dq");
+  if(dqEl&&dqEl.value.trim())renderDropdown(dqEl.value);
+});
+bindEl("dq","oninput",()=>{
+  ensureDex().catch(()=>{});
+  const dqEl=$("dq");
+  if(!dqEl)return;
+  const val=dqEl.value;
+  if(SEL_ID){
+    const cur=DEX.find(x=>x[0]===SEL_ID);
+    if(!cur||norm(cur[1])!==norm(val.trim())){
+      SEL_ID=null;
+    }
+  }
+  renderDropdown(val);
+  ivcalc();
+});
+bindEl("dq","onkeydown",e=>{
+  const dresEl=$("dres"),dqEl=$("dq");
+  if(!dresEl||!dqEl)return;
+  if(e.key==="ArrowDown"){
+    e.preventDefault();
+    if(dresEl.hidden&&dqEl.value.trim())renderDropdown(dqEl.value);
+    highlightAc(AC_IDX+1);
+  }else if(e.key==="ArrowUp"){
+    e.preventDefault();
+    if(dresEl.hidden&&dqEl.value.trim())renderDropdown(dqEl.value);
+    highlightAc(AC_IDX-1);
+  }else if(e.key==="Enter"){
+    if(!dresEl.hidden&&AC_LIST.length){
+      e.preventDefault();
+      selectPokemon(AC_LIST[AC_IDX>=0?AC_IDX:0]);
+    }else if(!SEL_ID&&dqEl.value.trim()){
+      e.preventDefault();
+      const matches=pick(dqEl.value);
+      if(matches.length){
+        AC_LIST=matches;
+        selectPokemon(matches[0]);
+      }else{
+        ivcalc();
+      }
+    }
+  }else if(e.key==="Escape"){
+    closeDropdown();
+  }
+});
+bindEl("dres","onmousedown",e=>{
+  const item=e.target.closest(".ac-item");
+  if(item){
+    e.preventDefault();
+    selectPokemon(AC_LIST[Number(item.dataset.idx)]);
+  }
+});
+document.addEventListener("click",e=>{
+  const threatTypeBtn=e.target.closest("[data-open-threat-type]");
+  if(threatTypeBtn){
+    const atkType=threatTypeBtn.dataset.openThreatType;
+    if(atkType&&TY.includes(atkType)){
+      TYPES_MODE="atk";
+      $("ty1").value=atkType;
+      syncType2Options();
+      $("ty2").value="";
+      const curLg=$("tleague").value;
+      if(curLg&&LEAGUES[curLg])TYPES_LEAGUE=curLg;
+      location.hash="#tipos";
+    }
+    return;
+  }
+  const toggleTypesModeBtn=e.target.closest("[data-toggle-types-mode]");
+  if(toggleTypesModeBtn){
+    TYPES_MODE=TYPES_MODE==="atk"?"def":"atk";
+    renderTypes();
+    return;
+  }
+  const faqLink=e.target.closest("[data-open-faq]");
+  if(faqLink){
+    e.preventDefault();
+    const faqEl=$("faq-equipo");
+    if(faqEl){
+      faqEl.open=true;
+      faqEl.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    return;
+  }
+  const retryLg=e.target.closest("[data-retry-league]");
+  if(retryLg){
+    retryLeague(retryLg.dataset.retryLeague);
+    return;
+  }
+  if(e.target.closest("[data-retry-dex]")){
+    retryDex();
+    return;
+  }
+  if(e.target.closest("[data-retry-events]")){
+    loadInitialEventsAndMeta();
+    return;
+  }
+  const acWrap=$("dq")?$("dq").closest(".ac-wrap"):null;
+  if(acWrap&&!acWrap.contains(e.target))closeDropdown();
+  if(!e.target.closest(".team-slot"))closeAllTeamDropdowns(-1);
+});
+["a","dd","p"].forEach(i=>bindEl(i,"oninput",ivcalc));
+bindEl("miniv","onchange",ivcalc);
+bindEl("xl","onchange",ivcalc);
+bindEl("bb","onchange",ivcalc);
+bindEl("ivr","onclick",e=>{
+  const copyIvBtn=e.target.closest("[data-copy-iv]");
+  if(copyIvBtn){
+    const rawTarget=copyIvBtn.dataset.copyIv;
+    const targetLg=rawTarget==="active"?LAST_ACTIVE_IV_LG:normalizeIvLeague(rawTarget);
+    handleCopyLink(copyIvBtn,()=>buildIvShareUrl(targetLg));
+    return;
+  }
+  const cardEl=e.target.closest("[data-iv-lg]");
+  if(cardEl&&cardEl.dataset.ivLg){
+    highlightIvLeagueCard(cardEl.dataset.ivLg,false);
+  }
+});
+function handleEventActivate(e){
+  const icsBtn=e.target.closest("[data-ics-idx]");
+  if(icsBtn){
+    if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ")return;
+    e.preventDefault();
+    e.stopPropagation();
+    downloadEventIcs(Number(icsBtn.dataset.icsIdx));
+    return;
+  }
+  const card=e.target.closest("[data-ev-idx]");
+  if(!card)return;
+  if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ")return;
+  if(e.type==="keydown")e.preventDefault();
+  openEventModal(Number(card.dataset.evIdx));
+}
+bindEl("evs","onclick",handleEventActivate);
+bindEl("evs","onkeydown",handleEventActivate);
+bindEl("news","onclick",handleEventActivate);
+bindEl("news","onkeydown",handleEventActivate);
+const evModal=$("ev-modal");
+if(evModal){
+  evModal.addEventListener("click",e=>{
+    const icsBtn=e.target.closest("[data-ics-idx]");
+    if(icsBtn){
+      downloadEventIcs(Number(icsBtn.dataset.icsIdx));
+      return;
+    }
+    if(e.target===evModal||e.target.closest(".evm-close"))evModal.close();
+  });
+  evModal.addEventListener("close",()=>{
+    const prev=MODAL_PREV_FOCUS;
+    MODAL_PREV_FOCUS=null;
+    if(prev&&prev.isConnected){
+      requestAnimationFrame(()=>prev.focus());
+    }
+  });
+}
+window.addEventListener("hashchange",route);
+renderPvpokeMetaBannerAndFooter();
+loadInitialEventsAndMeta();
+route();
+setInterval(()=>{tick();render();news()},1000);

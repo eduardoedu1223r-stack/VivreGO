@@ -4,7 +4,7 @@
  * Ejecución manual (requiere Node.js >= 18):
  *   node --test tests/test_calculadora_iv.mjs
  *
- * Extrae y ejecuta el código real de `scripts/template.html` en un contexto VM
+ * Extrae y ejecuta el código real de `scripts/js/06-iv-calculator.js` en un contexto VM
  * aislado para verificar las fórmulas float32 (`Math.fround`), ligas, pisos de IV,
  * casos borde y enlaces compartidos `#iv=...` sin duplicar la lógica.
  */
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const TEMPLATE_PATH = path.join(ROOT, "scripts", "template.html");
+const IV_CALC_PATH = path.join(ROOT, "scripts", "js", "06-iv-calculator.js");
 const DEX_PATH = path.join(ROOT, "dist", "data", "dex.json");
 
 function createStubElement(id, initialValue = "") {
@@ -51,16 +51,13 @@ function createStubElement(id, initialValue = "") {
   };
 }
 
-function loadCalculatorFromTemplate() {
-  const html = fs.readFileSync(TEMPLATE_PATH, "utf8");
-  const startMarker = "/* CALCULADORA DE RANGO PVP (PRECISIÓN FLOAT32) */";
-  const endMarker = "/* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */";
-  const startIdx = html.indexOf(startMarker);
-  const endIdx = html.indexOf(endMarker);
-  assert.ok(startIdx !== -1, "No se encontró el bloque de la Calculadora IV en scripts/template.html");
-  assert.ok(endIdx !== -1 && endIdx > startIdx, "No se encontró el marcador de fin del bloque IV");
-
-  const calcSource = html.slice(startIdx, endIdx);
+function loadCalculatorFromSource() {
+  assert.ok(fs.existsSync(IV_CALC_PATH), "No se encontró el módulo fuente scripts/js/06-iv-calculator.js");
+  const calcSource = fs.readFileSync(IV_CALC_PATH, "utf8");
+  assert.ok(
+    calcSource.includes("/* CALCULADORA DE RANGO PVP (PRECISIÓN FLOAT32) */"),
+    "No se encontró el encabezado de la Calculadora IV en scripts/js/06-iv-calculator.js"
+  );
 
   const elements = {
     dq: createStubElement("dq", ""),
@@ -121,11 +118,11 @@ function loadCalculatorFromTemplate() {
   `;
 
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(wrapped, ctx, { filename: "scripts/template.html#calculadora-iv" });
+  vm.runInContext(wrapped, ctx, { filename: "scripts/js/06-iv-calculator.js" });
   return { api: ctx.__IV_API__, elements, sandbox };
 }
 
-const { api, elements, sandbox } = loadCalculatorFromTemplate();
+const { api, elements, sandbox } = loadCalculatorFromSource();
 
 test("Consistencia con dist/data/dex.json cuando el build está presente", () => {
   if (!fs.existsSync(DEX_PATH)) {
