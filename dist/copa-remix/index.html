@@ -212,7 +212,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .infog-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
 .infog-time{display:flex;align-items:center;gap:6px;margin:0;font-size:.84rem;font-weight:600;color:var(--muted);line-height:1.3}
 .infog-time svg{flex:0 0 auto;color:var(--ev-accent,var(--blue))}
-dialog.ev-modal{border:1px solid var(--line);border-top:5px solid var(--ev-accent,var(--blue));border-radius:16px;background:var(--surface);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:0;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+dialog.ev-modal{border:1px solid var(--line);border-top:5px solid var(--ev-accent,var(--blue));border-radius:16px;background:var(--surface);color:var(--ink);max-width:540px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:0;box-shadow:0 18px 44px rgba(0,0,0,.35)}
 dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px)}
 .evm-body{padding:18px 20px;display:grid;gap:10px}
 .evm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -220,8 +220,16 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 .evm-close{border:1px solid var(--line);background:var(--bg);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:1.2rem;line-height:1;cursor:pointer;flex:0 0 auto}
 .evm-close:hover{border-color:var(--blue);color:var(--blue)}
 .evm-desc{margin:0;font-size:.95rem;line-height:1.5;color:var(--ink)}
+.evm-sec{display:grid;gap:6px}
+.evm-lbl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.88rem;color:var(--ink)}
+.evm-chips{display:flex;flex-wrap:wrap;gap:6px}
+.evm-chip{display:inline-flex;align-items:center;font-size:.82rem;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.evm-chip.is-move{border-color:color-mix(in srgb,var(--ev-accent,var(--blue)) 45%,var(--line));background:color-mix(in srgb,var(--ev-accent,var(--blue)) 10%,var(--surface))}
 .evm-bonos{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
 .evm-bonos li::marker{color:var(--ev-accent,var(--blue))}
+.evm-ticket{background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.evm-ticket-badge{display:inline-flex;align-items:center;font-size:.72rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:1px 8px;border-radius:99px;color:var(--gold);border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.evm-bonos-ticket li::marker{color:var(--gold)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.two .box{margin:0}
 @media (min-width:680px){.two{grid-template-columns:repeat(2,1fr)}}
 .team-summary{display:grid;grid-template-columns:1fr;gap:12px}.team-summary .box{margin:0}
@@ -434,6 +442,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
     <p class="mu" style="margin:0 0 16px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
     <div class="ctl">
       <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
+      <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
@@ -666,7 +675,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 06/12/2026 05:21.
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. Datos actualizados el 07/12/2026 01:16.
 <details><summary>Licencia de PvPoke (MIT)</summary><pre>MIT License
 
    Copyright (c) 2019 pvpoke
@@ -690,7 +699,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    SOFTWARE.</pre></details></div></footer>
 
 <script>
-const DATA_TS="06/12/2026 05:21";
+const DATA_TS="07/12/2026 01:16";
 const DATA_BASE="../";
 const INIT_VIEW="ranking-remix";
 const DATA={};
@@ -1126,7 +1135,6 @@ function renderHomeRankings(){
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
     return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   });
-  cards.push(`<a href="${esc(resolveSiteHref("#copas"))}" class="card-link"><h3>Todas las copas y ligas →</h3><p>Explora el directorio completo con las copas activas y el archivo histórico.</p></a>`);
   $("home-rankings").innerHTML=cards.join("");
 }
 
@@ -2408,11 +2416,28 @@ function openEventModal(idx){
   }
   dlg.className="ev-modal "+ti.cls;
   const desc=ev.descripcion?`<p class="evm-desc">${esc(ev.descripcion)}</p>`:"";
-  const bonos=Array.isArray(ev.bonos)&&ev.bonos.length
-    ?`<div><strong style="font-size:.88rem">Bonificaciones destacadas:</strong><ul class="evm-bonos" style="margin-top:4px">${ev.bonos.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
-    :(!desc?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>':"");
+  const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
+  const pokemonList=cleanList(ev.pokemon);
+  const movesList=cleanList(ev.ataques_destacados);
+  const bonosList=cleanList(ev.bonos);
+  const ticketList=cleanList(ev.bonos_ticket);
+  const pokemonHtml=pokemonList.length
+    ?`<div class="evm-sec"><strong class="evm-lbl">Pokémon destacados</strong><div class="evm-chips">${pokemonList.map(p=>`<span class="evm-chip">${esc(p)}</span>`).join("")}</div></div>`
+    :"";
+  const movesHtml=movesList.length
+    ?`<div class="evm-sec"><strong class="evm-lbl">Ataques destacados</strong><div class="evm-chips">${movesList.map(m=>`<span class="evm-chip is-move">${esc(m)}</span>`).join("")}</div></div>`
+    :"";
+  const bonosHtml=bonosList.length
+    ?`<div class="evm-sec"><strong class="evm-lbl">Bonificaciones del evento</strong><ul class="evm-bonos">${bonosList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
+    :"";
+  const ticketHtml=ticketList.length
+    ?`<div class="evm-ticket"><strong class="evm-lbl"><span class="evm-ticket-badge">Entrada de pago</span> Bonos e investigación exclusiva</strong><ul class="evm-bonos evm-bonos-ticket">${ticketList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
+    :"";
+  const emptyNote=(!desc&&!pokemonHtml&&!movesHtml&&!bonosHtml&&!ticketHtml)
+    ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
+    :"";
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${bonos}${icsAction}`;
+  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
   dlg.showModal();
   const closeBtn=dlg.querySelector(".evm-close");
   if(closeBtn instanceof HTMLElement){
@@ -2461,8 +2486,22 @@ function downloadEventIcs(idx){
   const ti=tipoInfo(ev.tipo);
   const descParts=[];
   if(ev.descripcion)descParts.push(ev.descripcion);
-  if(Array.isArray(ev.bonos)&&ev.bonos.length){
-    descParts.push("Bonificaciones:\n"+ev.bonos.map(b=>"- "+b).join("\n"));
+  const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
+  const pokemonList=cleanList(ev.pokemon);
+  const movesList=cleanList(ev.ataques_destacados);
+  const bonosList=cleanList(ev.bonos);
+  const ticketList=cleanList(ev.bonos_ticket);
+  if(pokemonList.length){
+    descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
+  }
+  if(movesList.length){
+    descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
+  }
+  if(bonosList.length){
+    descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));
+  }
+  if(ticketList.length){
+    descParts.push("Bonos de entrada de pago:\n"+ticketList.map(b=>"- "+b).join("\n"));
   }
   descParts.push("Fuente: VivreGO (Pokémon GO)");
   const slugTitle=norm(ev.titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"evento";
@@ -3102,7 +3141,7 @@ renderHomeRankings();
 initSelectors();
 initTypeSelectors();
 if(DATA_BASE&&DATA_BASE!=="../"){
-  document.querySelectorAll("header .logo, .view .back, nav[aria-label=\"Secciones\"] a").forEach(a=>{
+  document.querySelectorAll("header .logo, .view .back, .btn-cups, nav[aria-label=\"Secciones\"] a").forEach(a=>{
     const cur=a.getAttribute("href");
     if(cur)a.setAttribute("href",resolveSiteHref(cur));
   });

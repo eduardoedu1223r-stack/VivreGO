@@ -32,6 +32,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 import shared_config  # noqa: E402
 from shared_config import (  # noqa: E402
     CAMPOS_BOOL_EVENTO,
+    CAMPOS_LISTA_EVENTO_OPCIONALES,
+    CAMPOS_OBLIGATORIOS_EVENTO,
     LIGAS_PRINCIPALES,
     MARCADORES_JSON_OPCIONALES,
     MARCADORES_PLANTILLA_REQUERIDOS,
@@ -41,6 +43,7 @@ from shared_config import (  # noqa: E402
     TEMPLATE_CANDIDATES,
     TIPOS_COLOR,
     TIPOS_ES,
+    TIPOS_EVENTO_VALIDOS,
     limite_ranking_desde_config,
 )
 
@@ -90,6 +93,10 @@ BUILD_SCRIPT_CANDIDATES = (
 
 _ISO_FECHA_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$"
+)
+_FECHA_SOLO_DIA_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_FECHA_CON_HORA_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$"
 )
 _INELEGIBLE_POR_PC = {
     1500: "greatLeagueIneligible",
@@ -208,44 +215,95 @@ def validar_config(config_dir=CONFIG_DIR, lista_errores=None):
                 )
 
 
+def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
+    errs, _ = _resolver_destino_listas(lista_errores, None)
+    if not isinstance(eventos, list):
+        errs.append(f"{etiqueta_archivo}: debe ser una lista [ ... ].")
+        return
+    for i, ev in enumerate(eventos, 1):
+        et = f"{etiqueta_archivo}, evento #{i}"
+        if not isinstance(ev, dict):
+            errs.append(f"{et}: debe ser un objeto {{ ... }}.")
+            continue
+
+        titulo_ref = ev.get("titulo") if isinstance(ev.get("titulo"), str) and ev["titulo"].strip() else "?"
+        if "id" in ev and (not isinstance(ev["id"], str) or not ev["id"].strip()):
+            errs.append(f"{et} ({titulo_ref}): «id» debe ser un texto no vacío.")
+
+        for campo in CAMPOS_OBLIGATORIOS_EVENTO:
+            if campo not in ev:
+                errs.append(f"{et} ({titulo_ref}): falta el campo obligatorio «{campo}».")
+
+        for campo_texto in ("titulo", "descripcion"):
+            if campo_texto in ev and (not isinstance(ev[campo_texto], str) or not ev[campo_texto].strip()):
+                errs.append(f"{et} ({titulo_ref}): «{campo_texto}» debe ser un texto no vacío.")
+
+        if "tipo" in ev:
+            tipo_val = ev["tipo"]
+            if not isinstance(tipo_val, str) or tipo_val != tipo_val.strip() or tipo_val not in TIPOS_EVENTO_VALIDOS:
+                errs.append(
+                    f"{et} ({titulo_ref}): «tipo» no válido {tipo_val!r} "
+                    f"(permitidos: {', '.join(TIPOS_EVENTO_VALIDOS)})."
+                )
+
+        for campo in CAMPOS_BOOL_EVENTO:
+            if campo in ev and not isinstance(ev[campo], bool):
+                errs.append(
+                    f"{et} ({titulo_ref}): «{campo}» debe ser el booleano true o false "
+                    f"(sin comillas), recibido {ev[campo]!r}."
+                )
+
+        inicio_ok = isinstance(ev.get("inicio"), str) and bool(ev["inicio"].strip())
+        fin_ok = isinstance(ev.get("fin"), str) and bool(ev["fin"].strip())
+        for campo_fecha, ok in (("inicio", inicio_ok), ("fin", fin_ok)):
+            if campo_fecha in ev and not ok:
+                errs.append(f"{et} ({titulo_ref}): «{campo_fecha}» debe ser un texto de fecha no vacío.")
+
+        ini = fecha(ev["inicio"], et, lista_errores=errs) if inicio_ok else None
+        fin = fecha(ev["fin"], et, lista_errores=errs) if fin_ok else None
+        if ini and fin:
+            if (ini.tzinfo is None) != (fin.tzinfo is None):
+                errs.append(f"{et} ({titulo_ref}): inicio y fin mezclan fecha con y sin zona horaria.")
+            elif fin < ini:
+                errs.append(f"{et} ({titulo_ref}): «fin» es anterior a «inicio».")
+
+        todo_el_dia = ev.get("todo_el_dia")
+        if isinstance(todo_el_dia, bool):
+            patron_esperado = _FECHA_SOLO_DIA_RE if todo_el_dia else _FECHA_CON_HORA_RE
+            formato_msg = "AAAA-MM-DD (solo fecha)" if todo_el_dia else "AAAA-MM-DDTHH:MM (fecha con hora)"
+            if inicio_ok and not patron_esperado.match(ev["inicio"].strip()):
+                errs.append(
+                    f"{et} ({titulo_ref}): «inicio» ({ev['inicio']!r}) no coincide con todo_el_dia={todo_el_dia!r}; "
+                    f"usa {formato_msg}."
+                )
+            if fin_ok and not patron_esperado.match(ev["fin"].strip()):
+                errs.append(
+                    f"{et} ({titulo_ref}): «fin» ({ev['fin']!r}) no coincide con todo_el_dia={todo_el_dia!r}; "
+                    f"usa {formato_msg}."
+                )
+
+        for campo_lista in CAMPOS_LISTA_EVENTO_OPCIONALES:
+            if campo_lista in ev:
+                val_lista = ev[campo_lista]
+                if not isinstance(val_lista, list) or not all(isinstance(x, str) and bool(x.strip()) for x in val_lista):
+                    errs.append(f"{et} ({titulo_ref}): «{campo_lista}» debe ser una lista de textos no vacíos.")
+
+
 def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
     ruta = Path(config_dir) / "eventos.json"
     if not ruta.exists():
         avs.append("config/eventos.json no existe: el calendario saldrá vacío.")
-        return
-    eventos = cargar_json(ruta, "config/eventos.json", lista_errores=errs)
-    if eventos is None:
-        return
-    if not isinstance(eventos, list):
-        errs.append("config/eventos.json: debe ser una lista [ ... ].")
-        return
-    for i, ev in enumerate(eventos, 1):
-        et = f"config/eventos.json, evento #{i}"
-        if not isinstance(ev, dict):
-            errs.append(f"{et}: debe ser un objeto {{ ... }}.")
-            continue
-        titulo_ok = isinstance(ev.get("titulo"), str) and bool(ev["titulo"].strip())
-        inicio_ok = isinstance(ev.get("inicio"), str) and bool(ev["inicio"].strip())
-        fin_ok = isinstance(ev.get("fin"), str) and bool(ev["fin"].strip())
-        for campo, ok in (("titulo", titulo_ok), ("inicio", inicio_ok), ("fin", fin_ok)):
-            if not ok:
-                errs.append(f"{et} ({ev.get('titulo', '?')}): falta o está vacío «{campo}».")
-        ini = fecha(ev["inicio"], et, lista_errores=errs) if inicio_ok else None
-        fin = fecha(ev["fin"], et, lista_errores=errs) if fin_ok else None
-        if ini and fin:
-            if (ini.tzinfo is None) != (fin.tzinfo is None):
-                errs.append(f"{et}: inicio y fin mezclan fecha con y sin zona horaria.")
-            elif fin < ini:
-                errs.append(f"{et} ({ev.get('titulo')}): «fin» es anterior a «inicio».")
-        for campo in CAMPOS_BOOL_EVENTO:
-            if campo in ev and not isinstance(ev[campo], bool):
-                errs.append(
-                    f"{et} ({ev.get('titulo', '?')}): «{campo}» debe ser el booleano true o false "
-                    f"(sin comillas), recibido {ev[campo]!r}."
-                )
-        if "bonos" in ev and not (isinstance(ev["bonos"], list) and all(isinstance(b, str) for b in ev["bonos"])):
-            errs.append(f"{et}: «bonos» debe ser una lista de textos.")
+    else:
+        eventos = cargar_json(ruta, "config/eventos.json", lista_errores=errs)
+        if eventos is not None:
+            _validar_lista_eventos(eventos, "config/eventos.json", lista_errores=errs)
+
+    ruta_borrador = Path(config_dir) / "eventos_borrador.json"
+    if ruta_borrador.exists():
+        borrador = cargar_json(ruta_borrador, "config/eventos_borrador.json", lista_errores=errs)
+        if borrador is not None:
+            _validar_lista_eventos(borrador, "config/eventos_borrador.json", lista_errores=errs)
 
 
 def _resolver_copas_activas(base, cfg, lista_errores=None, lista_avisos=None):

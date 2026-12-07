@@ -14,4 +14,9 @@ node_modules/
 .env*
 .dev.vars*
 
+# Borradores generados para revisión manual de eventos
+config/eventos_borrador.json
+config/eventos_borrador_resumen.md
+config/eventos_borrador_resumen.json
+
 # dist/ NO se ignora: es la salida pública que el bot versiona y Cloudflare despliega.

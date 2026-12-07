@@ -1,0 +1,673 @@
+"""Consulta fuentes públicas de Pokémon GO / LeekDuck y genera un borrador para revisión manual.
+
+Nunca sobrescribe `config/eventos.json`. Escribe:
+- `config/eventos_borrador.json`
+- `config/eventos_borrador_resumen.md`
+- `config/eventos_borrador_resumen.json`
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import sys
+import unicodedata
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_DIR = ROOT / "config"
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from shared_config import (  # noqa: E402
+    CAMPOS_BOOL_EVENTO,
+    CAMPOS_LISTA_EVENTO_OPCIONALES,
+    CAMPOS_OBLIGATORIOS_EVENTO,
+    TIPOS_EVENTO_VALIDOS,
+)
+
+SCRAPEDDUCK_URLS = (
+    "https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.min.json",
+    "https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.json",
+)
+LEEKDUCK_EVENTS_URL = "https://leekduck.com/events/"
+DEFAULT_TIMEOUT_SEC = 15
+USER_AGENT = "VivreGO-EventosBorrador/1.0 (+https://github.com)"
+
+_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATETIME_RE = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?"
+)
+
+_EVENT_TYPE_MAP = {
+    "community-day": "comunidad",
+    "community-day-classic": "comunidad",
+    "raid-hour": "incursion",
+    "raid-day": "incursion",
+    "raid-weekend": "incursion",
+    "raid-battles": "incursion",
+    "shadow-raids": "incursion",
+    "elite-raids": "incursion",
+    "max-battles": "max",
+    "max-monday": "max",
+    "gigantamax": "max",
+    "dynamax": "max",
+    "pokemon-spotlight-hour": "destacada",
+    "spotlight-hour": "destacada",
+    "season": "temporada",
+}
+
+_TOKEN_ALIAS_BILINGUE = {
+    "gigamax": "gigantamax",
+    "dinamax": "dynamax",
+    "alola": "alolan",
+    "galar": "galarian",
+    "hisui": "hisuian",
+    "paldea": "paldean",
+    "totem": "therian",
+    "clones": "clone",
+    "clon": "clone",
+    "comunidad": "community",
+    "eclosiones": "hatch",
+    "invierno": "winter",
+    "celebracion": "celebration",
+    "diciembre": "december",
+}
+
+_STOP_TOKENS = frozenset({
+    "de", "del", "la", "el", "los", "las", "y", "and", "the", "of", "in",
+    "hora", "destacada", "spotlight", "hour", "incursiones", "incursion", "raid", "raids",
+    "lunes", "monday", "combates", "combate", "battle", "battles", "max",
+    "dia", "day", "especial", "special", "nuevo", "nueva", "new",
+    "temporada", "season", "forma", "forme", "pokemon", "go", "jefe", "sin", "anunciar",
+})
+
+
+def _fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT_SEC) -> tuple[str | None, str | None]:
+    req = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json,text/html"})
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            charset = resp.headers.get_content_charset() or "utf-8"
+            return resp.read().decode(charset, errors="replace"), None
+    except HTTPError as exc:
+        return None, f"HTTP {exc.code} al consultar {url}"
+    except URLError as exc:
+        return None, f"Error de red al consultar {url}: {exc.reason}"
+    except TimeoutError:
+        return None, f"Tiempo de espera agotado ({timeout}s) al consultar {url}"
+    except OSError as exc:
+        return None, f"Error de E/S al consultar {url}: {exc}"
+
+
+class _LeekDuckEventsParser(HTMLParser):
+    """Parser tolerante para tarjetas de eventos de leekduck.com/events/."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.items: list[dict] = []
+        self._in_card = False
+        self._card_depth = 0
+        self._current: dict | None = None
+        self._capture_tag: str | None = None
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs if k}
+        cls = attr_map.get("class", "")
+        if not self._in_card and tag.lower() == "a" and "event-item-link" in cls:
+            href = attr_map.get("href", "")
+            slug = href.rstrip("/").split("/")[-1] if href else ""
+            self._in_card = True
+            self._card_depth = 1
+            self._current = {
+                "eventID": slug,
+                "name": "",
+                "heading": attr_map.get("data-event-type", ""),
+                "eventType": attr_map.get("data-event-type", ""),
+                "start": attr_map.get("data-event-start", "") or attr_map.get("data-start", ""),
+                "end": attr_map.get("data-event-end", "") or attr_map.get("data-end", ""),
+                "link": href,
+            }
+            return
+        if self._in_card:
+            self._card_depth += 1
+            if tag.lower() in ("h2", "h3", "h4"):
+                self._capture_tag = "name"
+                self._buf = []
+            elif "event-item-heading" in cls or "heading" in cls:
+                self._capture_tag = "heading"
+                self._buf = []
+            elif tag.lower() == "time" and self._current is not None and not self._current.get("start"):
+                dt = attr_map.get("datetime", "")
+                if dt:
+                    self._current["start"] = dt
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self._in_card:
+            return
+        if self._capture_tag and tag.lower() in ("h2", "h3", "h4", "p", "span", "div"):
+            txt = " ".join("".join(self._buf).split())
+            if txt and self._current is not None and not self._current.get(self._capture_tag):
+                self._current[self._capture_tag] = txt
+            self._capture_tag = None
+            self._buf = []
+        self._card_depth -= 1
+        if self._card_depth <= 0:
+            if self._current and self._current.get("name") and self._current.get("start"):
+                self.items.append(self._current)
+            self._in_card = False
+            self._current = None
+
+    def handle_data(self, data: str) -> None:
+        if self._in_card and self._capture_tag:
+            self._buf.append(data)
+
+
+def _parsear_leekduck_html(html_text: str) -> list[dict]:
+    parser = _LeekDuckEventsParser()
+    parser.feed(html_text)
+    parser.close()
+    return parser.items
+
+
+def _norm_key(texto: str) -> str:
+    sin_tildes = unicodedata.normalize("NFKD", texto or "")
+    ascii_txt = "".join(c for c in sin_tildes if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", " ", ascii_txt.lower()).strip()
+
+
+def _normalizar_id(raw_id: object, link: object = "") -> str:
+    candidato = str(raw_id or "").strip()
+    if not candidato and isinstance(link, str) and link.strip():
+        candidato = link.strip().rstrip("/").split("/")[-1]
+    slug = re.sub(r"[^a-z0-9-]+", "-", _norm_key(candidato).replace(" ", "-")).strip("-")
+    return slug
+
+
+def _tokens_bilingues(ev: dict) -> set[str]:
+    partes = [str(ev.get("titulo") or "")]
+    if isinstance(ev.get("pokemon"), list):
+        partes.extend(str(p) for p in ev["pokemon"])
+    if isinstance(ev.get("id"), str):
+        partes.append(ev["id"])
+    tokens: set[str] = set()
+    for tok in _norm_key(" ".join(partes)).split():
+        canon = _TOKEN_ALIAS_BILINGUE.get(tok, tok)
+        if canon in _STOP_TOKENS or canon.isdigit() or len(canon) <= 1:
+            continue
+        tokens.add(canon)
+    return tokens
+
+
+def _inferir_tipo(raw: dict) -> str:
+    ev_type = str(raw.get("eventType") or "").strip().lower()
+    if ev_type in _EVENT_TYPE_MAP:
+        return _EVENT_TYPE_MAP[ev_type]
+    texto = _norm_key(f"{raw.get('eventType', '')} {raw.get('heading', '')} {raw.get('name', '')}")
+    if "community day" in texto or "dia de la comunidad" in texto:
+        return "comunidad"
+    if "spotlight hour" in texto or "hora destacada" in texto:
+        return "destacada"
+    if "max battle" in texto or "max monday" in texto or "gigantamax" in texto or "dynamax" in texto or "combates max" in texto:
+        return "max"
+    if "raid" in texto or "incursion" in texto:
+        return "incursion"
+    if "season" in texto or "temporada" in texto:
+        return "temporada"
+    return "evento"
+
+
+def _parse_fecha_fuente(valor: object) -> tuple[str | None, bool]:
+    if not isinstance(valor, str):
+        return None, False
+    txt = valor.strip()
+    if not txt:
+        return None, False
+    if _DATE_ONLY_RE.match(txt):
+        return txt, True
+    m = _DATETIME_RE.match(txt)
+    if m:
+        fecha_d, hhmm, ss = m.group(1), m.group(2), m.group(3) or "00"
+        return f"{fecha_d}T{hhmm}:{ss}", False
+    try:
+        dt = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+        return dt.strftime("%Y-%m-%dT%H:%M:%S"), False
+    except ValueError:
+        return None, False
+
+
+def _dedup_str_list(items: list[object]) -> list[str]:
+    vistos: set[str] = set()
+    salida: list[str] = []
+    for item in items:
+        if isinstance(item, dict):
+            candidato = item.get("name") or item.get("text") or item.get("title") or item.get("label") or ""
+        else:
+            candidato = str(item or "")
+        limpio = " ".join(candidato.split())
+        if not limpio:
+            continue
+        clave = limpio.lower()
+        if clave not in vistos:
+            vistos.add(clave)
+            salida.append(limpio)
+    return salida
+
+
+def _extraer_detalles_extradata(raw: dict) -> tuple[list[str], list[str], list[str], list[str], bool]:
+    extra = raw.get("extraData")
+    extra_dict = extra if isinstance(extra, dict) else {}
+
+    pokemon_raw: list[object] = []
+    ataques_raw: list[object] = []
+    bonos_raw: list[object] = []
+    ticket_raw: list[object] = []
+    variocolor = bool(extra_dict.get("shinies"))
+
+    for k in ("spawns", "shinies", "bosses", "pokemon"):
+        if isinstance(extra_dict.get(k), list):
+            pokemon_raw.extend(extra_dict[k])
+    if isinstance(extra_dict.get("bonuses"), list):
+        bonos_raw.extend(extra_dict["bonuses"])
+
+    for sec_key, sec_val in extra_dict.items():
+        if not isinstance(sec_val, dict):
+            continue
+        if sec_val.get("canBeShiny") is True:
+            variocolor = True
+        if sec_key == "spotlight" and isinstance(sec_val.get("name"), str):
+            pokemon_raw.append(sec_val["name"])
+        if isinstance(sec_val.get("bonus"), str):
+            bonos_raw.append(sec_val["bonus"])
+        for subk in ("spawns", "shinies", "bosses", "pokemon", "raids"):
+            if isinstance(sec_val.get(subk), list):
+                pokemon_raw.extend(sec_val[subk])
+        for subk in ("specialattacks", "featuredMoves", "attacks", "moves"):
+            if isinstance(sec_val.get(subk), list):
+                ataques_raw.extend(sec_val[subk])
+        for subk in ("bonuses", "features"):
+            if isinstance(sec_val.get(subk), list):
+                if any(tok in sec_key.lower() for tok in ("ticket", "paid", "deluxe")):
+                    ticket_raw.extend(sec_val[subk])
+                else:
+                    bonos_raw.extend(sec_val[subk])
+        if isinstance(sec_val.get("ticketBonuses"), list):
+            ticket_raw.extend(sec_val["ticketBonuses"])
+
+    if isinstance(raw.get("spawns"), list):
+        pokemon_raw.extend(raw["spawns"])
+    if isinstance(raw.get("shinies"), list):
+        pokemon_raw.extend(raw["shinies"])
+        if raw["shinies"]:
+            variocolor = True
+    if isinstance(raw.get("bonuses"), list):
+        bonos_raw.extend(raw["bonuses"])
+
+    return (
+        _dedup_str_list(pokemon_raw),
+        _dedup_str_list(ataques_raw),
+        _dedup_str_list(bonos_raw),
+        _dedup_str_list(ticket_raw),
+        variocolor,
+    )
+
+
+def normalizar_evento_externo(raw: dict) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    titulo = " ".join(str(raw.get("name") or raw.get("title") or "").split())
+    if not titulo:
+        return None
+
+    ini_str, ini_date_only = _parse_fecha_fuente(raw.get("start"))
+    if not ini_str:
+        return None
+    fin_str, fin_date_only = _parse_fecha_fuente(raw.get("end"))
+    if not fin_str:
+        fin_str, fin_date_only = ini_str, ini_date_only
+
+    todo_el_dia = ini_date_only and fin_date_only
+    if todo_el_dia:
+        ini_str = ini_str[:10]
+        fin_str = fin_str[:10]
+    else:
+        if len(ini_str) == 10:
+            ini_str = f"{ini_str}T00:00:00"
+        if len(fin_str) == 10:
+            fin_str = f"{fin_str}T23:59:00"
+
+    try:
+        dt_ini = datetime.fromisoformat(ini_str)
+        dt_fin = datetime.fromisoformat(fin_str)
+    except ValueError:
+        return None
+    if dt_fin < dt_ini:
+        return None
+
+    tipo = _inferir_tipo(raw)
+    if tipo not in TIPOS_EVENTO_VALIDOS:
+        tipo = "evento"
+
+    pokemon, ataques, bonos, bonos_ticket, variocolor = _extraer_detalles_extradata(raw)
+    heading = " ".join(str(raw.get("heading") or "").split())
+    descripcion = heading if heading else f"Evento de Pokémon GO: {titulo}."
+    destacado = tipo in ("comunidad", "temporada") or "gigamax" in _norm_key(titulo) or "gigantamax" in _norm_key(titulo)
+    ev_id = _normalizar_id(raw.get("eventID") or raw.get("id"), raw.get("link") or "")
+
+    ev: dict = {}
+    if ev_id:
+        ev["id"] = ev_id
+    ev.update({
+        "titulo": titulo,
+        "tipo": tipo,
+        "inicio": ini_str,
+        "fin": fin_str,
+        "todo_el_dia": todo_el_dia,
+        "destacado": destacado,
+        "variocolor": variocolor,
+        "descripcion": descripcion,
+        "bonos": bonos,
+    })
+    if pokemon:
+        ev["pokemon"] = pokemon
+    if ataques:
+        ev["ataques_destacados"] = ataques
+    if bonos_ticket:
+        ev["bonos_ticket"] = bonos_ticket
+    return ev
+
+
+def validar_evento_esquema(ev: dict) -> list[str]:
+    errores: list[str] = []
+    if not isinstance(ev, dict):
+        return ["Evento no es un objeto JSON."]
+    if "id" in ev and (not isinstance(ev["id"], str) or not ev["id"].strip()):
+        errores.append("Campo opcional inválido: id")
+    for campo in CAMPOS_OBLIGATORIOS_EVENTO:
+        if campo not in ev:
+            errores.append(f"Falta campo obligatorio: {campo}")
+    if ev.get("tipo") not in TIPOS_EVENTO_VALIDOS:
+        errores.append(f"Tipo inválido: {ev.get('tipo')!r}")
+    for b in CAMPOS_BOOL_EVENTO:
+        if not isinstance(ev.get(b), bool):
+            errores.append(f"Campo booleano inválido: {b}")
+    try:
+        dt_i = datetime.fromisoformat(str(ev.get("inicio", "")))
+        dt_f = datetime.fromisoformat(str(ev.get("fin", "")))
+        if dt_f < dt_i:
+            errores.append("fin anterior a inicio")
+    except ValueError:
+        errores.append("Fechas inválidas")
+    for lc in CAMPOS_LISTA_EVENTO_OPCIONALES:
+        if lc in ev:
+            val = ev[lc]
+            if not isinstance(val, list) or not all(isinstance(x, str) and bool(x.strip()) for x in val):
+                errores.append(f"Lista opcional inválida: {lc}")
+    return errores
+
+
+def consultar_fuentes_publicas(
+    *,
+    offline_json: Path | None = None,
+    offline_html: Path | None = None,
+    timeout: int = DEFAULT_TIMEOUT_SEC,
+) -> tuple[list[dict], list[str], str]:
+    notas: list[str] = []
+    if offline_json is not None:
+        try:
+            raw = json.loads(offline_json.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                return raw, notas, f"archivo local JSON ({offline_json})"
+            notas.append(f"{offline_json}: el JSON raíz no es una lista.")
+        except (OSError, ValueError) as exc:
+            notas.append(f"No se pudo leer {offline_json}: {exc}")
+        return [], notas, "ninguna"
+
+    if offline_html is not None:
+        try:
+            html_txt = offline_html.read_text(encoding="utf-8")
+            return _parsear_leekduck_html(html_txt), notas, f"archivo local HTML ({offline_html})"
+        except OSError as exc:
+            notas.append(f"No se pudo leer {offline_html}: {exc}")
+        return [], notas, "ninguna"
+
+    for url in SCRAPEDDUCK_URLS:
+        txt, err = _fetch_text(url, timeout=timeout)
+        if err:
+            notas.append(err)
+            continue
+        try:
+            data = json.loads(txt or "")
+            if isinstance(data, list) and data:
+                return data, notas, url
+            notas.append(f"{url}: respuesta JSON vacía o inesperada.")
+        except ValueError as exc:
+            notas.append(f"{url}: JSON inválido ({exc}).")
+
+    html_txt, err_html = _fetch_text(LEEKDUCK_EVENTS_URL, timeout=timeout)
+    if err_html:
+        notas.append(err_html)
+    elif html_txt:
+        items = _parsear_leekduck_html(html_txt)
+        if items:
+            return items, notas, LEEKDUCK_EVENTS_URL
+        notas.append(f"{LEEKDUCK_EVENTS_URL}: no se reconocieron tarjetas de eventos (posible cambio de HTML).")
+
+    return [], notas, "ninguna"
+
+
+def _buscar_indice_emparejamiento(
+    cand: dict,
+    borrador: list[dict],
+    emparejados: set[int],
+) -> int | None:
+    cand_id = _normalizar_id(cand.get("id"))
+    if cand_id:
+        for idx, prev in enumerate(borrador):
+            if idx in emparejados:
+                continue
+            if _normalizar_id(prev.get("id")) == cand_id:
+                return idx
+
+    cand_titulo = _norm_key(str(cand.get("titulo") or ""))
+    cand_dia = str(cand.get("inicio") or "")[:10]
+    for idx, prev in enumerate(borrador):
+        if idx in emparejados:
+            continue
+        if _norm_key(str(prev.get("titulo") or "")) == cand_titulo and str(prev.get("inicio") or "")[:10] == cand_dia:
+            return idx
+
+    cand_tipo = str(cand.get("tipo") or "")
+    cand_hora = str(cand.get("inicio") or "")[:13]
+    cand_tokens = _tokens_bilingues(cand)
+
+    # Respaldo 1: mismo (tipo, inicio[:13]) con tokens compatibles (ej. Hora destacada / Lunes Max / Hora de incursiones).
+    misma_hora = [
+        idx for idx, prev in enumerate(borrador)
+        if idx not in emparejados
+        and str(prev.get("tipo") or "") == cand_tipo
+        and str(prev.get("inicio") or "")[:13] == cand_hora
+        and len(cand_hora) == 13
+    ]
+    for idx in misma_hora:
+        prev_tokens = _tokens_bilingues(borrador[idx])
+        if cand_tokens & prev_tokens:
+            return idx
+    if len(misma_hora) == 1:
+        idx_unico = misma_hora[0]
+        prev_tokens = _tokens_bilingues(borrador[idx_unico])
+        if not prev_tokens or not cand_tokens:
+            return idx_unico
+
+    # Respaldo 2: mismo (tipo, fecha inicio[:10]) y al menos un token clave compartido (ej. todo_el_dia vs fecha+hora).
+    mejor_idx: int | None = None
+    mejor_solape = 0
+    for idx, prev in enumerate(borrador):
+        if idx in emparejados:
+            continue
+        if str(prev.get("tipo") or "") != cand_tipo or str(prev.get("inicio") or "")[:10] != cand_dia:
+            continue
+        solape = len(cand_tokens & _tokens_bilingues(prev))
+        if solape > mejor_solape:
+            mejor_solape = solape
+            mejor_idx = idx
+    if mejor_idx is not None and mejor_solape >= 1:
+        return mejor_idx
+    return None
+
+
+def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[list[dict], dict]:
+    borrador = [dict(ev) for ev in actuales]
+    nuevos: list[dict] = []
+    modificados: list[dict] = []
+    sin_cambios: list[str] = []
+    emparejados_actuales: set[int] = set()
+
+    for cand in candidatos:
+        idx = _buscar_indice_emparejamiento(cand, borrador, emparejados_actuales)
+        if idx is None:
+            borrador.append(cand)
+            nuevos.append(cand)
+            continue
+
+        emparejados_actuales.add(idx)
+        prev = borrador[idx]
+        actualizado = dict(prev)
+        cambios_campos: list[str] = []
+
+        cand_id = cand.get("id")
+        if isinstance(cand_id, str) and cand_id.strip() and cand_id.strip() != prev.get("id"):
+            actualizado["id"] = cand_id.strip()
+            cambios_campos.append("id")
+
+        for campo in ("inicio", "fin", "todo_el_dia", "variocolor"):
+            if cand.get(campo) != prev.get(campo):
+                actualizado[campo] = cand[campo]
+                cambios_campos.append(campo)
+
+        for campo_lista in CAMPOS_LISTA_EVENTO_OPCIONALES:
+            cand_lista = cand.get(campo_lista)
+            if isinstance(cand_lista, list) and cand_lista:
+                prev_lista = prev.get(campo_lista) if isinstance(prev.get(campo_lista), list) else []
+                if cand_lista != prev_lista:
+                    actualizado[campo_lista] = cand_lista
+                    cambios_campos.append(campo_lista)
+
+        if cambios_campos:
+            borrador[idx] = actualizado
+            modificados.append({
+                "titulo": prev.get("titulo"),
+                "titulo_fuente": cand.get("titulo"),
+                "inicio": actualizado.get("inicio"),
+                "campos": cambios_campos,
+            })
+        else:
+            sin_cambios.append(str(prev.get("titulo") or ""))
+
+    solo_en_actual = [
+        str(ev.get("titulo") or "")
+        for idx, ev in enumerate(actuales)
+        if idx not in emparejados_actuales
+    ]
+
+    borrador.sort(key=lambda e: (str(e.get("inicio") or ""), str(e.get("fin") or ""), str(e.get("titulo") or "")))
+    resumen = {
+        "nuevos": [{"titulo": e["titulo"], "inicio": e["inicio"], "fin": e["fin"], "tipo": e["tipo"]} for e in nuevos],
+        "modificados": modificados,
+        "sin_cambios": sin_cambios,
+        "solo_en_actual": solo_en_actual,
+    }
+    return borrador, resumen
+
+
+def _construir_resumen_md(fuente: str, notas: list[str], descartados: int, resumen: dict) -> str:
+    lineas = [
+        "# Borrador de eventos — Resumen de diferencias",
+        "",
+        f"- **Fuente utilizada:** `{fuente}`",
+        f"- **Eventos nuevos detectados:** {len(resumen['nuevos'])}",
+        f"- **Eventos modificados:** {len(resumen['modificados'])}",
+        f"- **Eventos sin cambios:** {len(resumen['sin_cambios'])}",
+        f"- **Eventos conservados solo de `config/eventos.json`:** {len(resumen['solo_en_actual'])}",
+        f"- **Entradas descartadas por validación:** {descartados}",
+    ]
+    if notas:
+        lineas.extend(["", "## Avisos de consulta"])
+        lineas.extend(f"- {n}" for n in notas)
+    if resumen["nuevos"]:
+        lineas.extend(["", "## Eventos nuevos"])
+        for ev in resumen["nuevos"]:
+            lineas.append(f"- **{ev['titulo']}** (`{ev['tipo']}`, `{ev['inicio']}` → `{ev['fin']}`)")
+    if resumen["modificados"]:
+        lineas.extend(["", "## Eventos modificados"])
+        for mod in resumen["modificados"]:
+            ref_fuente = f" ← `{mod['titulo_fuente']}`" if mod.get("titulo_fuente") and mod["titulo_fuente"] != mod["titulo"] else ""
+            lineas.append(f"- **{mod['titulo']}**{ref_fuente} (`{mod['inicio']}`): cambios en `{', '.join(mod['campos'])}`")
+    if not resumen["nuevos"] and not resumen["modificados"]:
+        lineas.extend(["", "Sin diferencias respecto a `config/eventos.json`."])
+    lineas.append("")
+    return "\n".join(lineas)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Genera config/eventos_borrador.json sin sobrescribir config/eventos.json.")
+    parser.add_argument("--config-dir", type=Path, default=CONFIG_DIR)
+    parser.add_argument("--offline-json", type=Path, default=None)
+    parser.add_argument("--offline-html", type=Path, default=None)
+    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SEC)
+    args = parser.parse_args()
+
+    ruta_eventos = args.config_dir / "eventos.json"
+    ruta_borrador = args.config_dir / "eventos_borrador.json"
+    ruta_resumen_md = args.config_dir / "eventos_borrador_resumen.md"
+    ruta_resumen_json = args.config_dir / "eventos_borrador_resumen.json"
+
+    actuales: list[dict] = []
+    if ruta_eventos.exists():
+        try:
+            raw_act = json.loads(ruta_eventos.read_text(encoding="utf-8"))
+            if isinstance(raw_act, list):
+                actuales = [e for e in raw_act if isinstance(e, dict)]
+        except (OSError, ValueError) as exc:
+            print(f"::warning::No se pudo leer {ruta_eventos}: {exc}")
+
+    crudos, notas, fuente = consultar_fuentes_publicas(
+        offline_json=args.offline_json,
+        offline_html=args.offline_html,
+        timeout=args.timeout,
+    )
+
+    candidatos_validos: list[dict] = []
+    descartados = 0
+    for item in crudos:
+        norm = normalizar_evento_externo(item)
+        if norm is None or validar_evento_esquema(norm):
+            descartados += 1
+            continue
+        candidatos_validos.append(norm)
+
+    borrador, resumen = _fusionar_eventos(actuales, candidatos_validos)
+    resumen_md = _construir_resumen_md(fuente, notas, descartados, resumen)
+    resumen_payload = {
+        "fuente": fuente,
+        "avisos": notas,
+        "descartados": descartados,
+        **resumen,
+    }
+
+    args.config_dir.mkdir(parents=True, exist_ok=True)
+    ruta_borrador.write_text(json.dumps(borrador, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ruta_resumen_md.write_text(resumen_md, encoding="utf-8")
+    ruta_resumen_json.write_text(json.dumps(resumen_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print(resumen_md)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

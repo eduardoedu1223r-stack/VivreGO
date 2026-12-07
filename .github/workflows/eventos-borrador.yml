@@ -1,0 +1,41 @@
+name: Actualizar borrador de eventos
+
+on:
+  schedule:
+    - cron: "0 12 * * 2,5"        # martes y viernes, 12:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  borrador-eventos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generar borrador de eventos
+        run: python scripts/actualizar_eventos_borrador.py
+
+      - name: Validar eventos y borrador
+        run: python scripts/validar.py fuentes
+
+      - name: Publicar resumen en la ejecución
+        if: always() && hashFiles('config/eventos_borrador_resumen.md') != ''
+        shell: bash
+        run: cat config/eventos_borrador_resumen.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir borrador y resumen como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eventos-borrador
+          path: |
+            config/eventos_borrador.json
+            config/eventos_borrador_resumen.md
+            config/eventos_borrador_resumen.json
+          retention-days: 30

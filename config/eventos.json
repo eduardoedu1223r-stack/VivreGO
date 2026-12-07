@@ -32,6 +32,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Wimpod aparecerá con mucha mayor frecuencia en estado salvaje durante una hora. Con suerte, podrás encontrarlo en su versión variocolor.",
+    "pokemon": [
+      "Wimpod"
+    ],
     "bonos": [
       "×2 experiencia por captura"
     ]
@@ -45,10 +48,17 @@
     "destacado": true,
     "variocolor": true,
     "descripcion": "Inteleon Gigamax protagoniza los Combates Max durante tres horas, con posibilidad de aparición variocolor.",
+    "pokemon": [
+      "Inteleon Gigamax"
+    ],
     "bonos": [
       "Límite de partículas Max aumentado a 1600",
-      "×2 Polvo Estelar en Combates Max",
-      "8 veces más partículas en nodos energéticos"
+      "8 veces más partículas en nodos energéticos",
+      "×2 Partículas Max al explorar",
+      "1/4 de distancia para obtener Partículas Max"
+    ],
+    "bonos_ticket": [
+      "×2 PX en Combates Max (investigación de pago)"
     ]
   },
   {
@@ -60,6 +70,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Deino Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
+    "pokemon": [
+      "Deino Dinamax"
+    ],
     "bonos": []
   },
   {
@@ -93,7 +106,27 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Starly aparecerá con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Starly"
+    ],
     "bonos": []
+  },
+  {
+    "titulo": "Minior Showers: Geminids",
+    "tipo": "evento",
+    "inicio": "2026-12-11T17:00:00",
+    "fin": "2026-12-16T23:59:00",
+    "todo_el_dia": false,
+    "destacado": true,
+    "variocolor": false,
+    "descripcion": "Evento inspirado en la lluvia de estrellas Gemínidas centrado en Minior, con mayor aparición salvaje durante el horario vespertino (17:00–21:00).",
+    "pokemon": [
+      "Minior"
+    ],
+    "bonos": [
+      "1000 Polvos Estelares por captura de Minior",
+      "Mayor probabilidad de encuentro salvaje con Minior (17:00–21:00 hora local)"
+    ]
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 1)",
@@ -132,6 +165,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Eevee Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
+    "pokemon": [
+      "Eevee Dinamax"
+    ],
     "bonos": []
   },
   {
@@ -143,6 +179,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Ho-Oh aparecerá con mayor frecuencia en incursiones de nivel 5 durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Ho-Oh"
+    ],
     "bonos": []
   },
   {
@@ -154,6 +193,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Bergmite aparecerá con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Bergmite"
+    ],
     "bonos": []
   },
   {
@@ -179,6 +221,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Sandshrew de Alola Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
+    "pokemon": [
+      "Sandshrew de Alola Dinamax"
+    ],
     "bonos": []
   },
   {
@@ -201,63 +246,81 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Lugia aparecerá con mayor frecuencia en incursiones de nivel 5 durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Lugia"
+    ],
     "bonos": []
   },
   {
-"titulo": "Hora destacada: Delibird",
-"tipo": "destacada",
-"inicio": "2026-12-24T18:00:00",
-"fin": "2026-12-24T19:00:00",
-"todo_el_dia": false,
-"destacado": false,
-"variocolor": true,
-"descripcion": "Delibird aparecerá con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
-"bonos": []
-},
-{
-"titulo": "Día de eclosiones (Hatch Day)",
-"tipo": "evento",
-"inicio": "2026-12-26T11:00:00",
-"fin": "2026-12-26T17:00:00",
-"todo_el_dia": false,
-"destacado": true,
-"variocolor": true,
-"descripcion": "Evento especial centrado en la eclosión de huevos de 2 km durante seis horas, con mayor probabilidad de encontrar Pokémon variocolor.",
-"bonos": [
-"Mayor probabilidad de variocolor en huevos de 2 km"
-]
-},
-{
-"titulo": "Lunes Max: Magikarp",
-"tipo": "max",
-"inicio": "2026-12-28T06:00:00",
-"fin": "2026-12-28T21:00:00",
-"todo_el_dia": false,
-"destacado": false,
-"variocolor": true,
-"descripcion": "Magikarp Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
-"bonos": []
-},
-{
-"titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
-"tipo": "incursion",
-"inicio": "2026-12-30T18:00:00",
-"fin": "2026-12-30T19:00:00",
-"todo_el_dia": false,
-"destacado": false,
-"variocolor": true,
-"descripcion": "Tornadus, Thundurus y Landorus en su Forma Tótem aparecerán con mayor frecuencia en incursiones de nivel 5 durante una hora, con opción variocolor.",
-"bonos": []
-},
-{
-"titulo": "Hora destacada: Plusle y Minun",
-"tipo": "destacada",
-"inicio": "2026-12-31T18:00:00",
-"fin": "2026-12-31T19:00:00",
-"todo_el_dia": false,
-"destacado": false,
-"variocolor": true,
-"descripcion": "Plusle y Minun aparecerán con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
-"bonos": []
-}
+    "titulo": "Hora destacada: Delibird",
+    "tipo": "destacada",
+    "inicio": "2026-12-24T18:00:00",
+    "fin": "2026-12-24T19:00:00",
+    "todo_el_dia": false,
+    "destacado": false,
+    "variocolor": true,
+    "descripcion": "Delibird aparecerá con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Delibird"
+    ],
+    "bonos": []
+  },
+  {
+    "titulo": "Día de eclosiones (Hatch Day)",
+    "tipo": "evento",
+    "inicio": "2026-12-26T11:00:00",
+    "fin": "2026-12-26T17:00:00",
+    "todo_el_dia": false,
+    "destacado": true,
+    "variocolor": true,
+    "descripcion": "Evento especial centrado en la eclosión de huevos de 2 km durante seis horas, con mayor probabilidad de encontrar Pokémon variocolor.",
+    "bonos": [
+      "Mayor probabilidad de variocolor en huevos de 2 km"
+    ]
+  },
+  {
+    "titulo": "Lunes Max: Magikarp",
+    "tipo": "max",
+    "inicio": "2026-12-28T06:00:00",
+    "fin": "2026-12-28T21:00:00",
+    "todo_el_dia": false,
+    "destacado": false,
+    "variocolor": true,
+    "descripcion": "Magikarp Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
+    "pokemon": [
+      "Magikarp Dinamax"
+    ],
+    "bonos": []
+  },
+  {
+    "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
+    "tipo": "incursion",
+    "inicio": "2026-12-30T18:00:00",
+    "fin": "2026-12-30T19:00:00",
+    "todo_el_dia": false,
+    "destacado": false,
+    "variocolor": true,
+    "descripcion": "Tornadus, Thundurus y Landorus en su Forma Tótem aparecerán con mayor frecuencia en incursiones de nivel 5 durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Tornadus (Forma Tótem)",
+      "Thundurus (Forma Tótem)",
+      "Landorus (Forma Tótem)"
+    ],
+    "bonos": []
+  },
+  {
+    "titulo": "Hora destacada: Plusle y Minun",
+    "tipo": "destacada",
+    "inicio": "2026-12-31T18:00:00",
+    "fin": "2026-12-31T19:00:00",
+    "todo_el_dia": false,
+    "destacado": false,
+    "variocolor": true,
+    "descripcion": "Plusle y Minun aparecerán con mayor frecuencia en estado salvaje durante una hora, con opción variocolor.",
+    "pokemon": [
+      "Plusle",
+      "Minun"
+    ],
+    "bonos": []
+  }
 ]

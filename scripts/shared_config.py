@@ -151,7 +151,26 @@ TIPOS_COLOR = {
 }
 
 # --- Eventos: booleanos estrictos -------------------------------------------------------------
+TIPOS_EVENTO_VALIDOS = (
+    "comunidad",
+    "incursion",
+    "max",
+    "destacada",
+    "temporada",
+    "evento",
+)
+CAMPOS_OBLIGATORIOS_EVENTO = (
+    "titulo",
+    "tipo",
+    "inicio",
+    "fin",
+    "todo_el_dia",
+    "destacado",
+    "variocolor",
+    "descripcion",
+)
 CAMPOS_BOOL_EVENTO = ("todo_el_dia", "destacado", "variocolor")
+CAMPOS_LISTA_EVENTO_OPCIONALES = ("bonos", "pokemon", "ataques_destacados", "bonos_ticket")
 _BOOL_TEXTO = {"true": True, "false": False}
 
 
