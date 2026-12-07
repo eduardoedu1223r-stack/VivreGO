@@ -10,14 +10,16 @@ on:
       - "config/eventos.json"
       - "config/config.json"
       - "scripts/**"
-  pull_request:                   # al proponer cambios en una rama: SOLO validar, sin build
+      - "tests/**"
+  pull_request:                   # al proponer cambios en una rama: validar completo sin publicar
     paths:
       - "config/eventos.json"
       - "config/config.json"
       - "scripts/**"
+      - "tests/**"
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   # Cambia la variable SITE_URL en Settings > Secrets and variables > Actions > Variables
@@ -25,30 +27,11 @@ env:
   VIVREGO_SITE_URL: ${{ vars.SITE_URL || 'https://vivrego.eduardoedu1223r.workers.dev' }}
 
 jobs:
-  validar:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      # Falla en segundos, antes de descargar nada de PvPoke
-      - name: Validar config/ y archivos del proyecto
-        run: python scripts/validar.py fuentes
-
   build:
-    needs: validar
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
-      group: vivrego-build
-      # Ediciones seguidas (push) cancelan el build en curso: solo cuenta la última.
-      # El cron y el lanzamiento manual nunca cancelan a otro.
-      cancel-in-progress: ${{ github.event_name == 'push' }}
+      group: vivrego-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,6 +42,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Validar config/ y archivos del proyecto
+        run: python scripts/validar.py fuentes
 
       - name: Restaurar caché de datos_pvpoke/
         uses: actions/cache@v4
@@ -153,6 +139,37 @@ jobs:
       - name: Generar sitio en dist/
         run: python scripts/build_data.py
 
+      - name: Validar salida generada en dist/
+        run: python scripts/validar.py --check-dist
+
+      - name: Subir artefacto dist/ para publicación
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivrego-dist
+          path: dist
+          retention-days: 1
+
+  publicar:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: vivrego-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Descargar artefacto dist/
+        uses: actions/download-artifact@v4
+        with:
+          name: vivrego-dist
+          path: dist
+
       # Solo se versiona dist/ (salida pública). "add -A -- dist/" ya registra también los
       # archivos que build_data.py haya eliminado dentro de dist/ (ligas o copas huérfanas).
       - name: Commit y push (solo dist/)
@@ -161,9 +178,6 @@ jobs:
           git config user.name "vivrego-bot"
           git config user.email "bot@users.noreply.github.com"
 
-          # Red de seguridad antes de stagear y comprometer: los cambios en archivos versionados
-          # fuera de dist/ se descartan y los archivos sin seguimiento fuera de dist/
-          # (excepto datos_pvpoke/) se limpian para que no contaminen el árbol ni bloqueen el rebase.
           cambios_fuera_dist="$(git status --porcelain --untracked-files=no -- . ':!dist' ':!dist/**')"
           if [ -n "$cambios_fuera_dist" ]; then
             echo "::warning::Cambios inesperados en archivos versionados fuera de dist/; se descartan antes de comprometer dist/:"
@@ -180,10 +194,6 @@ jobs:
             done
           fi
 
-          # Diagnóstico: qué cambió en el repositorio tras la limpieza previa al commit
-          echo "--- git status tras limpieza previa al commit ---"
-          git status --short | head -40
-
           git add -A -- dist/
 
           if git diff --cached --quiet; then
@@ -192,8 +202,6 @@ jobs:
           fi
           git commit -m "Actualización automática de dist/"
 
-          # En un rebase, -X theirs da prioridad a NUESTRO commit (el recién generado)
-          # si un archivo de dist/ entra en conflicto con el remoto.
           for intento in 1 2 3; do
             if git pull --rebase -X theirs origin main && git push origin HEAD:main; then
               exit 0

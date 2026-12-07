@@ -16,13 +16,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 
 # --- Carga de formats_php ---------------------------------------------------------------------
 # Nombres de archivo aceptados (el primero que exista gana).
-FORMATS_PHP_CANDIDATES = (
-    "formats_php.py",
-    "formats_php_7.py",
-    "formats_php_6.py",
-    "formats_php_3_corregido_5.py",
-    "formats_php_3_corregido.py",
-)
+FORMATS_PHP_CANDIDATES = ("formats_php.py",)
 
 # Orden canónico único para resolver `formats.php` en el directorio base de datos de PvPoke.
 FORMATS_PHP_REL_CANDIDATES = (
@@ -103,18 +97,7 @@ def limite_ranking_desde_config(cfg, defecto=RANKING_VISIBLE_LIMIT_DEFECTO):
 
 # --- Plantilla HTML ---------------------------------------------------------------------------
 # Prioriza las versiones más recientes primero y mantiene compatibilidad con anteriores.
-TEMPLATE_CANDIDATES = (
-    "template_7.html",
-    "template_6.html",
-    "template_5.html",
-    "template_3.html",
-    "template_corregido_5.html",
-    "template_corregido.html",
-    "template.html",
-    "template_12.html",
-    "template_11.html",
-    "template_8.html",
-)
+TEMPLATE_CANDIDATES = ("template.html",)
 MARCADORES_PLANTILLA_REQUERIDOS = (
     "__PAGE_TITLE__",
     "__PAGE_DESC__",

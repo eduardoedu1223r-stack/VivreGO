@@ -1,0 +1,7 @@
+{
+  "name": "vivrego",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/test_calculadora_iv.mjs"
+  }
+}

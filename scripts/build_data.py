@@ -3,6 +3,7 @@ from datetime import datetime
 from html import escape as h
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -43,6 +44,14 @@ CFG = ROOT / "config" / "config.json"
 SRC = ROOT / "datos_pvpoke"
 DIST = ROOT / "dist"
 TOP = MAX_POKEMON_LIGA
+DEFAULT_SITE_URL = "https://vivrego.eduardoedu1223r.workers.dev"
+
+
+def obtener_site_url():
+    """Devuelve la URL base pública normalizada sin barra final duplicada."""
+    raw = (os.environ.get("VIVREGO_SITE_URL") or "").strip()
+    base = raw if raw else DEFAULT_SITE_URL
+    return base.rstrip("/")
 
 # Nombre visible en español para cada liga principal de PvPoke.
 FORMATOS_ES = {
@@ -973,7 +982,10 @@ def construir_dex(gamemaster):
             continue
         if pk.get("released") is False:
             continue
-        if "_mega" in sid:
+        tipos_pk = pk.get("types")
+        if not isinstance(tipos_pk, list) or not any(
+            isinstance(t, str) and t.strip() and t.strip().lower() != "none" for t in tipos_pk
+        ):
             continue
         base_stats = pk.get("baseStats")
         if not isinstance(base_stats, dict):
@@ -981,7 +993,11 @@ def construir_dex(gamemaster):
         atk = base_stats.get("atk")
         defense = base_stats.get("def")
         sta = base_stats.get("hp")
-        if not (isinstance(atk, (int, float)) and isinstance(defense, (int, float)) and isinstance(sta, (int, float))):
+        if not (
+            isinstance(atk, (int, float)) and atk > 0
+            and isinstance(defense, (int, float)) and defense > 0
+            and isinstance(sta, (int, float)) and sta > 0
+        ):
             continue
 
         vistos.add(sid)
@@ -1381,13 +1397,14 @@ def _escribir_pagina_copa(
     ranking_limit,
     entradas_liga,
     cap_txt,
+    site_url=DEFAULT_SITE_URL,
 ):
     """Genera dist/copa-<slug>/index.html preconfigurada para esa copa y con su ranking SSR."""
     carpeta_copa = dist_dir / f"copa-{slug_copa}"
     carpeta_copa.mkdir(parents=True, exist_ok=True)
 
     page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
-    canonical_url = f"copa-{slug_copa}/"
+    canonical_url = f"{site_url.rstrip('/')}/copa-{slug_copa}/"
     ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
 
     html_copa = (
@@ -1491,6 +1508,11 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             info_formatos_php[c_base] = prev
 
     copas_activas_norm = {_normalizar_slug_copa(c) for c in (res_copas.get("copas") or []) if c}
+    ignorar_copas_norm = {
+        _normalizar_slug_copa(c)
+        for c in (cfg.get("ignorar_copas") if isinstance(cfg.get("ignorar_copas"), list) else [])
+        if isinstance(c, str) and c.strip()
+    }
 
     rankings_root = Path(src_dir) / "rankings"
     copas_en_disco = {}  # clave_copa -> (carpeta, pc_copa, ruta_rk, ruta_tr, es_activa, slug_base)
@@ -1499,7 +1521,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             if not carpeta.is_dir() or carpeta.name == "all":
                 continue
             slug_limpio = _normalizar_slug_copa(carpeta.name)
-            if not slug_limpio or slug_limpio in LIGAS_PRINCIPALES:
+            if not slug_limpio or slug_limpio in LIGAS_PRINCIPALES or slug_limpio in ignorar_copas_norm:
                 continue
 
             disponibles = []
@@ -1523,6 +1545,8 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             for pc_copa, ruta_rk, ruta_tr in disponibles:
                 slug_pc = slug_limpio if slug_limpio.endswith(f"_{pc_copa}") else f"{slug_limpio}_{pc_copa}"
                 clave_copa = slug_pc if tiene_multi_pc else slug_limpio
+                if slug_pc in ignorar_copas_norm or clave_copa in ignorar_copas_norm:
+                    continue
 
                 if slug_pc in copas_activas_norm:
                     es_activa = True
@@ -1683,6 +1707,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
 
     tz_local = datetime.now().astimezone().tzinfo or ZoneInfo("UTC")
     ts = datetime.now(tz_local).strftime("%d/%m/%Y %H:%M")
+    site_url = obtener_site_url()
 
     super_cap_txt = "para 1500 PC con su mejor IV"
     index_html = (
@@ -1693,7 +1718,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         .replace("__INIT_VIEW__", "inicio")
         .replace("__PAGE_TITLE__", "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO")
         .replace("__PAGE_DESC__", "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings.")
-        .replace("__CANONICAL_URL__", "./")
+        .replace("__CANONICAL_URL__", h(f"{site_url}/"))
         .replace("__RANKING_LIMIT__", str(ranking_limit))
         .replace("__SSR_GRID__", _render_ssr_grid(ligas_construidas.get("super", []), "super", super_cap_txt))
     )
@@ -1712,7 +1737,21 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             ranking_limit,
             ligas_construidas.get(slug, []),
             meta["capTxt"],
+            site_url=site_url,
         )
+
+    urls_sitemap = [f"{site_url}/"] + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
+    sitemap_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <url><loc>{h(u)}</loc></url>\n" for u in urls_sitemap)
+        + "</urlset>\n"
+    )
+    (out_dist / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
+    (out_dist / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {site_url}/sitemap.xml\n",
+        encoding="utf-8",
+    )
 
     print(
         f"Build completado en {out_dist}: "

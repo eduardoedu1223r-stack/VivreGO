@@ -92,15 +92,8 @@ parsear_formats_php_con_avisos = _MOD_FORMATS_PHP.parsear_formats_php_con_avisos
 resolver_copas_activas_desde_config = _MOD_FORMATS_PHP.resolver_copas_activas_desde_config
 resolver_copas_activas_detallado = _MOD_FORMATS_PHP.resolver_copas_activas_detallado
 
-# Nombres aceptados para el script de build (el primero que exista).
-BUILD_SCRIPT_CANDIDATES = (
-    "build_data.py",
-    "build_data_8.py",
-    "build_data_7.py",
-    "build_data_2.py",
-    "build_data_3.py",
-    "build_data_corregido.py",
-)
+# Nombres aceptados para el script de build.
+BUILD_SCRIPT_CANDIDATES = ("build_data.py",)
 
 _ISO_FECHA_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$"
@@ -777,6 +770,20 @@ def _carpeta_copa_esperada(lg_key, meta):
     return f"copa-{slug_limpio}" if slug_limpio else ""
 
 
+def _validar_seo_urls_html(html_txt, etiqueta, errs):
+    for pat, nombre in (
+        (r'<link\s+rel=["\']canonical["\']\s+href=["\']([^"\']*)["\']', "canonical"),
+        (r'<meta\s+property=["\']og:url["\']\s+content=["\']([^"\']*)["\']', "og:url"),
+    ):
+        m = re.search(pat, html_txt, re.I)
+        if not m:
+            errs.append(f"{etiqueta}: falta etiqueta {nombre}.")
+            continue
+        url = m.group(1).strip()
+        if not url.startswith("https://") or "//" in url[len("https://"):]:
+            errs.append(f"{etiqueta}: {nombre} debe ser URL absoluta https:// sin dobles barras (recibido: {url!r}).")
+
+
 def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     """Verificación post-build sobre dist/:
     1. La cantidad (y claves) de dist/data/liga_*.json coincide con EXTRA_LEAGUES en dist/index.html.
@@ -849,6 +856,7 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
 
     if "/*__PVPOKE_META__*/" in index_html:
         errs.append("dist/index.html: el marcador /*__PVPOKE_META__*/{} quedó sin reemplazar.")
+    _validar_seo_urls_html(index_html, "dist/index.html", errs)
     ruta_meta_dist = data_dir / METADATOS_PVPOKE_ARCHIVO
     if not ruta_meta_dist.is_file():
         errs.append(f"dist/data/{METADATOS_PVPOKE_ARCHIVO}: no existe.")
@@ -924,6 +932,7 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         if "/*__PVPOKE_META__*/" in copa_html:
             errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__PVPOKE_META__*/{{}} quedó sin reemplazar.")
             continue
+        _validar_seo_urls_html(copa_html, f"dist/{copa_dir.name}/index.html", errs)
 
         parser = _GridSSRParser()
         parser.feed(copa_html)
