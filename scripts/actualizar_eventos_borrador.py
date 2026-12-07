@@ -28,7 +28,9 @@ from shared_config import (  # noqa: E402
     CAMPOS_BOOL_EVENTO,
     CAMPOS_LISTA_EVENTO_OPCIONALES,
     CAMPOS_OBLIGATORIOS_EVENTO,
+    ESTADOS_EVENTO_VALIDOS,
     TIPOS_EVENTO_VALIDOS,
+    validar_url_fuente_evento,
 )
 
 SCRAPEDDUCK_URLS = (
@@ -359,6 +361,10 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
     destacado = tipo in ("comunidad", "temporada") or "gigamax" in _norm_key(titulo) or "gigantamax" in _norm_key(titulo)
     ev_id = _normalizar_id(raw.get("eventID") or raw.get("id"), raw.get("link") or "")
 
+    raw_link = str(raw.get("link") or "").strip()
+    url_ok, _ = validar_url_fuente_evento(raw_link)
+    fuente_url = raw_link if (raw_link and url_ok) else ""
+
     ev: dict = {}
     if ev_id:
         ev["id"] = ev_id
@@ -371,6 +377,8 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
         "destacado": destacado,
         "variocolor": variocolor,
         "descripcion": descripcion,
+        "estado": "provisional",
+        "fuente_url": fuente_url,
         "bonos": bonos,
     })
     if pokemon:
@@ -403,6 +411,13 @@ def validar_evento_esquema(ev: dict) -> list[str]:
             errores.append("fin anterior a inicio")
     except ValueError:
         errores.append("Fechas inválidas")
+    if ev.get("estado") not in ESTADOS_EVENTO_VALIDOS:
+        errores.append(f"Estado inválido: {ev.get('estado')!r}")
+    url_ok, url_msg = validar_url_fuente_evento(ev.get("fuente_url"))
+    if not url_ok:
+        errores.append(f"fuente_url inválida: {url_msg}")
+    elif ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
+        errores.append("Evento confirmado requiere fuente_url no vacía")
     for lc in CAMPOS_LISTA_EVENTO_OPCIONALES:
         if lc in ev:
             val = ev[lc]

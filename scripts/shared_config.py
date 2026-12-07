@@ -11,6 +11,7 @@ al importarse.
 import importlib.util
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 
@@ -179,10 +180,30 @@ CAMPOS_OBLIGATORIOS_EVENTO = (
     "destacado",
     "variocolor",
     "descripcion",
+    "estado",
+    "fuente_url",
 )
+ESTADOS_EVENTO_VALIDOS = ("confirmado", "provisional")
 CAMPOS_BOOL_EVENTO = ("todo_el_dia", "destacado", "variocolor")
 CAMPOS_LISTA_EVENTO_OPCIONALES = ("bonos", "pokemon", "ataques_destacados", "bonos_ticket")
 _BOOL_TEXTO = {"true": True, "false": False}
+
+
+def validar_url_fuente_evento(valor):
+    """Valida `fuente_url` de un evento: cadena vacía o URL https:// válida sin espacios."""
+    if not isinstance(valor, str):
+        return False, "debe ser una cadena de texto"
+    if valor == "":
+        return True, ""
+    if valor != valor.strip() or any(ch.isspace() for ch in valor):
+        return False, "no debe contener espacios"
+    parsed = urlparse(valor)
+    if parsed.scheme.lower() != "https" or not parsed.netloc:
+        return False, "debe usar esquema https:// con un dominio válido"
+    host = parsed.hostname or ""
+    if not host or "." not in host:
+        return False, "debe incluir un dominio válido"
+    return True, ""
 
 
 def normalizar_booleano_estricto(valor):

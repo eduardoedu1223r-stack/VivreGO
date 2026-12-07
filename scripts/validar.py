@@ -42,6 +42,7 @@ from shared_config import (  # noqa: E402
     CAMPOS_BOOL_EVENTO,
     CAMPOS_LISTA_EVENTO_OPCIONALES,
     CAMPOS_OBLIGATORIOS_EVENTO,
+    ESTADOS_EVENTO_VALIDOS,
     ESTADOS_METADATOS_PVPOKE,
     LIGAS_PRINCIPALES,
     MARCADORES_JSON_OPCIONALES,
@@ -59,6 +60,7 @@ from shared_config import (  # noqa: E402
     TIPOS_EVENTO_VALIDOS,
     leer_modulos_frontend,
     limite_ranking_desde_config,
+    validar_url_fuente_evento,
 )
 
 # Orden canónico de rutas relativas para localizar formats.php si shared_config no expone una propia.
@@ -296,6 +298,21 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
                 val_lista = ev[campo_lista]
                 if not isinstance(val_lista, list) or not all(isinstance(x, str) and bool(x.strip()) for x in val_lista):
                     errs.append(f"{et} ({titulo_ref}): «{campo_lista}» debe ser una lista de textos no vacíos.")
+
+        if "estado" in ev:
+            est_val = ev["estado"]
+            if not isinstance(est_val, str) or est_val not in ESTADOS_EVENTO_VALIDOS:
+                errs.append(
+                    f"{et} ({titulo_ref}): «estado» no válido {est_val!r} "
+                    f"(permitidos: {', '.join(ESTADOS_EVENTO_VALIDOS)})."
+                )
+
+        if "fuente_url" in ev:
+            url_ok, url_msg = validar_url_fuente_evento(ev["fuente_url"])
+            if not url_ok:
+                errs.append(f"{et} ({titulo_ref}): «fuente_url» no válida ({url_msg}).")
+            elif ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
+                errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «fuente_url» no vacía.")
 
 
 def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
@@ -918,6 +935,14 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     if not js_assets:
         errs.append("dist/assets/: falta archivo no vacío app.<hash>.js.")
 
+    eventos_dist_path = data_dir / "eventos.json"
+    if not eventos_dist_path.is_file():
+        errs.append("dist/data/eventos.json: no existe.")
+    else:
+        eventos_dist = cargar_json(eventos_dist_path, "dist/data/eventos.json", lista_errores=errs)
+        if eventos_dist is not None:
+            _validar_lista_eventos(eventos_dist, "dist/data/eventos.json", lista_errores=errs)
+
     if "/*__PVPOKE_META__*/" in index_html:
         errs.append("dist/index.html: el marcador /*__PVPOKE_META__*/{} quedó sin reemplazar.")
     _validar_assets_html(index_html, "dist/index.html", "./assets/", dist_dir, errs)
@@ -1080,6 +1105,7 @@ def main():
                 origen = Path(pos_args[1])
                 validar_datos(origen, origen / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
         elif modo == "proyecto":
+            validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             tpl_path = next((SCRIPTS_DIR / n for n in TEMPLATE_CANDIDATES if (SCRIPTS_DIR / n).is_file()), None)

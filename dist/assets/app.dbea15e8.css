@@ -92,6 +92,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 }
 .pills{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:.9rem}.pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pill-legacy{display:inline-flex;align-items:center;font-size:.7rem;font-weight:800;letter-spacing:.02em;padding:0 6px;border-radius:99px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 60%,var(--line));background:color-mix(in srgb,var(--gold) 14%,transparent);line-height:1.45}
 
 .btn-cups{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.9rem;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:10px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface));color:var(--gold);white-space:nowrap;transition:background .15s,color .15s,border-color .15s,transform .12s}
 .btn-cups:hover{background:var(--gold);color:var(--on);transform:translateY(-1px)}
@@ -132,6 +133,9 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .ev-type-evento{--ev-accent:var(--blue)}
 .ev-cat{display:inline-flex;align-items:center;font-size:.74rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 9px;border-radius:99px;color:var(--ev-accent,var(--blue));border:1px solid var(--ev-accent,var(--blue));background:color-mix(in srgb,var(--ev-accent,var(--blue)) 12%,transparent)}
 .ev-shiny{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:99px;color:var(--gold);border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.ev-status{display:inline-flex;align-items:center;gap:4px;font-size:.73rem;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.ev-status.is-confirmed{color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent)}
+.ev-status.is-provisional{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 65%,var(--line));background:color-mix(in srgb,var(--gold) 12%,transparent)}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .ev{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ev-accent,var(--line));border-radius:10px;padding:10px 14px;cursor:pointer;transition:border-color .15s,transform .12s}
 .ev:hover,.infog:hover{border-color:var(--ev-accent,var(--blue));transform:translateY(-1px)}
@@ -142,6 +146,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .ev-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ev-more{font-size:.8rem;font-weight:600;color:var(--blue)}
 .evm-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+.evm-actions a.btn-sm{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .ivs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:460px}
 .ivs label{display:grid;gap:6px;font-weight:600;font-size:.9rem;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--muted)}
 .ivs input{width:100%;text-align:center;font-weight:800;font-size:1.15rem;padding:8px 6px;border-radius:8px;font-variant-numeric:tabular-nums}

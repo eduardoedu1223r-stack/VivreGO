@@ -911,6 +911,12 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
         if not fast_mv:
             continue
 
+        elite_moves_pk = {
+            str(m).strip()
+            for m in list(pk.get("eliteMoves") or []) + list(pk.get("legacyMoves") or [])
+            if m
+        }
+
         charged_ids = [m for m in moveset[1:] if m in moves_idx]
         cargados = []
         for mid in charged_ids[:2]:
@@ -920,7 +926,7 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
                 "t": (mv.get("type") or "normal").lower(),
                 "p": mv.get("power"),
                 "e": mv.get("energy"),
-                "x": bool(mv.get("legacy")),
+                "x": bool(mv.get("legacy")) or (mid in elite_moves_pk),
             })
 
         sc = dict(roles_por_especie.get(sid, {}))
@@ -952,7 +958,7 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
             "t": (fast_mv.get("type") or "normal").lower(),
             "g": fast_mv.get("energyGain") if fast_mv.get("energyGain") is not None else 0,
             "u": turns,
-            "x": bool(fast_mv.get("legacy")),
+            "x": bool(fast_mv.get("legacy")) or (fast_id in elite_moves_pk),
         }
 
         resultado.append({
@@ -1336,7 +1342,7 @@ def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
         def _pill_ataque(m):
             color = h(TIPOS_COLOR.get(m.get("t") or "normal", "#888"))
             mn_txt = h(str(m.get("n") or ""))
-            leg_txt = "*" if m.get("x") else ""
+            leg_txt = '<span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>' if m.get("x") else ""
             return f'<span class="pill"><i style="background:{color}"></i>{mn_txt}{leg_txt}</span>'
 
         g_raw = rapido.get("g")
@@ -1697,9 +1703,19 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     )
 
     ruta_eventos = Path(cfg_path).resolve().parent / "eventos.json"
-    eventos = leer_json(ruta_eventos, reportar_error=True) if ruta_eventos.exists() else []
-    if not isinstance(eventos, list):
-        eventos = []
+    eventos_raw = leer_json(ruta_eventos, reportar_error=True) if ruta_eventos.exists() else []
+    if not isinstance(eventos_raw, list):
+        eventos_raw = []
+    eventos = []
+    for ev in eventos_raw:
+        if not isinstance(ev, dict):
+            continue
+        ev_out = dict(ev)
+        if ev_out.get("estado") not in ("confirmado", "provisional"):
+            ev_out["estado"] = "provisional"
+        if not isinstance(ev_out.get("fuente_url"), str):
+            ev_out["fuente_url"] = ""
+        eventos.append(ev_out)
     (data_dir / "eventos.json").write_text(
         json.dumps(eventos, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",

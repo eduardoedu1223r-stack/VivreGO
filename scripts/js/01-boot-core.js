@@ -438,5 +438,5 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const safeNum=v=>{const n=Number(v);return v!==null&&v!==""&&Number.isFinite(n)?String(n):"–"};
 const isSafeLeagueKey=k=>typeof k==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(k);
 const norm=s=>String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const pill=m=>`<span class="pill"><i style="background:${esc(TC[m.t]||"#888")}"></i>${esc(mn(m))}${m.x?"*":""}</span>`;
+const pill=m=>`<span class="pill"><i style="background:${esc(TC[m.t]||"#888")}"></i>${esc(mn(m))}${m.x?'<span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>':""}</span>`;
 const tpill=t=>`<span class="pill"><i style="background:${esc(TC[t]||"#888")}"></i>${esc(TN[t]||t)}</span>`;

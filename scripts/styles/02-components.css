@@ -42,3 +42,4 @@
 }
 .pills{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:.9rem}.pill i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pill-legacy{display:inline-flex;align-items:center;font-size:.7rem;font-weight:800;letter-spacing:.02em;padding:0 6px;border-radius:99px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 60%,var(--line));background:color-mix(in srgb,var(--gold) 14%,transparent);line-height:1.45}

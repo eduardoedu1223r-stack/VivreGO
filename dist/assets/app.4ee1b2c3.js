@@ -438,7 +438,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const safeNum=v=>{const n=Number(v);return v!==null&&v!==""&&Number.isFinite(n)?String(n):"–"};
 const isSafeLeagueKey=k=>typeof k==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(k);
 const norm=s=>String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const pill=m=>`<span class="pill"><i style="background:${esc(TC[m.t]||"#888")}"></i>${esc(mn(m))}${m.x?"*":""}</span>`;
+const pill=m=>`<span class="pill"><i style="background:${esc(TC[m.t]||"#888")}"></i>${esc(mn(m))}${m.x?'<span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>':""}</span>`;
 const tpill=t=>`<span class="pill"><i style="background:${esc(TC[t]||"#888")}"></i>${esc(TN[t]||t)}</span>`;
 
 /* METADATOS DE LIGAS Y ROLES */
@@ -628,7 +628,7 @@ function card(p,rankNum,roleKey,leagueKey){
   const types=Array.isArray(p.t)?p.t:[];
   const g=Number(fast.g)||1,u=Number(fast.u)||1,score=p.sc&&p.sc[roleKey]!=null&&Number.isFinite(Number(p.sc[roleKey]))?p.sc[roleKey]:"–";
   const capTxt=LEAGUES[leagueKey]?LEAGUES[leagueKey].capTxt:"con su mejor IV";
-  return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu">${esc(mn(fast))}: +${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}.</p><ul>${moves.map(m=>{const c=Math.ceil((Number(m.e)||0)/g),t=c*u;return `<li><strong>${esc(mn(m))}</strong> (${esc(TN[m.t]||m.t)}), ${m.p!=null?safeNum(m.p)+" de daño, ":""}${safeNum(m.e)} de energía: ${c} rápidos · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`}).join("")}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
+  return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu">${esc(mn(fast))}${fast.x?' <span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>':""}: +${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}.</p><ul>${moves.map(m=>{const c=Math.ceil((Number(m.e)||0)/g),t=c*u;return `<li><strong>${esc(mn(m))}</strong> (${esc(TN[m.t]||m.t)})${m.x?' <span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>':""}, ${m.p!=null?safeNum(m.p)+" de daño, ":""}${safeNum(m.e)} de energía: ${c} rápidos · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`}).join("")}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
 }
 
 function grid(resetScroll=true){
@@ -1875,6 +1875,21 @@ const normTipo=t=>{
   return TIPO_META[k]?k:"evento";
 };
 const tipoInfo=t=>TIPO_META[normTipo(t)];
+const eventEstado=ev=>(ev&&ev.estado==="confirmado")?"confirmado":"provisional";
+const eventEstadoBadge=ev=>eventEstado(ev)==="confirmado"
+  ?'<span class="ev-status is-confirmed" title="Evento con fuente oficial verificada">✓ Confirmado</span>'
+  :'<span class="ev-status is-provisional" title="Evento pendiente de confirmación oficial">Provisional</span>';
+function isValidHttpsUrl(raw){
+  if(typeof raw!=="string")return false;
+  const s=raw.trim();
+  if(!s||/\s/.test(s))return false;
+  try{
+    const u=new URL(s);
+    return u.protocol==="https:"&&Boolean(u.hostname);
+  }catch(_){
+    return false;
+  }
+}
 const isDateOnlyStr=str=>/^\d{4}-\d{2}-\d{2}$/.test(String(str||"").trim());
 function parseIsoLocal(str,{endOfDay=false}={}){
   const s=String(str||"").trim();
@@ -1951,7 +1966,19 @@ function openEventModal(idx){
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  if(isValidHttpsUrl(ev.fuente_url)){
+    const actionsEl=$("evm-content").querySelector(".evm-actions");
+    if(actionsEl){
+      const linkEl=document.createElement("a");
+      linkEl.className="btn-sm";
+      linkEl.href=ev.fuente_url.trim();
+      linkEl.target="_blank";
+      linkEl.rel="noopener noreferrer";
+      linkEl.textContent="Ver fuente oficial ↗";
+      actionsEl.appendChild(linkEl);
+    }
+  }
   dlg.showModal();
   const closeBtn=dlg.querySelector(".evm-close");
   if(closeBtn instanceof HTMLElement){
@@ -2067,7 +2094,7 @@ function news(){
   const calSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
   $("news").innerHTML=featured.map(({ev,idx,s})=>{
     const ti=tipoInfo(ev.tipo),isLive=now>=s;
-    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
+    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
   }).join("");
 }
 function render(){
@@ -2095,7 +2122,7 @@ function render(){
   }
   $("evs").innerHTML=filtered.map(({ev,idx,s})=>{
     const ti=tipoInfo(ev.tipo),isLive=now>=s;
-    return `<li class="ev ${isLive?"live":"next"} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
+    return `<li class="ev ${isLive?"live":"next"} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
   }).join("");
 }
 function tick(){

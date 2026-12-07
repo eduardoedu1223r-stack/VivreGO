@@ -10,7 +10,9 @@
     "descripcion": "Nueva temporada trimestral de Pokémon GO con cambios en apariciones salvajes, rotación de huevos y nueva temporada de la Liga Combates GO.",
     "bonos": [
       "Rotación de incursiones, huevos y recompensas de Liga Combates GO"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Tropical Paradise",
@@ -21,7 +23,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Evento temático de apertura de temporada centrado en Pokémon de temática tropical.",
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora destacada: Wimpod",
@@ -37,7 +41,9 @@
     ],
     "bonos": [
       "×2 experiencia por captura"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Día de Combates Max: Inteleon Gigamax",
@@ -59,7 +65,9 @@
     ],
     "bonos_ticket": [
       "×2 PX en Combates Max (investigación de pago)"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Lunes Max: Deino",
@@ -73,7 +81,9 @@
     "pokemon": [
       "Deino Dinamax"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Pokémon Champions Celebration",
@@ -84,7 +94,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Evento especial de celebración temática de Pokémon Champions con apariciones destacadas y posibilidad de variocolor.",
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora de incursiones (jefe sin anunciar)",
@@ -95,7 +107,9 @@
     "destacado": false,
     "variocolor": false,
     "descripcion": "Aumento de incursiones de nivel 5 en gimnasios durante una hora. Jefe pendiente de confirmación oficial.",
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora destacada: Starly",
@@ -109,7 +123,9 @@
     "pokemon": [
       "Starly"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Minior Showers: Geminids",
@@ -126,7 +142,9 @@
     "bonos": [
       "1000 Polvos Estelares por captura de Minior",
       "Mayor probabilidad de encuentro salvaje con Minior (17:00–21:00 hora local)"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 1)",
@@ -140,7 +158,9 @@
     "bonos": [
       "Mayor probabilidad de Pokémon variocolor",
       "Ataques exclusivos al evolucionar"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 2)",
@@ -154,7 +174,9 @@
     "bonos": [
       "Mayor probabilidad de Pokémon variocolor",
       "Ataques exclusivos al evolucionar"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Lunes Max: Eevee",
@@ -168,7 +190,9 @@
     "pokemon": [
       "Eevee Dinamax"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora de incursiones: Ho-Oh",
@@ -182,7 +206,9 @@
     "pokemon": [
       "Ho-Oh"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora destacada: Bergmite",
@@ -196,7 +222,9 @@
     "pokemon": [
       "Bergmite"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Día especial de incursiones (Clones)",
@@ -210,7 +238,9 @@
     "bonos": [
       "Incursiones especiales durante la jornada",
       "Revisa el horario y jefe activo en el juego"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Lunes Max: Sandshrew de Alola",
@@ -224,7 +254,9 @@
     "pokemon": [
       "Sandshrew de Alola Dinamax"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Winter Holiday 2026",
@@ -235,7 +267,9 @@
     "destacado": false,
     "variocolor": true,
     "descripcion": "Evento festivo de invierno con apariciones temáticas de tipo Hielo y celebración de fin de año.",
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora de incursiones: Lugia",
@@ -249,7 +283,9 @@
     "pokemon": [
       "Lugia"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora destacada: Delibird",
@@ -263,7 +299,9 @@
     "pokemon": [
       "Delibird"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Día de eclosiones (Hatch Day)",
@@ -276,7 +314,9 @@
     "descripcion": "Evento especial centrado en la eclosión de huevos de 2 km durante seis horas, con mayor probabilidad de encontrar Pokémon variocolor.",
     "bonos": [
       "Mayor probabilidad de variocolor en huevos de 2 km"
-    ]
+    ],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Lunes Max: Magikarp",
@@ -290,7 +330,9 @@
     "pokemon": [
       "Magikarp Dinamax"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -306,7 +348,9 @@
       "Thundurus (Forma Tótem)",
       "Landorus (Forma Tótem)"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   },
   {
     "titulo": "Hora destacada: Plusle y Minun",
@@ -321,6 +365,8 @@
       "Plusle",
       "Minun"
     ],
-    "bonos": []
+    "bonos": [],
+    "estado": "provisional",
+    "fuente_url": ""
   }
 ]
