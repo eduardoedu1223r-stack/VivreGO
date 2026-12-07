@@ -1,5 +1,6 @@
 """Genera dist/ a partir de datos_pvpoke/ y config/."""
 from datetime import datetime
+import hashlib
 from html import escape as h
 import json
 import math
@@ -1385,8 +1386,58 @@ def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
     return "\n".join(filas)
 
 
+def _extraer_y_versionar_assets(plantilla_html, dist_dir):
+    """Extrae <style> y <script> principales a dist/assets/app.<hash>.{css,js} y limpia huérfanos."""
+    m_style = re.search(r"<style>(.*?)</style>", plantilla_html, re.S)
+    if not m_style:
+        raise RuntimeError("No se encontró el bloque <style> principal en la plantilla.")
+    css_txt = m_style.group(1).strip()
+
+    # Toma el último <script>...</script> sin atributos (app principal), preservando el <script> de tema en <head> y cualquier JSON-LD.
+    script_matches = list(re.finditer(r"<script>(.*?)</script>", plantilla_html, re.S))
+    if not script_matches:
+        raise RuntimeError("No se encontró el bloque <script> principal en la plantilla.")
+    m_script = script_matches[-1]
+    js_txt = m_script.group(1).strip()
+
+    css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
+    js_hash = hashlib.sha256(js_txt.encode("utf-8")).hexdigest()[:8]
+    css_name = f"app.{css_hash}.css"
+    js_name = f"app.{js_hash}.js"
+
+    assets_dir = Path(dist_dir) / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    for viejo in assets_dir.iterdir():
+        if not viejo.is_file():
+            continue
+        if (viejo.name.startswith("app.") and viejo.suffix == ".css" and viejo.name != css_name) or (
+            viejo.name.startswith("app.") and viejo.suffix == ".js" and viejo.name != js_name
+        ):
+            viejo.unlink()
+
+    (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
+    (assets_dir / js_name).write_text(js_txt + "\n", encoding="utf-8")
+
+    shell = (
+        plantilla_html[:m_script.start()]
+        + f'<script>window.__VIVREGO_BOOT__=__BOOT_JSON__;</script>\n<script defer src="__ASSETS_BASE__{js_name}"></script>'
+        + plantilla_html[m_script.end():]
+    )
+    shell = (
+        shell[:m_style.start()]
+        + f'<link rel="stylesheet" href="__ASSETS_BASE__{css_name}">'
+        + shell[m_style.end():]
+    )
+    return shell, css_name, js_name
+
+
+def _serializar_boot_json(boot_dict):
+    payload = json.dumps(boot_dict, ensure_ascii=False, separators=(",", ":"))
+    return payload.replace("</", r"<\/")
+
+
 def _escribir_pagina_copa(
-    plantilla_html,
+    shell_html,
     dist_dir,
     slug_copa,
     clave_liga,
@@ -1397,6 +1448,8 @@ def _escribir_pagina_copa(
     ranking_limit,
     entradas_liga,
     cap_txt,
+    extra_leagues_meta,
+    pvpoke_meta,
     site_url=DEFAULT_SITE_URL,
 ):
     """Genera dist/copa-<slug>/index.html preconfigurada para esa copa y con su ranking SSR."""
@@ -1406,17 +1459,25 @@ def _escribir_pagina_copa(
     page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
     canonical_url = f"{site_url.rstrip('/')}/copa-{slug_copa}/"
     ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
+    boot_json = _serializar_boot_json({
+        "ts": ts,
+        "dataBase": "../",
+        "initView": f"ranking-{clave_liga}",
+        "rankingLimit": ranking_limit,
+        "extraLeagues": extra_leagues_meta,
+        "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
+        "pvpokeMeta": pvpoke_meta,
+    })
 
     html_copa = (
-        plantilla_html
+        shell_html
         .replace("__TS__", h(ts))
         .replace("__LIC__", h(licencia))
-        .replace("__DATA_BASE__", "../")
-        .replace("__INIT_VIEW__", f"ranking-{clave_liga}")
+        .replace("__ASSETS_BASE__", "../assets/")
+        .replace("__BOOT_JSON__", boot_json)
         .replace("__PAGE_TITLE__", h(page_title))
         .replace("__PAGE_DESC__", h(desc_formato))
         .replace("__CANONICAL_URL__", h(canonical_url))
-        .replace("__RANKING_LIMIT__", str(ranking_limit))
         .replace("__SSR_GRID__", ssr_html)
     )
     (carpeta_copa / "index.html").write_text(html_copa, encoding="utf-8")
@@ -1693,14 +1754,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     plantilla_base = ruta_plantilla.read_text(encoding="utf-8")
     _validar_marcadores_plantilla(plantilla_base, ruta_plantilla)
 
-    plantilla_con_json = _inyectar_json_en_marcador(plantilla_base, "/*__LEAGUE_META__*/", extra_leagues_meta)
-    plantilla_con_json = _inyectar_json_en_marcador(
-        plantilla_con_json,
-        "/*__TYPE_MAPS__*/",
-        {"es": TIPOS_ES, "color": TIPOS_COLOR},
-    )
-    if "/*__PVPOKE_META__*/" in plantilla_con_json:
-        plantilla_con_json = _inyectar_json_en_marcador(plantilla_con_json, "/*__PVPOKE_META__*/", pvpoke_meta)
+    shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist)
 
     ruta_lic = ROOT / "LICENSE.txt"
     licencia = ruta_lic.read_text(encoding="utf-8").strip() if ruta_lic.exists() else "Licencia MIT."
@@ -1709,24 +1763,33 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     ts = datetime.now(tz_local).strftime("%d/%m/%Y %H:%M")
     site_url = obtener_site_url()
 
+    boot_index_json = _serializar_boot_json({
+        "ts": ts,
+        "dataBase": "",
+        "initView": "inicio",
+        "rankingLimit": ranking_limit,
+        "extraLeagues": extra_leagues_meta,
+        "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
+        "pvpokeMeta": pvpoke_meta,
+    })
+
     super_cap_txt = "para 1500 PC con su mejor IV"
     index_html = (
-        plantilla_con_json
+        shell_html
         .replace("__TS__", h(ts))
         .replace("__LIC__", h(licencia))
-        .replace("__DATA_BASE__", "")
-        .replace("__INIT_VIEW__", "inicio")
+        .replace("__ASSETS_BASE__", "./assets/")
+        .replace("__BOOT_JSON__", boot_index_json)
         .replace("__PAGE_TITLE__", "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO")
         .replace("__PAGE_DESC__", "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings.")
         .replace("__CANONICAL_URL__", h(f"{site_url}/"))
-        .replace("__RANKING_LIMIT__", str(ranking_limit))
         .replace("__SSR_GRID__", _render_ssr_grid(ligas_construidas.get("super", []), "super", super_cap_txt))
     )
     (out_dist / "index.html").write_text(index_html, encoding="utf-8")
 
     for slug, meta in extra_leagues_meta.items():
         _escribir_pagina_copa(
-            plantilla_con_json,
+            shell_html,
             out_dist,
             slug,
             slug,
@@ -1737,6 +1800,8 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             ranking_limit,
             ligas_construidas.get(slug, []),
             meta["capTxt"],
+            extra_leagues_meta,
+            pvpoke_meta,
             site_url=site_url,
         )
 

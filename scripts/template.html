@@ -489,12 +489,13 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 <details><summary>Licencia de PvPoke (MIT)</summary><p id="pvpoke-tech-meta" class="mu" style="margin:8px 0"></p><pre>__LIC__</pre></details></div></footer>
 
 <script>
-const DATA_TS="__TS__";
-const DATA_BASE="__DATA_BASE__";
-const INIT_VIEW="__INIT_VIEW__";
+const __BOOT__=(typeof window!=="undefined"&&window.__VIVREGO_BOOT__)||{};
+const DATA_TS=__BOOT__.ts||"__TS__";
+const DATA_BASE=__BOOT__.dataBase!==undefined?__BOOT__.dataBase:"__DATA_BASE__";
+const INIT_VIEW=__BOOT__.initView||"__INIT_VIEW__";
 const DATA={};
-const EXTRA_LEAGUES=/*__LEAGUE_META__*/{};
-const PVPOKE_META=/*__PVPOKE_META__*/{};
+const EXTRA_LEAGUES=__BOOT__.extraLeagues||/*__LEAGUE_META__*/{};
+const PVPOKE_META=__BOOT__.pvpokeMeta||/*__PVPOKE_META__*/{};
 let META_TEAMS={};
 let EVENTS=[];
 let DEX=[];
@@ -915,7 +916,7 @@ function renderPvpokeMetaBannerAndFooter(){
 }
 
 const TY=["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
-const TYPE_MAPS=/*__TYPE_MAPS__*/{};
+const TYPE_MAPS=__BOOT__.typeMaps||/*__TYPE_MAPS__*/{};
 const TN=Object.assign({normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"},TYPE_MAPS.es||{});
 const CH=Object.fromEntries(Object.entries({normal:"|rock steel|ghost",fire:"grass ice bug steel|fire water rock dragon|",water:"fire ground rock|water grass dragon|",electric:"water flying|electric grass dragon|ground",grass:"water ground rock|fire grass poison flying bug dragon steel|",ice:"grass ground flying dragon|fire water ice steel|",fighting:"normal ice rock dark steel|poison flying psychic bug fairy|ghost",poison:"grass fairy|poison ground rock ghost|steel",ground:"fire electric poison rock steel|grass bug|flying",flying:"grass fighting bug|electric rock steel|",psychic:"fighting poison|psychic steel|dark",bug:"grass psychic dark|fire fighting poison flying ghost steel fairy|",rock:"fire ice flying bug|fighting ground steel|",ghost:"psychic ghost|dark|normal",dragon:"dragon|steel|fairy",dark:"psychic ghost|fighting dark fairy|",steel:"ice rock fairy|fire water electric steel|",fairy:"fighting dragon dark|fire poison steel|"}).map(([k,v])=>[k,v.split("|").map(x=>x.split(" ").filter(Boolean))]));
 const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString("es"),mn=m=>m.n,tn=a=>a.map(t=>TN[t]||t).join(" / ");
@@ -948,7 +949,7 @@ const ROLES=[
 ];
 let ACTIVE_RANKING_LEAGUE="super";
 let ACTIVE_SPECIES_FILTER="";
-const RANKING_PAGE_SIZE=(()=>{const n=parseInt("__RANKING_LIMIT__",10);return Number.isFinite(n)&&n>0?n:200})();
+const RANKING_PAGE_SIZE=(()=>{const raw=__BOOT__.rankingLimit!=null?__BOOT__.rankingLimit:"__RANKING_LIMIT__";const n=parseInt(raw,10);return Number.isFinite(n)&&n>0?n:200})();
 let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
 
 function getLeagueKeys(){
@@ -1636,6 +1637,39 @@ function fmtMx(v){
   if(v<1)return["×0,63","mx-res"];
   return["1","mx-neu"];
 }
+function estimateHeuristicRoles(trio){
+  if(!Array.isArray(trio)||trio.length!==3)return null;
+  const profiles=trio.map(p=>{
+    const st=getBaseStatsForSpecies(p&&p.i);
+    if(!st||!(st.a>0&&st.d>0&&st.h>0))return null;
+    const isShadow=typeof p.i==="string"&&p.i.endsWith("_shadow");
+    const effA=st.a*(isShadow?1.2:1.0);
+    const effD=st.d*(isShadow?0.833:1.0);
+    const bulk=effD*st.h;
+    const atkRatio=effA/Math.sqrt(Math.max(1,bulk));
+    const types=Array.isArray(p.t)?p.t:[];
+    const resCount=TY.filter(t=>mx(t,types)<1).length;
+    const dblWeakCount=TY.filter(t=>isDoubleWeak(mx(t,types))).length;
+    const moves=[p.f,...(Array.isArray(p.m)?p.m:[])].filter(Boolean);
+    const covCount=TY.filter(t=>moves.some(m=>mx(m.t,[t])>1)).length;
+    const fastG=p.f&&Number(p.f.g)||1;
+    const fastU=p.f&&Number(p.f.u)||1;
+    const ept=fastG/Math.max(1,fastU);
+    return{
+      lead:atkRatio*18+covCount*1.4+(resCount-dblWeakCount*2)*0.8+ept*0.6,
+      sw:Math.log2(Math.max(1,bulk/1000))*5+(resCount-dblWeakCount*2)*1.6+covCount*1.0,
+      closer:effA*0.08+Math.log2(Math.max(1,bulk/1000))*3+(isShadow?4:0)+covCount*0.6
+    };
+  });
+  if(profiles.some(x=>!x))return null;
+  const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  let bestPerm=perms[0],bestSum=-Infinity;
+  perms.forEach(pm=>{
+    const total=profiles[pm[0]].lead+profiles[pm[1]].sw+profiles[pm[2]].closer;
+    if(total>bestSum){bestSum=total;bestPerm=pm}
+  });
+  return{lead:trio[bestPerm[0]],sw:trio[bestPerm[1]],closer:trio[bestPerm[2]]};
+}
 function bestRole(teamArr,roleKey){
   if(!Array.isArray(teamArr))return null;
   let best=null,bestVal=-Infinity;
@@ -2148,11 +2182,16 @@ function team(){
   if(hasCompleteRoles){
     rolesBody=`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p><p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p><p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>${hasOverlap&&bestPerm?`<p class="mu">Orden sugerido (1 por rol): Inicio <strong>${esc(T[bestPerm[0]].n)}</strong> · Cambio <strong>${esc(T[bestPerm[1]].n)}</strong> · Cerrador <strong>${esc(T[bestPerm[2]].n)}</strong>.</p>`:""}`;
   }else{
-    const partial=[];
-    if(rLead)partial.push(`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p>`);
-    if(rSwitch)partial.push(`<p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p>`);
-    if(rCloser)partial.push(`<p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>`);
-    rolesBody=(partial.length?partial.join(""):"")+'<p class="mu">Roles no disponibles en esta liga.</p>';
+    const est=estimateHeuristicRoles(T);
+    if(est){
+      rolesBody=`<p style="margin-bottom:6px"><span class="tag gold">Estimación heurística (sin datos de rol de PvPoke en esta liga)</span></p><p><strong>Inicio:</strong> ${esc(est.lead.n)}</p><p><strong>Cambio seguro:</strong> ${esc(est.sw.n)}</p><p><strong>Cerrador:</strong> ${esc(est.closer.n)}</p><p class="mu" style="margin-top:4px">Estimación orientativa basada en estadísticas base en Pokédex y cobertura de tipos; no sustituye datos simulados de PvPoke.</p>`;
+    }else{
+      const partial=[];
+      if(rLead)partial.push(`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p>`);
+      if(rSwitch)partial.push(`<p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p>`);
+      if(rCloser)partial.push(`<p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>`);
+      rolesBody=(partial.length?partial.join(""):"")+'<p class="mu">Roles no disponibles en esta liga.</p>';
+    }
   }
 
   const cost=T.reduce((s,p)=>s+(p.c||0),0);

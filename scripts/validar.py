@@ -770,6 +770,44 @@ def _carpeta_copa_esperada(lg_key, meta):
     return f"copa-{slug_limpio}" if slug_limpio else ""
 
 
+def _extraer_extra_leagues_desde_html(html_txt):
+    m_boot = re.search(r"\bwindow\.__VIVREGO_BOOT__\s*=\s*", html_txt)
+    if m_boot:
+        boot_obj, _ = json.JSONDecoder().raw_decode(html_txt, m_boot.end())
+        if isinstance(boot_obj, dict) and isinstance(boot_obj.get("extraLeagues"), dict):
+            return boot_obj["extraLeagues"]
+        raise ValueError("window.__VIVREGO_BOOT__.extraLeagues no es un objeto JSON.")
+    m_extra = re.search(r"\bconst\s+EXTRA_LEAGUES\s*=\s*", html_txt)
+    if not m_extra:
+        raise ValueError("No se encontró `window.__VIVREGO_BOOT__` ni `const EXTRA_LEAGUES`.")
+    pos = m_extra.end()
+    if "/*__LEAGUE_META__*/" in html_txt or html_txt[pos:].lstrip().startswith("/*__LEAGUE_META__*/"):
+        raise ValueError("El marcador /*__LEAGUE_META__*/{} quedó sin sustituir.")
+    extra_leagues, _ = json.JSONDecoder().raw_decode(html_txt, pos)
+    if not isinstance(extra_leagues, dict):
+        raise ValueError("EXTRA_LEAGUES no es un objeto JSON.")
+    return extra_leagues
+
+
+def _validar_assets_html(html_txt, etiqueta, prefijo_esperado, dist_dir, errs):
+    if "/* CALCULADORA DE RANGO PVP" in html_txt or "const CPI=" in html_txt:
+        errs.append(f"{etiqueta}: conserva el bloque <script> monolítico inline.")
+    m_css = re.search(r'<link\s+rel=["\']stylesheet["\']\s+href=["\']([^"\']+)["\']', html_txt, re.I)
+    m_js = re.search(r'<script\s+defer\s+src=["\']([^"\']+)["\']', html_txt, re.I)
+    for m, ext in ((m_css, ".css"), (m_js, ".js")):
+        if not m:
+            errs.append(f"{etiqueta}: falta referencia externa a app.<hash>{ext}.")
+            continue
+        href = m.group(1).strip()
+        if not href.startswith(prefijo_esperado):
+            errs.append(f"{etiqueta}: ruta inesperada para {ext}: {href!r} (se esperaba {prefijo_esperado}...).")
+            continue
+        nombre = href[len(prefijo_esperado):]
+        ruta_asset = Path(dist_dir) / "assets" / nombre
+        if not ruta_asset.is_file() or ruta_asset.stat().st_size == 0:
+            errs.append(f"{etiqueta}: falta o está vacío el asset referenciado {ruta_asset}.")
+
+
 def _validar_seo_urls_html(html_txt, etiqueta, errs):
     for pat, nombre in (
         (r'<link\s+rel=["\']canonical["\']\s+href=["\']([^"\']*)["\']', "canonical"),
@@ -812,50 +850,47 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         return
 
     extra_leagues = None
-    m_extra = re.search(r"\bconst\s+EXTRA_LEAGUES\s*=\s*", index_html)
-    if not m_extra:
-        errs.append("dist/index.html: no se encontró `const EXTRA_LEAGUES = ...`.")
+    try:
+        extra_leagues = _extraer_extra_leagues_desde_html(index_html)
+    except ValueError as exc:
+        errs.append(f"dist/index.html: {exc}")
     else:
-        pos = m_extra.end()
-        if "/*__LEAGUE_META__*/" in index_html or index_html[pos:].lstrip().startswith("/*__LEAGUE_META__*/"):
-            errs.append("dist/index.html: el marcador /*__LEAGUE_META__*/{} no fue sustituido en EXTRA_LEAGUES.")
-        else:
-            try:
-                extra_leagues, _ = json.JSONDecoder().raw_decode(index_html, pos)
-            except ValueError as exc:
-                errs.append(f"dist/index.html: no se pudo decodificar el objeto JSON de EXTRA_LEAGUES ({exc}).")
-            else:
-                if not isinstance(extra_leagues, dict):
-                    errs.append("dist/index.html: EXTRA_LEAGUES no es un objeto JSON.")
-                    extra_leagues = None
-                else:
-                    archivos_liga = sorted(data_dir.glob("liga_*.json"))
-                    claves_esperadas = set(LIGAS_PRINCIPALES) | set(extra_leagues.keys())
-                    claves_archivos = {f.stem[len("liga_"):] for f in archivos_liga}
+        archivos_liga = sorted(data_dir.glob("liga_*.json"))
+        claves_esperadas = set(LIGAS_PRINCIPALES) | set(extra_leagues.keys())
+        claves_archivos = {f.stem[len("liga_"):] for f in archivos_liga}
 
-                    if len(archivos_liga) != len(claves_esperadas):
-                        errs.append(
-                            f"dist/: discrepancia de ligas/copas — hay {len(archivos_liga)} archivo(s) "
-                            f"dist/data/liga_*.json pero {len(claves_esperadas)} esperada(s) "
-                            f"({len(LIGAS_PRINCIPALES)} principales + {len(extra_leagues)} en EXTRA_LEAGUES)."
-                        )
-                    faltan_json = sorted(claves_esperadas - claves_archivos)
-                    sobran_json = sorted(claves_archivos - claves_esperadas)
-                    if faltan_json:
-                        errs.append(
-                            f"dist/data/: faltan archivos liga_*.json esperados: {', '.join(faltan_json)}."
-                        )
-                    if sobran_json:
-                        errs.append(
-                            f"dist/data/: archivos liga_*.json residuales no referenciados: {', '.join(sobran_json)}."
-                        )
-                    for f_liga in archivos_liga:
-                        n_items = len_lista(f_liga)
-                        if n_items is None or n_items == 0:
-                            errs.append(f"dist/data/{f_liga.name}: JSON inválido, no es una lista o está vacío.")
+        if len(archivos_liga) != len(claves_esperadas):
+            errs.append(
+                f"dist/: discrepancia de ligas/copas — hay {len(archivos_liga)} archivo(s) "
+                f"dist/data/liga_*.json pero {len(claves_esperadas)} esperada(s) "
+                f"({len(LIGAS_PRINCIPALES)} principales + {len(extra_leagues)} en EXTRA_LEAGUES)."
+            )
+        faltan_json = sorted(claves_esperadas - claves_archivos)
+        sobran_json = sorted(claves_archivos - claves_esperadas)
+        if faltan_json:
+            errs.append(
+                f"dist/data/: faltan archivos liga_*.json esperados: {', '.join(faltan_json)}."
+            )
+        if sobran_json:
+            errs.append(
+                f"dist/data/: archivos liga_*.json residuales no referenciados: {', '.join(sobran_json)}."
+            )
+        for f_liga in archivos_liga:
+            n_items = len_lista(f_liga)
+            if n_items is None or n_items == 0:
+                errs.append(f"dist/data/{f_liga.name}: JSON inválido, no es una lista o está vacío.")
+
+    assets_dir = dist_dir / "assets"
+    css_assets = [p for p in assets_dir.glob("app.*.css") if p.is_file() and p.stat().st_size > 0] if assets_dir.is_dir() else []
+    js_assets = [p for p in assets_dir.glob("app.*.js") if p.is_file() and p.stat().st_size > 0] if assets_dir.is_dir() else []
+    if not css_assets:
+        errs.append("dist/assets/: falta archivo no vacío app.<hash>.css.")
+    if not js_assets:
+        errs.append("dist/assets/: falta archivo no vacío app.<hash>.js.")
 
     if "/*__PVPOKE_META__*/" in index_html:
         errs.append("dist/index.html: el marcador /*__PVPOKE_META__*/{} quedó sin reemplazar.")
+    _validar_assets_html(index_html, "dist/index.html", "./assets/", dist_dir, errs)
     _validar_seo_urls_html(index_html, "dist/index.html", errs)
     ruta_meta_dist = data_dir / METADATOS_PVPOKE_ARCHIVO
     if not ruta_meta_dist.is_file():
@@ -932,6 +967,7 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         if "/*__PVPOKE_META__*/" in copa_html:
             errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__PVPOKE_META__*/{{}} quedó sin reemplazar.")
             continue
+        _validar_assets_html(copa_html, f"dist/{copa_dir.name}/index.html", "../assets/", dist_dir, errs)
         _validar_seo_urls_html(copa_html, f"dist/{copa_dir.name}/index.html", errs)
 
         parser = _GridSSRParser()
