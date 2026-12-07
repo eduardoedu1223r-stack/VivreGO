@@ -1544,7 +1544,10 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         "mastercap": "master",
     }
 
-    for slug, (_, pc_copa, ruta_rk_copa, ruta_tr_copa, es_activa, slug_base) in sorted(copas_en_disco.items()):
+    for slug, (_, pc_copa, ruta_rk_copa, ruta_tr_copa, es_activa, slug_base) in sorted(
+        copas_en_disco.items(),
+        key=lambda item: (item[1][5], item[1][1], item[0]),
+    ):
         if slug in LIGAS_PRINCIPALES or slug == "all":
             continue
 

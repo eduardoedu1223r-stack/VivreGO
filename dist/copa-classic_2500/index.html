@@ -260,6 +260,8 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 @media (min-width:768px){
   .scroll-pane{max-height:68vh;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 }
+.rk-legend{font-size:.81rem;line-height:1.32;margin:0 0 8px;color:var(--muted)}
+.rk-role-desc{font-size:.84rem;line-height:1.35;margin:-8px 0 8px;color:var(--muted)}
 .about-rk{margin-top:16px}
 .about-rk summary{margin-top:0;font-size:1.05rem}
 .about-rk ul{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
@@ -452,7 +454,9 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
     </div>
-    <p id="rk-role-notice" class="mu" style="margin:-6px 0 14px" hidden></p>
+    <p id="rk-role-desc" class="rk-role-desc"></p>
+    <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
+    <p class="rk-legend"><strong>Puesto y puntuación general:</strong> rendimiento global simulado frente al meta (no garantiza victorias en cualquier trío). <strong>Rol y movimientos:</strong> desempeño según situación de escudos y combinación óptima habitual.</p>
     <div class="grid scroll-pane" id="grid"><article class="row"><span class="rk">#1</span><div class="mid"><strong>Registeel</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#a8a878"></i>Lock On</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Onda Certera</span><span class="pill"><i style="background:#f8d030"></i>Electrocañón</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">99.6</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Lock On: +5 de energía, 1 turno.</p><ul><li><strong>Onda Certera</strong> (Lucha), 150 de daño, 75 de energía: 15 rápidos · 15 turnos (7,5 s)</li><li><strong>Electrocañón</strong> (Eléctrico), 150 de daño, 80 de energía: 16 rápidos · 16 turnos (8 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#2</span><div class="mid"><strong>Trevenant</strong><div class="pills"><span class="pill"><i style="background:#705898"></i>Fantasma</span><span class="pill"><i style="background:#78c850"></i>Planta</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#705898"></i>Garra Umbría</span><span class="mu">Cargados</span><span class="pill"><i style="background:#705898"></i>Bola Sombra</span><span class="pill"><i style="background:#78c850"></i>Bomba Germen</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">94.7</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Garra Umbría: +8 de energía, 2 turnos.</p><ul><li><strong>Bola Sombra</strong> (Fantasma), 90 de daño, 50 de energía: 7 rápidos · 14 turnos (7 s)</li><li><strong>Bomba Germen</strong> (Planta), 55 de daño, 40 de energía: 5 rápidos · 10 turnos (5 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 75.000 de polvo estelar.</p></details></article>
 <article class="row"><span class="rk">#3</span><div class="mid"><strong>Cobalion</strong><div class="pills"><span class="pill"><i style="background:#b8b8d0"></i>Acero</span><span class="pill"><i style="background:#c03028"></i>Lucha</span></div><div class="pills"><span class="mu">Rápido</span><span class="pill"><i style="background:#c03028"></i>Doble Patada</span><span class="mu">Cargados</span><span class="pill"><i style="background:#c03028"></i>Espada Santa</span><span class="pill"><i style="background:#b8a038"></i>Roca Afilada</span></div></div><span class="sc" title="Puntuación en el ranking de PvPoke">94.0</span><details class="dt"><summary>Recuentos y coste</summary><p class="mu">Doble Patada: +12 de energía, 3 turnos.</p><ul><li><strong>Espada Santa</strong> (Lucha), 60 de daño, 35 de energía: 3 rápidos · 9 turnos (4,5 s)</li><li><strong>Roca Afilada</strong> (Roca), 100 de daño, 55 de energía: 5 rápidos · 15 turnos (7,5 s)</li></ul><p class="mu">Nivel – para 2500 PC con su mejor IV. Desbloquear el 2.º cargado: 100.000 de polvo estelar.</p></details></article>
@@ -680,7 +684,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el 07/12/2026 11:43.</span>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el 07/12/2026 12:02.</span>
 <details><summary>Licencia de PvPoke (MIT)</summary><p id="pvpoke-tech-meta" class="mu" style="margin:8px 0"></p><pre>MIT License
 
    Copyright (c) 2019 pvpoke
@@ -704,11 +708,11 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    SOFTWARE.</pre></details></div></footer>
 
 <script>
-const DATA_TS="07/12/2026 11:43";
+const DATA_TS="07/12/2026 12:02";
 const DATA_BASE="../";
 const INIT_VIEW="ranking-classic_2500";
 const DATA={};
-const EXTRA_LEAGUES={"battlefrontiermaster":{"label":"Battlefrontiermaster (Sin límite)","short":"Battlefrontiermaster (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon capturados durante la temporada vigente. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron (2500 PC)","short":"Cauldron (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis (1500 PC)","short":"Chrysalis (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic_10000":{"label":"Formato Clásico (Sin límite)","short":"Formato Clásico (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_10000.json","url":"copa-classic_10000/"},"classic_1500":{"label":"Formato Clásico (1500 PC)","short":"Formato Clásico (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_1500.json","url":"copa-classic_1500/"},"classic_2500":{"label":"Formato Clásico (2500 PC)","short":"Formato Clásico (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_2500.json","url":"copa-classic_2500/"},"classic_500":{"label":"Formato Clásico (500 PC)","short":"Formato Clásico (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_500.json","url":"copa-classic_500/"},"colormega":{"label":"Colormega (1500 PC)","short":"Colormega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato temático centrado en tipos Agua, Eléctrico, Planta y Bicho con restricciones específicas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupe du Sillage (Sin límite)","short":"Coupe du Sillage (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Copa temática de circuito europeo con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Copa Fábula (1500 PC)","short":"Copa Fábula (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Hada, Dragón, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Dragón, Hada y Acero. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gymbreakers (1500 PC)","short":"Gymbreakers (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloweenmega (1500 PC)","short":"Halloweenmega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic2027 (1500 PC)","short":"Laic2027 (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic2027gbl (1500 PC)","short":"Laic2027gbl (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Ligaultra (2500 PC)","short":"Ligaultra (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato para Pokémon en su primera etapa evolutiva. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega_10000":{"label":"Liga Mega (Sin límite)","short":"Liga Mega (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_10000.json","url":"copa-mega_10000/"},"mega_1500":{"label":"Liga Mega (1500 PC)","short":"Liga Mega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_1500.json","url":"copa-mega_1500/"},"mega_2500":{"label":"Liga Mega (2500 PC)","short":"Liga Mega (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_2500.json","url":"copa-mega_2500/"},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_10000.json","url":"copa-premier_10000/"},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_1500.json","url":"copa-premier_1500/"},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_2500.json","url":"copa-premier_2500/"},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_500.json","url":"copa-premier_500/"},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Meta alternativo con los Pokémon más usados vetados. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten los 15 tipos clásicos (sin Acero, Siniestro ni Hada). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Copa Espectral (1500 PC)","short":"Copa Espectral (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Fantasma, Siniestro, Psíquico y Hada. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Planta, Tierra, Roca, Bicho y Volador. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Copa temática nocturna con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Lucha, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
+const EXTRA_LEAGUES={"battlefrontiermaster":{"label":"Battlefrontiermaster (Sin límite)","short":"Battlefrontiermaster (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon capturados durante la temporada vigente. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron (2500 PC)","short":"Cauldron (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis (1500 PC)","short":"Chrysalis (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic_500":{"label":"Formato Clásico (500 PC)","short":"Formato Clásico (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_500.json","url":"copa-classic_500/"},"classic_1500":{"label":"Formato Clásico (1500 PC)","short":"Formato Clásico (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_1500.json","url":"copa-classic_1500/"},"classic_2500":{"label":"Formato Clásico (2500 PC)","short":"Formato Clásico (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_2500.json","url":"copa-classic_2500/"},"classic_10000":{"label":"Formato Clásico (Sin límite)","short":"Formato Clásico (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_10000.json","url":"copa-classic_10000/"},"colormega":{"label":"Colormega (1500 PC)","short":"Colormega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato temático centrado en tipos Agua, Eléctrico, Planta y Bicho con restricciones específicas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupe du Sillage (Sin límite)","short":"Coupe du Sillage (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Copa temática de circuito europeo con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Copa Fábula (1500 PC)","short":"Copa Fábula (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Hada, Dragón, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Dragón, Hada y Acero. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gymbreakers (1500 PC)","short":"Gymbreakers (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloweenmega (1500 PC)","short":"Halloweenmega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic2027 (1500 PC)","short":"Laic2027 (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic2027gbl (1500 PC)","short":"Laic2027gbl (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Ligaultra (2500 PC)","short":"Ligaultra (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato para Pokémon en su primera etapa evolutiva. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega_1500":{"label":"Liga Mega (1500 PC)","short":"Liga Mega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_1500.json","url":"copa-mega_1500/"},"mega_2500":{"label":"Liga Mega (2500 PC)","short":"Liga Mega (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_2500.json","url":"copa-mega_2500/"},"mega_10000":{"label":"Liga Mega (Sin límite)","short":"Liga Mega (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_10000.json","url":"copa-mega_10000/"},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_500.json","url":"copa-premier_500/"},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_1500.json","url":"copa-premier_1500/"},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_2500.json","url":"copa-premier_2500/"},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_10000.json","url":"copa-premier_10000/"},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Meta alternativo con los Pokémon más usados vetados. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten los 15 tipos clásicos (sin Acero, Siniestro ni Hada). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Copa Espectral (1500 PC)","short":"Copa Espectral (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Fantasma, Siniestro, Psíquico y Hada. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Planta, Tierra, Roca, Bicho y Volador. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Copa temática nocturna con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Lucha, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
 const PVPOKE_META={"fecha_descarga_utc":null,"commit_sha":"desconocido","estado":"sin_metadatos","formatos_validos":13,"origen_formatos":"formats.php"};
 let META_TEAMS={};
 let EVENTS=[];
@@ -1168,9 +1172,16 @@ let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
 
 function getLeagueKeys(){
   const base=["super","ultra","master"];
-  const extraKeys=Object.keys(EXTRA_LEAGUES).filter(k=>!base.includes(k));
+  const cmpCup=(a,b)=>{
+    const ma=a.match(/^(.+?)_(\d+)$/),mb=b.match(/^(.+?)_(\d+)$/);
+    const ba=ma?ma[1]:a,bb=mb?mb[1]:b;
+    if(ba!==bb)return ba.localeCompare(bb,"es");
+    const pa=ma?Number(ma[2]):0,pb=mb?Number(mb[2]):0;
+    return pa!==pb?pa-pb:a.localeCompare(b,"es");
+  };
+  const extraKeys=Object.keys(EXTRA_LEAGUES).filter(k=>!base.includes(k)).sort(cmpCup);
   if(extraKeys.length)return base.concat(extraKeys);
-  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length);
+  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length).sort(cmpCup);
   return base.concat(extras);
 }
 
@@ -1279,6 +1290,21 @@ function initSelectors(){
   syncTeamSelector("super");
 }
 
+const ROLE_DESCS={
+  general:"General: promedio global simulado frente al meta abierto de la liga.",
+  inicios:"Inicio: desempeño al abrir el combate con 2 escudos disponibles por bando.",
+  cambios:"Cambio: respuesta al entrar tras perder el cruce inicial con ventaja de energía.",
+  cerradores:"Cerrador: potencia y resistencia al cierre del combate sin escudos.",
+  cargadores:"Cargadores: presión ofensiva y velocidad de ataques cargados con escudos.",
+  atacantes:"Atacantes: rendimiento en duelos con desventaja de escudos.",
+  consistencia:"Consistencia: estabilidad frente a cebos y distintos escenarios de escudos."
+};
+function syncRoleDesc(){
+  const el=$("rk-role-desc"),rSel=$("rrole");
+  if(!el||!rSel)return;
+  const key=rSel.value||"general";
+  el.textContent=ROLE_DESCS[key]||ROLE_DESCS.general;
+}
 function syncRoleOptions(){
   const lg=ACTIVE_RANKING_LEAGUE,list=DATA[lg],prev=$("rrole").value;
   const notice=$("rk-role-notice");
@@ -1295,6 +1321,7 @@ function syncRoleOptions(){
       notice.hidden=true;
     }
   }
+  syncRoleDesc();
 }
 
 function tagsHtml(p){
@@ -2310,7 +2337,7 @@ function team(){
 
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
     <div class="box"><h3>Cobertura ofensiva (rápidos + cargados)</h3><p>Golpeas súper efectivo a <strong>${covAll.length} de 18 tipos</strong>: ${L(covAll)||"ningún tipo"}.</p><p>${resAll.length?"Tipos puros que resisten todos tus ataques cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p><p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
+    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
     <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
     <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
   </div>`;
@@ -2352,6 +2379,7 @@ function team(){
 
 /* CALCULADORA DE TIPOS CONECTADA A RANKINGS */
 let TYPES_LEAGUE="super";
+let TYPES_MODE="def";
 function initTypeSelectors(){
   $("ty1").innerHTML=TY.map(t=>`<option value="${t}">${esc(TN[t]||t)}</option>`).join("");
   $("ty1").value="water";
@@ -2368,22 +2396,39 @@ function syncType2Options(){
 }
 function renderTypes(){
   const t1=$("ty1").value,t2=$("ty2").value;
-  const combo=t2&&t2!==t1?[t1,t2]:[t1];
-  const groups=[
+  const isAtk=TYPES_MODE==="atk";
+  if($("ty2"))$("ty2").disabled=isAtk;
+  const combo=isAtk?[t1]:(t2&&t2!==t1?[t1,t2]:[t1]);
+  const groups=isAtk?[
+    {key:"wk",title:"Golpea súper efectivo a",badge:"×1,6",cls:"tg-wk",tagCls:"red",types:[]},
+    {key:"neu",title:"Daño neutro contra",badge:"×1",cls:"tg-neu",tagCls:"",types:[]},
+    {key:"res",title:"Resistido por",badge:"×0,63",cls:"tg-res",tagCls:"ok",types:[]},
+    {key:"dblRes",title:"Doble resistencia",badge:"×0,39",cls:"tg-dbl-res",tagCls:"ok",types:[]}
+  ]:[
     {key:"dblWk",title:"Debilidad doble",badge:DOUBLE_WEAK_LABEL,cls:"tg-dbl-wk",tagCls:"red",types:[]},
     {key:"wk",title:"Debilidad",badge:"×1,6",cls:"tg-wk",tagCls:"red",types:[]},
     {key:"neu",title:"Daño neutro",badge:"×1",cls:"tg-neu",tagCls:"",types:[]},
     {key:"res",title:"Resistencia",badge:"×0,63",cls:"tg-res",tagCls:"ok",types:[]},
     {key:"dblRes",title:"Resistencia doble",badge:"×0,39",cls:"tg-dbl-res",tagCls:"ok",types:[]}
   ];
-  TY.forEach(atk=>{
-    const m=mx(atk,combo);
-    if(isDoubleWeak(m))groups[0].types.push(atk);
-    else if(m>1)groups[1].types.push(atk);
-    else if(m<0.5)groups[4].types.push(atk);
-    else if(m<1)groups[3].types.push(atk);
-    else groups[2].types.push(atk);
-  });
+  if(isAtk){
+    TY.forEach(defType=>{
+      const m=mx(t1,[defType]);
+      if(m>1)groups[0].types.push(defType);
+      else if(m<0.5)groups[3].types.push(defType);
+      else if(m<1)groups[2].types.push(defType);
+      else groups[1].types.push(defType);
+    });
+  }else{
+    TY.forEach(atk=>{
+      const m=mx(atk,combo);
+      if(isDoubleWeak(m))groups[0].types.push(atk);
+      else if(m>1)groups[1].types.push(atk);
+      else if(m<0.5)groups[4].types.push(atk);
+      else if(m<1)groups[3].types.push(atk);
+      else groups[2].types.push(atk);
+    });
+  }
 
   const defCards=groups.map(g=>{
     const pills=g.types.length
@@ -2408,7 +2453,7 @@ function renderTypes(){
   }else{
     const generalRanked=getRankedList(lg,"general");
     const matches=generalRanked
-      .filter(({p})=>p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)))
+      .filter(({p})=>isAtk?mx(t1,p.t)<1:(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct))))
       .slice(0,5);
     if(matches.length){
       topBody=`<div class="type-top-list">${matches.map(({p,rk})=>{
@@ -2421,12 +2466,21 @@ function renderTypes(){
       }).join("")}</div>`;
     }else{
       const lgLabel=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
-      topBody=`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} con la combinación exacta <strong>${esc(tn(combo))}</strong>.</p>`;
+      topBody=isAtk
+        ?`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} que resistan ataques de tipo <strong>${esc(TN[t1]||t1)}</strong>.</p>`
+        :`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} con la combinación exacta <strong>${esc(tn(combo))}</strong>.</p>`;
     }
   }
 
-  const headerPills=`<div class="box" style="margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px"><div><strong>Combinación seleccionada:</strong> ${esc(tn(combo))}</div><div class="pills" style="margin:0">${combo.map(tpill).join("")}</div></div>`;
-  const pvpBox=`<div class="box" style="margin-top:16px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px"><div><h3 style="margin:0">Mejores Pokémon con esta combinación en PvP</h3><p class="mu" style="margin-top:2px">Top 5 del meta para <strong>${esc(tn(combo))}</strong>.</p></div><div class="cal-filters" style="margin:0" role="group" aria-label="Liga para mejores Pokémon por tipo">${leagueBtns}</div></div>${topBody}</div>`;
+  const hasSavedTeam=TEAM_SEL.some(v=>v!=null);
+  const modeActions=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${hasSavedTeam?'<a href="#equipo" class="btn-sm" style="text-decoration:none">← Volver al equipo</a>':""}<button type="button" class="btn-sm" data-toggle-types-mode="1">${isAtk?"Cambiar a modo defensor":"Ver como atacante / amenaza"}</button></div>`;
+  const headerTitle=isAtk
+    ?`<strong>Modo atacante / amenaza:</strong> ${esc(TN[t1]||t1)} <span class="tag red" style="margin-left:6px">Amenaza</span>`
+    :`<strong>Combinación seleccionada (defensor):</strong> ${esc(tn(combo))}`;
+  const headerPills=`<div class="box" style="margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px"><div>${headerTitle}</div><div class="pills" style="margin:0">${combo.map(tpill).join("")}${modeActions}</div></div>`;
+  const pvpHeadTitle=isAtk?`Mejores Pokémon que resisten ${esc(TN[t1]||t1)}`:`Mejores Pokémon con esta combinación en PvP`;
+  const pvpHeadSub=isAtk?`Top 5 del meta que resisten ataques de tipo <strong>${esc(TN[t1]||t1)}</strong> para cubrir tu equipo.`:`Top 5 del meta para <strong>${esc(tn(combo))}</strong>.`;
+  const pvpBox=`<div class="box" style="margin-top:16px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px"><div><h3 style="margin:0">${pvpHeadTitle}</h3><p class="mu" style="margin-top:2px">${pvpHeadSub}</p></div><div class="cal-filters" style="margin:0" role="group" aria-label="Liga para mejores Pokémon por tipo">${leagueBtns}</div></div>${topBody}</div>`;
 
   $("types-res").innerHTML=`${headerPills}<div class="type-grid">${defCards}</div>${pvpBox}`;
 }
@@ -3254,6 +3308,7 @@ bindEl("rfmt","onchange",()=>{
 });
 bindEl("rrole","onchange",()=>{
   RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  syncRoleDesc();
   grid(true);
 });
 bindEl("q","oninput",()=>{
@@ -3503,6 +3558,26 @@ bindEl("dres","onmousedown",e=>{
   }
 });
 document.addEventListener("click",e=>{
+  const threatTypeBtn=e.target.closest("[data-open-threat-type]");
+  if(threatTypeBtn){
+    const atkType=threatTypeBtn.dataset.openThreatType;
+    if(atkType&&TY.includes(atkType)){
+      TYPES_MODE="atk";
+      $("ty1").value=atkType;
+      syncType2Options();
+      $("ty2").value="";
+      const curLg=$("tleague").value;
+      if(curLg==="super"||curLg==="ultra"||curLg==="master")TYPES_LEAGUE=curLg;
+      location.hash="#tipos";
+    }
+    return;
+  }
+  const toggleTypesModeBtn=e.target.closest("[data-toggle-types-mode]");
+  if(toggleTypesModeBtn){
+    TYPES_MODE=TYPES_MODE==="atk"?"def":"atk";
+    renderTypes();
+    return;
+  }
   const faqLink=e.target.closest("[data-open-faq]");
   if(faqLink){
     e.preventDefault();

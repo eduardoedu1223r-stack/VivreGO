@@ -260,6 +260,8 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 @media (min-width:768px){
   .scroll-pane{max-height:68vh;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 }
+.rk-legend{font-size:.81rem;line-height:1.32;margin:0 0 8px;color:var(--muted)}
+.rk-role-desc{font-size:.84rem;line-height:1.35;margin:-8px 0 8px;color:var(--muted)}
 .about-rk{margin-top:16px}
 .about-rk summary{margin-top:0;font-size:1.05rem}
 .about-rk ul{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}
@@ -452,7 +454,9 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
     </div>
-    <p id="rk-role-notice" class="mu" style="margin:-6px 0 14px" hidden></p>
+    <p id="rk-role-desc" class="rk-role-desc"></p>
+    <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
+    <p class="rk-legend"><strong>Puesto y puntuación general:</strong> rendimiento global simulado frente al meta (no garantiza victorias en cualquier trío). <strong>Rol y movimientos:</strong> desempeño según situación de escudos y combinación óptima habitual.</p>
     <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
     <details class="box about-rk">
       <summary><strong>Acerca de las clasificaciones</strong></summary>
@@ -949,9 +953,16 @@ let RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
 
 function getLeagueKeys(){
   const base=["super","ultra","master"];
-  const extraKeys=Object.keys(EXTRA_LEAGUES).filter(k=>!base.includes(k));
+  const cmpCup=(a,b)=>{
+    const ma=a.match(/^(.+?)_(\d+)$/),mb=b.match(/^(.+?)_(\d+)$/);
+    const ba=ma?ma[1]:a,bb=mb?mb[1]:b;
+    if(ba!==bb)return ba.localeCompare(bb,"es");
+    const pa=ma?Number(ma[2]):0,pb=mb?Number(mb[2]):0;
+    return pa!==pb?pa-pb:a.localeCompare(b,"es");
+  };
+  const extraKeys=Object.keys(EXTRA_LEAGUES).filter(k=>!base.includes(k)).sort(cmpCup);
   if(extraKeys.length)return base.concat(extraKeys);
-  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length);
+  const extras=Object.keys(DATA).filter(k=>!base.includes(k)&&DATA[k]&&DATA[k].length).sort(cmpCup);
   return base.concat(extras);
 }
 
@@ -1060,6 +1071,21 @@ function initSelectors(){
   syncTeamSelector("super");
 }
 
+const ROLE_DESCS={
+  general:"General: promedio global simulado frente al meta abierto de la liga.",
+  inicios:"Inicio: desempeño al abrir el combate con 2 escudos disponibles por bando.",
+  cambios:"Cambio: respuesta al entrar tras perder el cruce inicial con ventaja de energía.",
+  cerradores:"Cerrador: potencia y resistencia al cierre del combate sin escudos.",
+  cargadores:"Cargadores: presión ofensiva y velocidad de ataques cargados con escudos.",
+  atacantes:"Atacantes: rendimiento en duelos con desventaja de escudos.",
+  consistencia:"Consistencia: estabilidad frente a cebos y distintos escenarios de escudos."
+};
+function syncRoleDesc(){
+  const el=$("rk-role-desc"),rSel=$("rrole");
+  if(!el||!rSel)return;
+  const key=rSel.value||"general";
+  el.textContent=ROLE_DESCS[key]||ROLE_DESCS.general;
+}
 function syncRoleOptions(){
   const lg=ACTIVE_RANKING_LEAGUE,list=DATA[lg],prev=$("rrole").value;
   const notice=$("rk-role-notice");
@@ -1076,6 +1102,7 @@ function syncRoleOptions(){
       notice.hidden=true;
     }
   }
+  syncRoleDesc();
 }
 
 function tagsHtml(p){
@@ -2091,7 +2118,7 @@ function team(){
 
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
     <div class="box"><h3>Cobertura ofensiva (rápidos + cargados)</h3><p>Golpeas súper efectivo a <strong>${covAll.length} de 18 tipos</strong>: ${L(covAll)||"ningún tipo"}.</p><p>${resAll.length?"Tipos puros que resisten todos tus ataques cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p><p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
+    <div class="box"><h3>Debilidades defensivas</h3><p>${wk.length?"Tipos que golpean súper efectivo a 2 o más miembros: <strong>"+L(wk)+"</strong>.":"Ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p>${resDef.length?"Tipos que resisten al menos 2 miembros de tu trío: <strong>"+L(resDef)+"</strong>.":"Ningún tipo es resistido por 2 o más miembros."}</p></div>
     <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
     <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
   </div>`;
@@ -2133,6 +2160,7 @@ function team(){
 
 /* CALCULADORA DE TIPOS CONECTADA A RANKINGS */
 let TYPES_LEAGUE="super";
+let TYPES_MODE="def";
 function initTypeSelectors(){
   $("ty1").innerHTML=TY.map(t=>`<option value="${t}">${esc(TN[t]||t)}</option>`).join("");
   $("ty1").value="water";
@@ -2149,22 +2177,39 @@ function syncType2Options(){
 }
 function renderTypes(){
   const t1=$("ty1").value,t2=$("ty2").value;
-  const combo=t2&&t2!==t1?[t1,t2]:[t1];
-  const groups=[
+  const isAtk=TYPES_MODE==="atk";
+  if($("ty2"))$("ty2").disabled=isAtk;
+  const combo=isAtk?[t1]:(t2&&t2!==t1?[t1,t2]:[t1]);
+  const groups=isAtk?[
+    {key:"wk",title:"Golpea súper efectivo a",badge:"×1,6",cls:"tg-wk",tagCls:"red",types:[]},
+    {key:"neu",title:"Daño neutro contra",badge:"×1",cls:"tg-neu",tagCls:"",types:[]},
+    {key:"res",title:"Resistido por",badge:"×0,63",cls:"tg-res",tagCls:"ok",types:[]},
+    {key:"dblRes",title:"Doble resistencia",badge:"×0,39",cls:"tg-dbl-res",tagCls:"ok",types:[]}
+  ]:[
     {key:"dblWk",title:"Debilidad doble",badge:DOUBLE_WEAK_LABEL,cls:"tg-dbl-wk",tagCls:"red",types:[]},
     {key:"wk",title:"Debilidad",badge:"×1,6",cls:"tg-wk",tagCls:"red",types:[]},
     {key:"neu",title:"Daño neutro",badge:"×1",cls:"tg-neu",tagCls:"",types:[]},
     {key:"res",title:"Resistencia",badge:"×0,63",cls:"tg-res",tagCls:"ok",types:[]},
     {key:"dblRes",title:"Resistencia doble",badge:"×0,39",cls:"tg-dbl-res",tagCls:"ok",types:[]}
   ];
-  TY.forEach(atk=>{
-    const m=mx(atk,combo);
-    if(isDoubleWeak(m))groups[0].types.push(atk);
-    else if(m>1)groups[1].types.push(atk);
-    else if(m<0.5)groups[4].types.push(atk);
-    else if(m<1)groups[3].types.push(atk);
-    else groups[2].types.push(atk);
-  });
+  if(isAtk){
+    TY.forEach(defType=>{
+      const m=mx(t1,[defType]);
+      if(m>1)groups[0].types.push(defType);
+      else if(m<0.5)groups[3].types.push(defType);
+      else if(m<1)groups[2].types.push(defType);
+      else groups[1].types.push(defType);
+    });
+  }else{
+    TY.forEach(atk=>{
+      const m=mx(atk,combo);
+      if(isDoubleWeak(m))groups[0].types.push(atk);
+      else if(m>1)groups[1].types.push(atk);
+      else if(m<0.5)groups[4].types.push(atk);
+      else if(m<1)groups[3].types.push(atk);
+      else groups[2].types.push(atk);
+    });
+  }
 
   const defCards=groups.map(g=>{
     const pills=g.types.length
@@ -2189,7 +2234,7 @@ function renderTypes(){
   }else{
     const generalRanked=getRankedList(lg,"general");
     const matches=generalRanked
-      .filter(({p})=>p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)))
+      .filter(({p})=>isAtk?mx(t1,p.t)<1:(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct))))
       .slice(0,5);
     if(matches.length){
       topBody=`<div class="type-top-list">${matches.map(({p,rk})=>{
@@ -2202,12 +2247,21 @@ function renderTypes(){
       }).join("")}</div>`;
     }else{
       const lgLabel=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
-      topBody=`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} con la combinación exacta <strong>${esc(tn(combo))}</strong>.</p>`;
+      topBody=isAtk
+        ?`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} que resistan ataques de tipo <strong>${esc(TN[t1]||t1)}</strong>.</p>`
+        :`<p class="mu">No hay Pokémon en los datos cargados de ${esc(lgLabel)} con la combinación exacta <strong>${esc(tn(combo))}</strong>.</p>`;
     }
   }
 
-  const headerPills=`<div class="box" style="margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px"><div><strong>Combinación seleccionada:</strong> ${esc(tn(combo))}</div><div class="pills" style="margin:0">${combo.map(tpill).join("")}</div></div>`;
-  const pvpBox=`<div class="box" style="margin-top:16px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px"><div><h3 style="margin:0">Mejores Pokémon con esta combinación en PvP</h3><p class="mu" style="margin-top:2px">Top 5 del meta para <strong>${esc(tn(combo))}</strong>.</p></div><div class="cal-filters" style="margin:0" role="group" aria-label="Liga para mejores Pokémon por tipo">${leagueBtns}</div></div>${topBody}</div>`;
+  const hasSavedTeam=TEAM_SEL.some(v=>v!=null);
+  const modeActions=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${hasSavedTeam?'<a href="#equipo" class="btn-sm" style="text-decoration:none">← Volver al equipo</a>':""}<button type="button" class="btn-sm" data-toggle-types-mode="1">${isAtk?"Cambiar a modo defensor":"Ver como atacante / amenaza"}</button></div>`;
+  const headerTitle=isAtk
+    ?`<strong>Modo atacante / amenaza:</strong> ${esc(TN[t1]||t1)} <span class="tag red" style="margin-left:6px">Amenaza</span>`
+    :`<strong>Combinación seleccionada (defensor):</strong> ${esc(tn(combo))}`;
+  const headerPills=`<div class="box" style="margin:0 0 12px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px"><div>${headerTitle}</div><div class="pills" style="margin:0">${combo.map(tpill).join("")}${modeActions}</div></div>`;
+  const pvpHeadTitle=isAtk?`Mejores Pokémon que resisten ${esc(TN[t1]||t1)}`:`Mejores Pokémon con esta combinación en PvP`;
+  const pvpHeadSub=isAtk?`Top 5 del meta que resisten ataques de tipo <strong>${esc(TN[t1]||t1)}</strong> para cubrir tu equipo.`:`Top 5 del meta para <strong>${esc(tn(combo))}</strong>.`;
+  const pvpBox=`<div class="box" style="margin-top:16px"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px"><div><h3 style="margin:0">${pvpHeadTitle}</h3><p class="mu" style="margin-top:2px">${pvpHeadSub}</p></div><div class="cal-filters" style="margin:0" role="group" aria-label="Liga para mejores Pokémon por tipo">${leagueBtns}</div></div>${topBody}</div>`;
 
   $("types-res").innerHTML=`${headerPills}<div class="type-grid">${defCards}</div>${pvpBox}`;
 }
@@ -3035,6 +3089,7 @@ bindEl("rfmt","onchange",()=>{
 });
 bindEl("rrole","onchange",()=>{
   RANKING_VISIBLE_LIMIT=RANKING_PAGE_SIZE;
+  syncRoleDesc();
   grid(true);
 });
 bindEl("q","oninput",()=>{
@@ -3284,6 +3339,26 @@ bindEl("dres","onmousedown",e=>{
   }
 });
 document.addEventListener("click",e=>{
+  const threatTypeBtn=e.target.closest("[data-open-threat-type]");
+  if(threatTypeBtn){
+    const atkType=threatTypeBtn.dataset.openThreatType;
+    if(atkType&&TY.includes(atkType)){
+      TYPES_MODE="atk";
+      $("ty1").value=atkType;
+      syncType2Options();
+      $("ty2").value="";
+      const curLg=$("tleague").value;
+      if(curLg==="super"||curLg==="ultra"||curLg==="master")TYPES_LEAGUE=curLg;
+      location.hash="#tipos";
+    }
+    return;
+  }
+  const toggleTypesModeBtn=e.target.closest("[data-toggle-types-mode]");
+  if(toggleTypesModeBtn){
+    TYPES_MODE=TYPES_MODE==="atk"?"def":"atk";
+    renderTypes();
+    return;
+  }
   const faqLink=e.target.closest("[data-open-faq]");
   if(faqLink){
     e.preventDefault();
