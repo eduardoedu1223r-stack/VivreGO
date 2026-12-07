@@ -102,14 +102,13 @@ function openEventModal(idx){
   const desc=ev.descripcion?`<p class="evm-desc">${esc(ev.descripcion)}</p>`:"";
   const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
   const pokemonList=cleanList(ev.pokemon);
+  const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
+  const utilityList=cleanList(ev.ventajas_utilidad);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   const pokemonHtml=pokemonList.length
     ?`<div class="evm-sec"><strong class="evm-lbl">Pokémon destacados</strong><div class="evm-chips">${pokemonList.map(p=>`<span class="evm-chip">${esc(p)}</span>`).join("")}</div></div>`
-    :"";
-  const movesHtml=movesList.length
-    ?`<div class="evm-sec"><strong class="evm-lbl">Ataques destacados</strong><div class="evm-chips">${movesList.map(m=>`<span class="evm-chip is-move">${esc(m)}</span>`).join("")}</div></div>`
     :"";
   const bonosHtml=bonosList.length
     ?`<div class="evm-sec"><strong class="evm-lbl">Bonificaciones del evento</strong><ul class="evm-bonos">${bonosList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
@@ -117,14 +116,59 @@ function openEventModal(idx){
   const ticketHtml=ticketList.length
     ?`<div class="evm-ticket"><strong class="evm-lbl"><span class="evm-ticket-badge">Entrada de pago</span> Bonos e investigación exclusiva</strong><ul class="evm-bonos evm-bonos-ticket">${ticketList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
     :"";
-  const emptyNote=(!desc&&!pokemonHtml&&!movesHtml&&!bonosHtml&&!ticketHtml)
+  const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!bonosList.length&&!ticketList.length)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
   const revTxt=formatRevisionDate(ev.ultima_revision);
   const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
-  const actionsEl=$("evm-content").querySelector(".evm-actions");
+  const modalContent=$("evm-content");
+  modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  const extraWrap=modalContent.querySelector("#evm-extra-sections");
+  if(extraWrap){
+    const buildChipsSection=(title,items,chipClass)=>{
+      if(!items.length)return null;
+      const sec=document.createElement("div");
+      sec.className="evm-sec";
+      const lbl=document.createElement("strong");
+      lbl.className="evm-lbl";
+      lbl.textContent=title;
+      const chips=document.createElement("div");
+      chips.className="evm-chips";
+      items.forEach(item=>{
+        const sp=document.createElement("span");
+        sp.className=chipClass;
+        sp.textContent=item;
+        chips.appendChild(sp);
+      });
+      sec.appendChild(lbl);
+      sec.appendChild(chips);
+      return sec;
+    };
+    const buildListSection=(title,items)=>{
+      if(!items.length)return null;
+      const sec=document.createElement("div");
+      sec.className="evm-sec";
+      const lbl=document.createElement("strong");
+      lbl.className="evm-lbl";
+      lbl.textContent=title;
+      const ul=document.createElement("ul");
+      ul.className="evm-bonos";
+      items.forEach(item=>{
+        const li=document.createElement("li");
+        li.textContent=item;
+        ul.appendChild(li);
+      });
+      sec.appendChild(lbl);
+      sec.appendChild(ul);
+      return sec;
+    };
+    const spawnsSec=buildChipsSection("Apariciones",spawnsList,"evm-chip");
+    const movesSec=buildChipsSection("Ataques destacados",movesList,"evm-chip is-move");
+    const utilitySec=buildListSection("Ventajas y utilidad",utilityList);
+    [spawnsSec,movesSec,utilitySec].forEach(sec=>{if(sec)extraWrap.appendChild(sec);});
+  }
+  const actionsEl=modalContent.querySelector(".evm-actions");
   if(actionsEl){
     if(isValidHttpsUrl(ev.fuente_url)){
       const linkEl=document.createElement("a");
@@ -204,14 +248,22 @@ function downloadEventIcs(idx){
   if(ev.descripcion)descParts.push(ev.descripcion);
   const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
   const pokemonList=cleanList(ev.pokemon);
+  const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
+  const utilityList=cleanList(ev.ventajas_utilidad);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   if(pokemonList.length){
     descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
   }
+  if(spawnsList.length){
+    descParts.push("Apariciones:\n"+spawnsList.map(p=>"- "+p).join("\n"));
+  }
   if(movesList.length){
     descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
+  }
+  if(utilityList.length){
+    descParts.push("Ventajas y utilidad:\n"+utilityList.map(u=>"- "+u).join("\n"));
   }
   if(bonosList.length){
     descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));

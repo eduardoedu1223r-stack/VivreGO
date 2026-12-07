@@ -187,7 +187,14 @@ CAMPOS_OBLIGATORIOS_EVENTO = (
 )
 ESTADOS_EVENTO_VALIDOS = ("confirmado", "provisional")
 CAMPOS_BOOL_EVENTO = ("todo_el_dia", "destacado", "variocolor")
-CAMPOS_LISTA_EVENTO_OPCIONALES = ("bonos", "pokemon", "ataques_destacados", "bonos_ticket")
+CAMPOS_LISTA_EVENTO_OPCIONALES = (
+    "bonos",
+    "pokemon",
+    "apariciones",
+    "ataques_destacados",
+    "ventajas_utilidad",
+    "bonos_ticket",
+)
 _BOOL_TEXTO = {"true": True, "false": False}
 
 

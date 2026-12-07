@@ -336,3 +336,113 @@ test("Enlaces compartidos (#iv=...): serialización y parseo redondo con buildIv
   assert.equal(api.getSelId(), null);
   assert.match(elements.ivr.innerHTML, /err-box/);
 });
+
+test("Legendario con piso 10/10/10 (Cresselia) en Liga Ultra y Liga Master (Nv. 50 y Nv. 51 MC)", () => {
+  const cresselia = [152, 258, 260];
+  if (fs.existsSync(DEX_PATH)) {
+    const dex = JSON.parse(fs.readFileSync(DEX_PATH, "utf8"));
+    const row = dex.find((x) => x[0] === "cresselia");
+    assert.ok(row, "Debe existir cresselia en dist/data/dex.json");
+    assert.deepEqual(row.slice(2, 5), cresselia);
+  }
+
+  const ultra = api.league(cresselia, 2500, [10, 15, 15], 50, 10);
+  assert.ok(ultra, "Cresselia debe ser elegible en Liga Ultra con piso 10");
+  assert.equal(ultra.n, 216, "Piso 10/10/10 debe tener exactamente 6^3 = 216 combinaciones");
+  assert.ok(ultra.best.cp <= 2500);
+  assert.ok(ultra.top.every((row) => row.a >= 10 && row.d >= 10 && row.h >= 10 && row.cp <= 2500));
+
+  const ultraBestCheck = api.league(cresselia, 2500, [ultra.best.a, ultra.best.d, ultra.best.h], 50, 10);
+  assert.equal(ultraBestCheck.rank, 1);
+
+  const master50 = api.league(cresselia, Infinity, [15, 15, 15], 50, 10);
+  const master51 = api.league(cresselia, Infinity, [15, 15, 15], 51, 10);
+  assert.equal(master50.n, 216);
+  assert.equal(master51.n, 216);
+  assert.equal(master50.rank, 1);
+  assert.equal(master51.rank, 1);
+  assert.deepEqual([master50.best.a, master50.best.d, master50.best.h], [15, 15, 15]);
+  assert.deepEqual([master51.best.a, master51.best.d, master51.best.h], [15, 15, 15]);
+  assert.ok(master51.me.cp > master50.me.cp, "Nv. 51 MC debe tener mayor PC que Nv. 50 en Master");
+});
+
+test("Singular con piso 10/10/10 (Mew) en Liga Súper sin IV < 10 ni PC > 1500", () => {
+  const mew = [210, 210, 225];
+  if (fs.existsSync(DEX_PATH)) {
+    const dex = JSON.parse(fs.readFileSync(DEX_PATH, "utf8"));
+    const row = dex.find((x) => x[0] === "mew");
+    assert.ok(row, "Debe existir mew en dist/data/dex.json");
+    assert.deepEqual(row.slice(2, 5), mew);
+  }
+
+  const r = api.league(mew, 1500, [10, 14, 15], 50, 10);
+  assert.ok(r, "Mew debe ser elegible en Liga Súper con piso 10");
+  assert.equal(r.n, 216);
+  assert.ok(r.me && r.me.cp <= 1500);
+  assert.ok(r.best.a >= 10 && r.best.d >= 10 && r.best.h >= 10 && r.best.cp <= 1500);
+  assert.ok(r.top.every((row) => row.a >= 10 && row.d >= 10 && row.h >= 10 && row.cp <= 1500));
+});
+
+test("Forma regional frente a forma base (Sandslash vs Sandslash de Alola): stats, PC máximo y Rango 1 distintos", () => {
+  const baseStats = [182, 175, 181];
+  const alolaStats = [177, 195, 181];
+  if (fs.existsSync(DEX_PATH)) {
+    const dex = JSON.parse(fs.readFileSync(DEX_PATH, "utf8"));
+    const rowBase = dex.find((x) => x[0] === "sandslash");
+    const rowAlola = dex.find((x) => x[0] === "sandslash_alolan");
+    assert.ok(rowBase && rowAlola, "Deben existir sandslash y sandslash_alolan en dist/data/dex.json");
+    assert.deepEqual(rowBase.slice(2, 5), baseStats);
+    assert.deepEqual(rowAlola.slice(2, 5), alolaStats);
+  }
+
+  assert.notDeepEqual(baseStats, alolaStats);
+  const maxCpBase = api.calcCp(baseStats, [15, 15, 15], api.cpm(50));
+  const maxCpAlola = api.calcCp(alolaStats, [15, 15, 15], api.cpm(50));
+  assert.notEqual(maxCpBase, maxCpAlola);
+
+  const rBase = api.league(baseStats, 1500, [0, 15, 15], 50, 0);
+  const rAlola = api.league(alolaStats, 1500, [0, 15, 15], 50, 0);
+  assert.equal(rBase.n, 4096);
+  assert.equal(rAlola.n, 4096);
+  assert.notDeepEqual(
+    [rBase.best.a, rBase.best.d, rBase.best.h, rBase.best.l, rBase.best.cp],
+    [rAlola.best.a, rAlola.best.d, rAlola.best.h, rAlola.best.l, rAlola.best.cp]
+  );
+});
+
+test("Especie dependiente de Caramelos XL (Carbink y Bastiodon) en Nv. 50 y Nv. 51 MC cerca de 1500 PC", () => {
+  const carbink = [95, 285, 137];
+  const bastiodon = [94, 286, 155];
+  if (fs.existsSync(DEX_PATH)) {
+    const dex = JSON.parse(fs.readFileSync(DEX_PATH, "utf8"));
+    const rowCarbink = dex.find((x) => x[0] === "carbink");
+    const rowBastiodon = dex.find((x) => x[0] === "bastiodon");
+    assert.ok(rowCarbink && rowBastiodon, "Deben existir carbink y bastiodon en dist/data/dex.json");
+    assert.deepEqual(rowCarbink.slice(2, 5), carbink);
+    assert.deepEqual(rowBastiodon.slice(2, 5), bastiodon);
+  }
+
+  const c50 = api.league(carbink, 1500, [15, 15, 15], 50, 0);
+  const c51 = api.league(carbink, 1500, [15, 15, 15], 51, 0);
+  assert.ok(c50.best.l > 40 && c50.best.cp <= 1500, "Carbink Nv. 50 debe requerir XL y respetar <= 1500 PC");
+  assert.ok(c51.best.l > 40 && c51.best.cp <= 1500, "Carbink Nv. 51 debe requerir XL y respetar <= 1500 PC");
+  assert.ok(c51.best.p >= c50.best.p);
+  assert.equal(c50.best.cp, api.calcCp(carbink, [c50.best.a, c50.best.d, c50.best.h], api.cpm(c50.best.l)));
+
+  const b50 = api.league(bastiodon, 1500, [0, 15, 15], 50, 0);
+  const b51 = api.league(bastiodon, 1500, [0, 15, 15], 51, 0);
+  assert.ok(b50.best.l > 40 && b50.best.cp <= 1500);
+  assert.ok(b51.best.l > 40 && b51.best.cp <= 1500);
+  assert.ok(b51.best.p >= b50.best.p);
+});
+
+test("Pisos de intercambio (1/1/1, 2/2/2, 5/5/5): conteo exacto (16 - piso)^3 y Rango 1 al 100 %", () => {
+  const azumarill = [112, 152, 225];
+  for (const piso of [1, 2, 5]) {
+    const probe = api.league(azumarill, 1500, [piso, piso, piso], 50, piso);
+    assert.equal(probe.n, (16 - piso) ** 3, `Conteo incorrecto para piso ${piso}`);
+    const rBest = api.league(azumarill, 1500, [probe.best.a, probe.best.d, probe.best.h], 50, piso);
+    assert.equal(rBest.rank, 1);
+    assert.equal(Math.round((rBest.me.p / rBest.best.p) * 100), 100);
+  }
+});

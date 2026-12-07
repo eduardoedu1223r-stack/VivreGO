@@ -1719,6 +1719,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             ev_out["ultima_revision"] = ""
         if not isinstance(ev_out.get("fuente_secundaria_url"), str):
             ev_out["fuente_secundaria_url"] = ""
+        for campo_opc in ("apariciones", "ataques_destacados", "ventajas_utilidad"):
+            if not isinstance(ev_out.get(campo_opc), list):
+                ev_out[campo_opc] = []
         eventos.append(ev_out)
     (data_dir / "eventos.json").write_text(
         json.dumps(eventos, ensure_ascii=False, separators=(",", ":")),

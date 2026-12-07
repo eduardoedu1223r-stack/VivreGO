@@ -1965,14 +1965,13 @@ function openEventModal(idx){
   const desc=ev.descripcion?`<p class="evm-desc">${esc(ev.descripcion)}</p>`:"";
   const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
   const pokemonList=cleanList(ev.pokemon);
+  const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
+  const utilityList=cleanList(ev.ventajas_utilidad);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   const pokemonHtml=pokemonList.length
     ?`<div class="evm-sec"><strong class="evm-lbl">Pokémon destacados</strong><div class="evm-chips">${pokemonList.map(p=>`<span class="evm-chip">${esc(p)}</span>`).join("")}</div></div>`
-    :"";
-  const movesHtml=movesList.length
-    ?`<div class="evm-sec"><strong class="evm-lbl">Ataques destacados</strong><div class="evm-chips">${movesList.map(m=>`<span class="evm-chip is-move">${esc(m)}</span>`).join("")}</div></div>`
     :"";
   const bonosHtml=bonosList.length
     ?`<div class="evm-sec"><strong class="evm-lbl">Bonificaciones del evento</strong><ul class="evm-bonos">${bonosList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
@@ -1980,14 +1979,59 @@ function openEventModal(idx){
   const ticketHtml=ticketList.length
     ?`<div class="evm-ticket"><strong class="evm-lbl"><span class="evm-ticket-badge">Entrada de pago</span> Bonos e investigación exclusiva</strong><ul class="evm-bonos evm-bonos-ticket">${ticketList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
     :"";
-  const emptyNote=(!desc&&!pokemonHtml&&!movesHtml&&!bonosHtml&&!ticketHtml)
+  const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!bonosList.length&&!ticketList.length)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
   const revTxt=formatRevisionDate(ev.ultima_revision);
   const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
-  const actionsEl=$("evm-content").querySelector(".evm-actions");
+  const modalContent=$("evm-content");
+  modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  const extraWrap=modalContent.querySelector("#evm-extra-sections");
+  if(extraWrap){
+    const buildChipsSection=(title,items,chipClass)=>{
+      if(!items.length)return null;
+      const sec=document.createElement("div");
+      sec.className="evm-sec";
+      const lbl=document.createElement("strong");
+      lbl.className="evm-lbl";
+      lbl.textContent=title;
+      const chips=document.createElement("div");
+      chips.className="evm-chips";
+      items.forEach(item=>{
+        const sp=document.createElement("span");
+        sp.className=chipClass;
+        sp.textContent=item;
+        chips.appendChild(sp);
+      });
+      sec.appendChild(lbl);
+      sec.appendChild(chips);
+      return sec;
+    };
+    const buildListSection=(title,items)=>{
+      if(!items.length)return null;
+      const sec=document.createElement("div");
+      sec.className="evm-sec";
+      const lbl=document.createElement("strong");
+      lbl.className="evm-lbl";
+      lbl.textContent=title;
+      const ul=document.createElement("ul");
+      ul.className="evm-bonos";
+      items.forEach(item=>{
+        const li=document.createElement("li");
+        li.textContent=item;
+        ul.appendChild(li);
+      });
+      sec.appendChild(lbl);
+      sec.appendChild(ul);
+      return sec;
+    };
+    const spawnsSec=buildChipsSection("Apariciones",spawnsList,"evm-chip");
+    const movesSec=buildChipsSection("Ataques destacados",movesList,"evm-chip is-move");
+    const utilitySec=buildListSection("Ventajas y utilidad",utilityList);
+    [spawnsSec,movesSec,utilitySec].forEach(sec=>{if(sec)extraWrap.appendChild(sec);});
+  }
+  const actionsEl=modalContent.querySelector(".evm-actions");
   if(actionsEl){
     if(isValidHttpsUrl(ev.fuente_url)){
       const linkEl=document.createElement("a");
@@ -2067,14 +2111,22 @@ function downloadEventIcs(idx){
   if(ev.descripcion)descParts.push(ev.descripcion);
   const cleanList=arr=>Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
   const pokemonList=cleanList(ev.pokemon);
+  const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
+  const utilityList=cleanList(ev.ventajas_utilidad);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   if(pokemonList.length){
     descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
   }
+  if(spawnsList.length){
+    descParts.push("Apariciones:\n"+spawnsList.map(p=>"- "+p).join("\n"));
+  }
   if(movesList.length){
     descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
+  }
+  if(utilityList.length){
+    descParts.push("Ventajas y utilidad:\n"+utilityList.map(u=>"- "+u).join("\n"));
   }
   if(bonosList.length){
     descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));
@@ -2321,8 +2373,13 @@ function masterBox(s,v,top,miniv){
   const pctNum=Math.min(100,Math.max(0,mStats.p/pStats.p*100));
   const isTop=pctNum>=99;
   const fHundo=Math.abs(dA)<0.05&&Math.abs(dD)<0.05&&dH===0?" (100 % funcional)":"";
+  const explainText=r&&r.me
+    ?(r.rank===1
+      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
+      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pc(mStats.p,pStats.p)} % mide cuánto se acerca al máximo posible (15/15/15).`)
+    :"";
   const rankBlock=r&&r.me
-    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>`
+    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainText}</p>`
     :`<p class="mu" style="margin-bottom:10px">No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).</p>`;
   const statsTrio=`<div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mStats.a)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mStats.d)}</b></div><div class="stat-cell"><span>PS</span><b>${mStats.h}</b></div></div>`;
   const pcBreakdown=`<p class="lg-meta" style="margin-top:8px">PC por nivel: nv. 40: <strong>${fmt(cp40)}</strong> · nv. 50: <strong>${fmt(cp50)}</strong> · nv. 51: <strong>${fmt(cp51)}</strong></p>`;
@@ -2367,12 +2424,42 @@ function ivcalc(){
     const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
     const isTop=pctNum>=99;
     const lvlExtra=m.l>50?" · MC":m.l>40?" · XL":"";
+    const pctTxt=pc(m.p,b.p);
+    const explainLine=r.rank===1
+      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
+      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pctTxt} % mide cuánto se acerca al óptimo (#1).`;
     const diffLine=r.rank===1
       ?`Mejor combinación posible${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> (Nv. ${lv(b.l)}, ${fmt(b.cp)} PC).`
       :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
-    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(m.p,b.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
+    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pctTxt} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainLine}</p><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
   };
   o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+  if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
+    const guide=document.createElement("details");
+    guide.className="box iv-guide";
+    const sum=document.createElement("summary");
+    sum.textContent="¿Cómo interpretar el Rango IV y la diferencia frente al Meta?";
+    const p1=document.createElement("p");
+    p1.className="mu";
+    p1.textContent="En ligas con tope de PC (1500 o 2500), el Ataque pesa más en la fórmula del PC que la Defensa o los PS. Por eso un 15/15/15 alcanza el tope en menos niveles y suele quedar con menos aguante total que un Pokémon con Ataque bajo y Defensa/PS altos.";
+    const p2=document.createElement("p");
+    p2.className="mu";
+    p2.textContent="El Rango IV solo compara combinaciones dentro de la misma especie, no su fuerza competitiva real (estadísticas base, tipos y ataques). Un #1 de una especie débil seguirá rindiendo por debajo de un Pokémon top del metajuego.";
+    const act=document.createElement("p");
+    act.style.marginTop="10px";
+    const rkLink=document.createElement("a");
+    rkLink.id="iv-guide-ranking-link";
+    rkLink.className="btn-sm";
+    const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+    rkLink.href=`#ranking-${activeLg}?species=${encodeURIComponent(x[0])}`;
+    rkLink.textContent=`Ver ${x[1]} en Rankings →`;
+    act.appendChild(rkLink);
+    guide.appendChild(sum);
+    guide.appendChild(p1);
+    guide.appendChild(p2);
+    guide.appendChild(act);
+    o.appendChild(guide);
+  }
   highlightIvLeagueCard(LAST_ACTIVE_IV_LG,false);
 }
 let LAST_ACTIVE_IV_LG="super";
@@ -2416,6 +2503,10 @@ function highlightIvLeagueCard(lgKey,shouldScroll=false){
   });
   if(shouldScroll){
     requestAnimationFrame(()=>targetCard.scrollIntoView({behavior:"smooth",block:"nearest"}));
+  }
+  const rkLink=$("iv-guide-ranking-link");
+  if(rkLink&&SEL_ID){
+    rkLink.href=`#ranking-${safeLg}?species=${encodeURIComponent(SEL_ID)}`;
   }
 }
 function applySharedIvSpec(spec,queryParams){

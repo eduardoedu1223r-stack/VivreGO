@@ -176,6 +176,10 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .stat-cell b{display:block;font-size:1.02rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
 .lg-meta{font-size:.86rem;color:var(--muted);margin:4px 0;line-height:1.45}
 .lg-meta strong{color:var(--ink)}
+.iv-explain{font-size:.83rem;color:var(--muted);line-height:1.42;margin:0 0 10px}
+.iv-guide{margin-top:12px}
+.iv-guide summary{font-weight:600;color:var(--blue)}
+.iv-guide a.btn-sm{text-decoration:none;display:inline-flex;align-items:center}
 .tm-card-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin-bottom:4px}
 .tm-card-head h3{margin:0;font-size:1.08rem}
 .tm-rk{font-weight:800;color:var(--blue);font-size:.95rem;font-variant-numeric:tabular-nums}

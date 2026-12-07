@@ -124,8 +124,13 @@ function masterBox(s,v,top,miniv){
   const pctNum=Math.min(100,Math.max(0,mStats.p/pStats.p*100));
   const isTop=pctNum>=99;
   const fHundo=Math.abs(dA)<0.05&&Math.abs(dD)<0.05&&dH===0?" (100 % funcional)":"";
+  const explainText=r&&r.me
+    ?(r.rank===1
+      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
+      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pc(mStats.p,pStats.p)} % mide cuánto se acerca al máximo posible (15/15/15).`)
+    :"";
   const rankBlock=r&&r.me
-    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>`
+    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainText}</p>`
     :`<p class="mu" style="margin-bottom:10px">No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).</p>`;
   const statsTrio=`<div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mStats.a)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mStats.d)}</b></div><div class="stat-cell"><span>PS</span><b>${mStats.h}</b></div></div>`;
   const pcBreakdown=`<p class="lg-meta" style="margin-top:8px">PC por nivel: nv. 40: <strong>${fmt(cp40)}</strong> · nv. 50: <strong>${fmt(cp50)}</strong> · nv. 51: <strong>${fmt(cp51)}</strong></p>`;
@@ -170,12 +175,42 @@ function ivcalc(){
     const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
     const isTop=pctNum>=99;
     const lvlExtra=m.l>50?" · MC":m.l>40?" · XL":"";
+    const pctTxt=pc(m.p,b.p);
+    const explainLine=r.rank===1
+      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
+      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pctTxt} % mide cuánto se acerca al óptimo (#1).`;
     const diffLine=r.rank===1
       ?`Mejor combinación posible${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> (Nv. ${lv(b.l)}, ${fmt(b.cp)} PC).`
       :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
-    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(m.p,b.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
+    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pctTxt} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainLine}</p><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
   };
   o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+  if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
+    const guide=document.createElement("details");
+    guide.className="box iv-guide";
+    const sum=document.createElement("summary");
+    sum.textContent="¿Cómo interpretar el Rango IV y la diferencia frente al Meta?";
+    const p1=document.createElement("p");
+    p1.className="mu";
+    p1.textContent="En ligas con tope de PC (1500 o 2500), el Ataque pesa más en la fórmula del PC que la Defensa o los PS. Por eso un 15/15/15 alcanza el tope en menos niveles y suele quedar con menos aguante total que un Pokémon con Ataque bajo y Defensa/PS altos.";
+    const p2=document.createElement("p");
+    p2.className="mu";
+    p2.textContent="El Rango IV solo compara combinaciones dentro de la misma especie, no su fuerza competitiva real (estadísticas base, tipos y ataques). Un #1 de una especie débil seguirá rindiendo por debajo de un Pokémon top del metajuego.";
+    const act=document.createElement("p");
+    act.style.marginTop="10px";
+    const rkLink=document.createElement("a");
+    rkLink.id="iv-guide-ranking-link";
+    rkLink.className="btn-sm";
+    const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+    rkLink.href=`#ranking-${activeLg}?species=${encodeURIComponent(x[0])}`;
+    rkLink.textContent=`Ver ${x[1]} en Rankings →`;
+    act.appendChild(rkLink);
+    guide.appendChild(sum);
+    guide.appendChild(p1);
+    guide.appendChild(p2);
+    guide.appendChild(act);
+    o.appendChild(guide);
+  }
   highlightIvLeagueCard(LAST_ACTIVE_IV_LG,false);
 }
 let LAST_ACTIVE_IV_LG="super";
@@ -219,6 +254,10 @@ function highlightIvLeagueCard(lgKey,shouldScroll=false){
   });
   if(shouldScroll){
     requestAnimationFrame(()=>targetCard.scrollIntoView({behavior:"smooth",block:"nearest"}));
+  }
+  const rkLink=$("iv-guide-ranking-link");
+  if(rkLink&&SEL_ID){
+    rkLink.href=`#ranking-${safeLg}?species=${encodeURIComponent(SEL_ID)}`;
   }
 }
 function applySharedIvSpec(spec,queryParams){
