@@ -75,62 +75,65 @@ jobs:
             src/data/rankings
             src/data/training
 
-      - name: Verificar descarga o respaldo en datos_pvpoke/
+      - name: Validar descarga directa de PvPoke (antes de sobrescribir datos_pvpoke/)
+        id: validar_descarga
+        if: steps.descargar_pvpoke.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/validar.py pvpoke _pvpoke/src/data
+
+      - name: Aplicar descarga directa o validar respaldo en caché
         id: estado_pvpoke
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
 
-          if [ "${{ steps.descargar_pvpoke.outcome }}" = "success" ] && [ -f "_pvpoke/src/data/gamemaster.json" ] && [ -d "_pvpoke/src/data/rankings" ]; then
+          if [ "${{ steps.descargar_pvpoke.outcome }}" = "success" ] && [ "${{ steps.validar_descarga.outcome }}" = "success" ] && [ -f "_pvpoke/src/data/gamemaster.json" ] && [ -d "_pvpoke/src/data/rankings" ]; then
+            mkdir -p datos_pvpoke
+            cp _pvpoke/src/data/gamemaster.json datos_pvpoke/gamemaster.json
+
+            formats_src="$(find _pvpoke/src/data -name 'formats.php' -type f -print -quit 2>/dev/null || true)"
+            if [ -n "$formats_src" ] && [ -s "$formats_src" ]; then
+              cp "$formats_src" datos_pvpoke/formats.php
+            fi
+
+            rm -rf datos_pvpoke/rankings datos_pvpoke/training
+            cp -r _pvpoke/src/data/rankings datos_pvpoke/rankings
+            if [ -d "_pvpoke/src/data/training" ]; then
+              cp -r _pvpoke/src/data/training datos_pvpoke/training
+            fi
+            rm -rf _pvpoke
+
+            python scripts/validar.py escribir-metadatos descarga_directa
             echo "usar_descarga=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           rm -rf _pvpoke
 
-          if [ -s "datos_pvpoke/gamemaster.json" ] && [ -d "datos_pvpoke/rankings" ] && [ -n "$(find datos_pvpoke/rankings -maxdepth 3 -name 'rankings-*.json' -print -quit 2>/dev/null)" ]; then
-            echo "::warning::Falló la descarga de pvpoke/pvpoke; se reutilizarán los datos existentes en datos_pvpoke/ (restaurados desde caché o del runner)."
-            if [ -f "config/config.json" ] && [ ! -s "datos_pvpoke/formats.php" ]; then
-              modo_auto="$(python3 -c 'import json; from pathlib import Path; raw = json.loads(Path("config/config.json").read_text(encoding="utf-8")); print("1" if isinstance(raw, dict) and str(raw.get("modo") or "").strip().lower() == "auto" else "0")' 2>/dev/null || echo "0")"
-              if [ "$modo_auto" = "1" ]; then
-                echo "::warning::config/config.json está en modo \"auto\" pero datos_pvpoke/formats.php no existe o está vacío: build_data.py usará el respaldo de copas_activas y validar.py proyecto podría fallar."
-              fi
+          if [ -s "datos_pvpoke/gamemaster.json" ] && [ -d "datos_pvpoke/rankings" ] && [ -f "datos_pvpoke/metadatos_pvpoke.json" ]; then
+            echo "::warning::La descarga directa de PvPoke falló o formats.php no alcanzó el mínimo válido; se evaluará el respaldo en caché."
+            meta_json="$(python scripts/validar.py escribir-metadatos cache_respaldo)"
+            {
+              echo "## Aviso de respaldo en caché de PvPoke"
+              echo "- **Estado:** \`cache_respaldo\`"
+              echo "- **Metadatos conservados:** \`$meta_json\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ steps.descargar_pvpoke.outcome }}" != "success" ]; then
+              echo "::warning::Falló la descarga directa de pvpoke/pvpoke; usando respaldo en caché dentro de la ventana de 7 días."
+            else
+              echo "::warning::formats.php o datos descargados de PvPoke no pasaron la validación; usando respaldo en caché."
             fi
             echo "usar_descarga=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          echo "::error::Falló la descarga de pvpoke/pvpoke y no existen datos válidos previos en datos_pvpoke/ (ni en caché ni en el runner)."
+          echo "::error::Falló la descarga o validación de pvpoke/pvpoke y no existe un respaldo en caché válido con metadatos_pvpoke.json."
           exit 1
 
-      # Validar lo descargado (incluye las copas de config/config.json) ANTES de tocar el proyecto
-      - name: Validar datos descargados
-        if: steps.estado_pvpoke.outputs.usar_descarga == 'true'
-        run: python scripts/validar.py pvpoke _pvpoke/src/data
-
-      - name: Copiar datos a datos_pvpoke/
-        if: steps.estado_pvpoke.outputs.usar_descarga == 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p datos_pvpoke
-          cp _pvpoke/src/data/gamemaster.json datos_pvpoke/gamemaster.json
-
-          formats_src="$(find _pvpoke/src/data -name 'formats.php' -type f -print -quit 2>/dev/null || true)"
-          if [ -n "$formats_src" ] && [ -s "$formats_src" ]; then
-            cp "$formats_src" datos_pvpoke/formats.php
-          elif [ ! -s "datos_pvpoke/formats.php" ]; then
-            echo "::warning::No se encontró formats.php en _pvpoke ni en datos_pvpoke/."
-          fi
-
-          rm -rf datos_pvpoke/rankings datos_pvpoke/training
-          cp -r _pvpoke/src/data/rankings datos_pvpoke/rankings
-          if [ -d "_pvpoke/src/data/training" ]; then
-            cp -r _pvpoke/src/data/training datos_pvpoke/training
-          fi
-          rm -rf _pvpoke
-
-      - name: Validar proyecto
-        run: python scripts/validar.py proyecto
+      - name: Validar proyecto (estricto con metadatos y frescura de PvPoke)
+        run: python scripts/validar.py proyecto --strict-pvpoke
 
       - name: Generar sitio en dist/
         run: python scripts/build_data.py

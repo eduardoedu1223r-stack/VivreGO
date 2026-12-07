@@ -20,6 +20,7 @@ from shared_config import (  # noqa: E402
     LIGAS_PRINCIPALES,
     MARCADORES_JSON_OPCIONALES,
     MARCADORES_PLANTILLA_REQUERIDOS,
+    METADATOS_PVPOKE_ARCHIVO,
     MAX_META_TEAMS,
     MAX_POKEMON_LIGA,
     PC_LIGAS_PRINCIPALES,
@@ -1210,7 +1211,7 @@ def _validar_marcadores_plantilla(html, ruta_plantilla):
 def _inyectar_json_en_marcador(html, marcador_comentario, valor_json):
     """Reemplaza /*__MARCADOR__*/{} por el JSON serializado de forma segura para <script>."""
     payload = json.dumps(valor_json, ensure_ascii=False, separators=(",", ":"))
-    payload = payload.replace("</", "<\/")
+    payload = payload.replace("</", r"<\/")
     patron = re.compile(re.escape(marcador_comentario) + r"\s*\{\s*\}")
     if not patron.search(html):
         raise RuntimeError(f"No se encontró el patrón {marcador_comentario}{{}} en la plantilla.")
@@ -1553,6 +1554,31 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         encoding="utf-8",
     )
 
+    ruta_meta_pvpoke = Path(src_dir) / METADATOS_PVPOKE_ARCHIVO
+    meta_pvpoke_raw = leer_json(ruta_meta_pvpoke, reportar_error=False) if ruta_meta_pvpoke.exists() else None
+    origen_fmt_real = "copas_activas" if res_copas.get("uso_respaldo") or str(cfg.get("modo") or "manual").strip().lower() != "auto" else "formats.php"
+    n_fmt_real = len(res_copas.get("formatos") or [])
+    if isinstance(meta_pvpoke_raw, dict):
+        pvpoke_meta = {
+            "fecha_descarga_utc": meta_pvpoke_raw.get("fecha_descarga_utc"),
+            "commit_sha": meta_pvpoke_raw.get("commit_sha") or "desconocido",
+            "estado": meta_pvpoke_raw.get("estado") or "descarga_directa",
+            "formatos_validos": meta_pvpoke_raw.get("formatos_validos") if isinstance(meta_pvpoke_raw.get("formatos_validos"), int) else n_fmt_real,
+            "origen_formatos": meta_pvpoke_raw.get("origen_formatos") or origen_fmt_real,
+        }
+    else:
+        pvpoke_meta = {
+            "fecha_descarga_utc": None,
+            "commit_sha": "desconocido",
+            "estado": "sin_metadatos",
+            "formatos_validos": n_fmt_real,
+            "origen_formatos": origen_fmt_real,
+        }
+    (data_dir / METADATOS_PVPOKE_ARCHIVO).write_text(
+        json.dumps(pvpoke_meta, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
     # 4. Cargar plantilla, validar marcadores y generar dist/index.html + páginas estáticas de copas.
     ruta_plantilla = next(
         (SCRIPTS_DIR / nombre for nombre in TEMPLATE_CANDIDATES if (SCRIPTS_DIR / nombre).is_file()),
@@ -1572,6 +1598,8 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         "/*__TYPE_MAPS__*/",
         {"es": TIPOS_ES, "color": TIPOS_COLOR},
     )
+    if "/*__PVPOKE_META__*/" in plantilla_con_json:
+        plantilla_con_json = _inyectar_json_en_marcador(plantilla_con_json, "/*__PVPOKE_META__*/", pvpoke_meta)
 
     ruta_lic = ROOT / "LICENSE.txt"
     licencia = ruta_lic.read_text(encoding="utf-8").strip() if ruta_lic.exists() else "Licencia MIT."

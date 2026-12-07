@@ -12,12 +12,15 @@ publicaría datos incompletos sin ningún error.
 
 Importar este módulo no ejecuta nada: la validación corre solo desde main() (`python scripts/validar.py ...`).
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 import sys
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent  # raíz del repositorio
 CONFIG_DIR = ROOT / "config"
@@ -34,10 +37,15 @@ from shared_config import (  # noqa: E402
     CAMPOS_BOOL_EVENTO,
     CAMPOS_LISTA_EVENTO_OPCIONALES,
     CAMPOS_OBLIGATORIOS_EVENTO,
+    ESTADOS_METADATOS_PVPOKE,
     LIGAS_PRINCIPALES,
     MARCADORES_JSON_OPCIONALES,
     MARCADORES_PLANTILLA_REQUERIDOS,
+    MAX_DIAS_RESPALDO_PVPOKE,
+    METADATOS_PVPOKE_ARCHIVO,
+    MIN_FORMATOS_VALIDOS_PVPOKE,
     MIN_POKEMON_LIGA,
+    ORIGENES_FORMATOS_PVPOKE,
     PC_LIGAS_PRINCIPALES,
     PC_SOPORTADOS,
     TEMPLATE_CANDIDATES,
@@ -317,6 +325,175 @@ def _resolver_copas_activas(base, cfg, lista_errores=None, lista_avisos=None):
     return r["copas"]
 
 
+def _parsear_fecha_utc_iso(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        return None
+    texto = valor.strip()
+    if texto.endswith("Z"):
+        texto = texto[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(texto)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(timezone.utc)
+
+
+def validar_metadatos_pvpoke(
+    pvpoke_dir=PVPOKE_DIR,
+    *,
+    estricto=False,
+    lista_errores=None,
+    lista_avisos=None,
+    ahora_utc=None,
+):
+    """Valida esquema, cantidad mínima de formatos y antigüedad máxima de `metadatos_pvpoke.json`."""
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
+    ruta = Path(pvpoke_dir) / METADATOS_PVPOKE_ARCHIVO
+    etiqueta = f"{Path(pvpoke_dir).name}/{METADATOS_PVPOKE_ARCHIVO}"
+    if not ruta.exists():
+        msg = f"{etiqueta}: no existe todavía."
+        if estricto:
+            errs.append(f"{msg} Se requieren metadatos válidos de PvPoke antes de compilar.")
+        else:
+            avs.append(f"{msg} (Aviso informativo local; en CI se exige trazabilidad de PvPoke).")
+        return None
+
+    meta = cargar_json(ruta, etiqueta, encoding="utf-8-sig", lista_errores=errs)
+    if meta is None:
+        return None
+    if not isinstance(meta, dict):
+        errs.append(f"{etiqueta}: debe ser un objeto JSON {{ ... }}.")
+        return None
+
+    requeridos = ("fecha_descarga_utc", "commit_sha", "estado", "formatos_validos", "origen_formatos")
+    for campo in requeridos:
+        if campo not in meta:
+            errs.append(f"{etiqueta}: falta el campo obligatorio «{campo}».")
+
+    if "fecha_descarga_utc" in meta:
+        dt_descarga = _parsear_fecha_utc_iso(meta["fecha_descarga_utc"])
+        if dt_descarga is None:
+            errs.append(f"{etiqueta}: «fecha_descarga_utc» debe ser ISO-8601 con zona horaria UTC.")
+        else:
+            ref_utc = ahora_utc or datetime.now(timezone.utc)
+            dias = (ref_utc - dt_descarga).total_seconds() / 86400.0
+            if dias < -0.05:
+                errs.append(f"{etiqueta}: «fecha_descarga_utc» ({meta['fecha_descarga_utc']}) está en el futuro.")
+            elif dias > MAX_DIAS_RESPALDO_PVPOKE:
+                errs.append(
+                    f"{etiqueta}: los datos de PvPoke tienen {dias:.1f} días de antigüedad "
+                    f"(máximo permitido: {MAX_DIAS_RESPALDO_PVPOKE} días; descarga: {meta['fecha_descarga_utc']})."
+                )
+
+    if "commit_sha" in meta:
+        sha = meta["commit_sha"]
+        if not isinstance(sha, str) or not sha.strip() or (
+            sha.strip() != "desconocido" and not re.fullmatch(r"[0-9a-fA-F]{7,40}", sha.strip())
+        ):
+            errs.append(f"{etiqueta}: «commit_sha» inválido ({sha!r}).")
+
+    if "estado" in meta and meta["estado"] not in ESTADOS_METADATOS_PVPOKE:
+        errs.append(
+            f"{etiqueta}: «estado» inválido ({meta['estado']!r}); permitidos: {', '.join(ESTADOS_METADATOS_PVPOKE)}."
+        )
+
+    fv = meta.get("formatos_validos")
+    if "formatos_validos" in meta:
+        if isinstance(fv, bool) or not isinstance(fv, int) or fv < MIN_FORMATOS_VALIDOS_PVPOKE:
+            errs.append(
+                f"{etiqueta}: «formatos_validos» debe ser un entero >= {MIN_FORMATOS_VALIDOS_PVPOKE} (recibido: {fv!r})."
+            )
+
+    if "origen_formatos" in meta and meta["origen_formatos"] not in ORIGENES_FORMATOS_PVPOKE:
+        errs.append(
+            f"{etiqueta}: «origen_formatos» inválido ({meta['origen_formatos']!r}); "
+            f"permitidos: {', '.join(ORIGENES_FORMATOS_PVPOKE)}."
+        )
+
+    if meta.get("estado") == "cache_respaldo":
+        avs.append(
+            f"{etiqueta}: usando respaldo en caché de PvPoke (descarga: {meta.get('fecha_descarga_utc')}, "
+            f"commit: {meta.get('commit_sha')})."
+        )
+    if meta.get("origen_formatos") and meta.get("origen_formatos") != "formats.php":
+        avs.append(
+            f"{etiqueta}: origen de formatos es «{meta.get('origen_formatos')}» en lugar de «formats.php»."
+        )
+    return meta
+
+
+def _consultar_commit_pvpoke_api(timeout=10):
+    """Consulta el último commit de pvpoke/pvpoke usando GITHUB_TOKEN si está disponible."""
+    url = "https://api.github.com/repos/pvpoke/pvpoke/commits?per_page=1"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "VivreGO-Build/1.0",
+    }
+    token = (os.environ.get("GITHUB_TOKEN") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = Request(url, headers=headers)
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            sha = data[0].get("sha")
+            if isinstance(sha, str) and re.fullmatch(r"[0-9a-fA-F]{7,40}", sha.strip()):
+                return sha.strip()
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError):
+        pass
+    return "desconocido"
+
+
+def _diagnosticar_formatos_en_dir(base_dir, config_dir=CONFIG_DIR):
+    cfg = cargar_json(Path(config_dir) / "config.json", "config/config.json", encoding="utf-8-sig", lista_errores=[])
+    if not isinstance(cfg, dict):
+        cfg = {}
+    r = _MOD_FORMATS_PHP.leer_y_resolver_copas_activas(cfg, base_dir, root_dir=ROOT)
+    n_formatos = len(r.get("formatos") or [])
+    origen = "copas_activas" if r.get("uso_respaldo") or str(cfg.get("modo") or "manual").strip().lower() != "auto" else "formats.php"
+    return n_formatos, origen, r
+
+
+def escribir_metadatos_pvpoke(estado, pvpoke_dir=PVPOKE_DIR, config_dir=CONFIG_DIR):
+    """Genera o actualiza `datos_pvpoke/metadatos_pvpoke.json` preservando fecha/commit en `cache_respaldo`."""
+    if estado not in ESTADOS_METADATOS_PVPOKE:
+        raise ValueError(f"Estado inválido: {estado!r}")
+    pvpoke_dir = Path(pvpoke_dir)
+    ruta_meta = pvpoke_dir / METADATOS_PVPOKE_ARCHIVO
+    n_formatos, origen, _ = _diagnosticar_formatos_en_dir(pvpoke_dir, config_dir=config_dir)
+
+    if estado == "descarga_directa":
+        payload = {
+            "fecha_descarga_utc": datetime.now(timezone.utc).isoformat(),
+            "commit_sha": _consultar_commit_pvpoke_api(),
+            "estado": "descarga_directa",
+            "formatos_validos": n_formatos,
+            "origen_formatos": origen,
+        }
+    else:
+        errs_prev = []
+        prev = cargar_json(ruta_meta, str(ruta_meta), encoding="utf-8-sig", lista_errores=errs_prev)
+        if not isinstance(prev, dict) or errs_prev:
+            raise RuntimeError(
+                "No existe `datos_pvpoke/metadatos_pvpoke.json` válido en la caché para usar respaldo."
+            )
+        # Regla crítica: en cache_respaldo nunca se reinician fecha_descarga_utc ni commit_sha.
+        payload = {
+            "fecha_descarga_utc": prev.get("fecha_descarga_utc"),
+            "commit_sha": prev.get("commit_sha") or "desconocido",
+            "estado": "cache_respaldo",
+            "formatos_validos": n_formatos,
+            "origen_formatos": origen,
+        }
+
+    pvpoke_dir.mkdir(parents=True, exist_ok=True)
+    ruta_meta.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
 def _construir_indice_jugables(gm_obj):
     if not isinstance(gm_obj, dict):
         return None, None
@@ -451,6 +628,16 @@ def validar_datos(base, ruta_gm, config_dir=CONFIG_DIR, lista_errores=None, list
         )
 
     validar_copas(base, pk_idx=pk_idx, mv_idx=mv_idx, config_dir=config_dir, lista_errores=errs, lista_avisos=avs)
+
+    cfg_check = cargar_json(Path(config_dir) / "config.json", "config/config.json", encoding="utf-8-sig", lista_errores=[])
+    if isinstance(cfg_check, dict) and str(cfg_check.get("modo") or "manual").strip().lower() == "auto":
+        n_formatos, origen_fmt, res_fmt = _diagnosticar_formatos_en_dir(base, config_dir=config_dir)
+        if n_formatos < MIN_FORMATOS_VALIDOS_PVPOKE or origen_fmt != "formats.php":
+            motivo = res_fmt.get("motivo") or f"solo {n_formatos} formatos válidos"
+            errs.append(
+                f"{base.name}/formats.php: solo contiene {n_formatos} formatos válidos "
+                f"(mínimo requerido: {MIN_FORMATOS_VALIDOS_PVPOKE}; motivo: {motivo})."
+            )
 
     if not (base / "training").is_dir() or not any((base / "training").rglob("*.json")):
         avs.append("training/ ausente o vacío: el analizador de meta usará lo que haya (es opcional).")
@@ -620,6 +807,16 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                         if n_items is None or n_items == 0:
                             errs.append(f"dist/data/{f_liga.name}: JSON inválido, no es una lista o está vacío.")
 
+    if "/*__PVPOKE_META__*/" in index_html:
+        errs.append("dist/index.html: el marcador /*__PVPOKE_META__*/{} quedó sin reemplazar.")
+    ruta_meta_dist = data_dir / METADATOS_PVPOKE_ARCHIVO
+    if not ruta_meta_dist.is_file():
+        errs.append(f"dist/data/{METADATOS_PVPOKE_ARCHIVO}: no existe.")
+    else:
+        meta_dist = cargar_json(ruta_meta_dist, f"dist/data/{METADATOS_PVPOKE_ARCHIVO}", lista_errores=errs)
+        if meta_dist is not None and not isinstance(meta_dist, dict):
+            errs.append(f"dist/data/{METADATOS_PVPOKE_ARCHIVO}: debe ser un objeto JSON.")
+
     carpetas_copa = sorted(d for d in dist_dir.glob("copa-*") if d.is_dir())
     if isinstance(extra_leagues, dict):
         for lg_key, meta in extra_leagues.items():
@@ -648,6 +845,9 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         if "/*__TYPE_MAPS__*/" in copa_html:
             errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__TYPE_MAPS__*/{{}} quedó sin reemplazar.")
             continue
+        if "/*__PVPOKE_META__*/" in copa_html:
+            errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__PVPOKE_META__*/{{}} quedó sin reemplazar.")
+            continue
 
         parser = _GridSSRParser()
         parser.feed(copa_html)
@@ -662,16 +862,35 @@ def main():
     errs, avs = _reiniciar_estado_validacion()
     args = sys.argv[1:]
     check_dist = "--check-dist" in args
-    pos_args = [a for a in args if a != "--check-dist"]
+    strict_pvpoke = "--strict-pvpoke" in args
+    pos_args = [a for a in args if a not in ("--check-dist", "--strict-pvpoke")]
 
     if not pos_args and check_dist:
         modo = "dist"
         validar_dist(DIST_DIR, lista_errores=errs)
     else:
         modo = pos_args[0] if pos_args else "fuentes"
+        if modo == "escribir-metadatos":
+            if len(pos_args) < 2:
+                errs.append("Uso: validar.py escribir-metadatos <descarga_directa|cache_respaldo>")
+            else:
+                try:
+                    info = escribir_metadatos_pvpoke(pos_args[1], pvpoke_dir=PVPOKE_DIR, config_dir=CONFIG_DIR)
+                    print(json.dumps(info, ensure_ascii=False))
+                    validar_metadatos_pvpoke(PVPOKE_DIR, estricto=True, lista_errores=errs, lista_avisos=avs)
+                except (ValueError, RuntimeError) as exc:
+                    errs.append(str(exc))
+            for a in avs:
+                print(f"::warning::{a}", file=sys.stderr)
+            for e in errs:
+                print(f"::error::{e}", file=sys.stderr)
+            if errs:
+                sys.exit(1)
+            return
         if modo == "fuentes":
             validar_config(CONFIG_DIR, lista_errores=errs)
             validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             if not (ROOT / "LICENSE.txt").is_file():
                 errs.append("Falta LICENSE.txt.")
             if not any((SCRIPTS_DIR / n).is_file() for n in BUILD_SCRIPT_CANDIDATES):
@@ -689,6 +908,7 @@ def main():
                 validar_datos(origen, origen / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
         elif modo == "proyecto":
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
         else:
             errs.append(f"Modo desconocido: {modo}")
 

@@ -570,6 +570,42 @@ def _extraer_entero_php(expr):
     return None
 
 
+def _quitar_clave_php_prefijo(texto):
+    """Si `texto` comienza con `clave => valor` en nivel superior, devuelve solo `valor`."""
+    s = texto.strip()
+    prof_cor = prof_par = 0
+    in_str = None
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if in_str is not None:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == in_str:
+                in_str = None
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            in_str = ch
+        elif ch == "[":
+            prof_cor += 1
+        elif ch == "]":
+            prof_cor = max(0, prof_cor - 1)
+        elif ch == "(":
+            prof_par += 1
+        elif ch == ")":
+            prof_par = max(0, prof_par - 1)
+        elif s[i:i + 2] == "=>" and prof_cor == 0 and prof_par == 0:
+            clave = s[:i].strip()
+            if re.fullmatch(r"[+-]?\d+", clave) or _extraer_literal_cadena_php(clave) is not None:
+                return s[i + 2:].strip()
+            return s
+        i += 1
+    return s
+
+
 def _parsear_asociativo_php(cuerpo):
     campos = {}
     for item in _dividir_elementos_nivel_superior(cuerpo):
@@ -644,7 +680,7 @@ def _parsear_valor_php(expr):
     if asoc:
         return {k: _parsear_valor_php(v) for k, v in asoc.items()}
 
-    return [_parsear_valor_php(el) for el in elementos]
+    return [_parsear_valor_php(_quitar_clave_php_prefijo(el)) for el in elementos]
 
 
 def _normalizar_filtros_php(expr):
@@ -736,7 +772,7 @@ def parsear_formats_php_con_avisos(contenido_php):
     avisos = []
 
     for elem in _dividir_elementos_nivel_superior(bloque_formats):
-        elem_s = elem.strip()
+        elem_s = _quitar_clave_php_prefijo(elem).strip()
         if elem_s.startswith("[") and elem_s.endswith("]"):
             interior = elem_s[1:-1]
         elif re.match(r"^array\s*\(", elem_s) and elem_s.endswith(")"):

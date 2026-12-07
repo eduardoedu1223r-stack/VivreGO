@@ -76,6 +76,11 @@ PC_LIGAS_PRINCIPALES = (1500, 2500, 10000)
 MIN_POKEMON_LIGA = 50
 MAX_POKEMON_LIGA = 200
 MAX_META_TEAMS = 12
+MAX_DIAS_RESPALDO_PVPOKE = 7
+MIN_FORMATOS_VALIDOS_PVPOKE = 5
+METADATOS_PVPOKE_ARCHIVO = "metadatos_pvpoke.json"
+ESTADOS_METADATOS_PVPOKE = ("descarga_directa", "cache_respaldo")
+ORIGENES_FORMATOS_PVPOKE = ("formats.php", "copas_activas")
 
 # --- Límite visible del ranking (backend -> frontend) -----------------------------------------
 # El build lo inyecta en la plantilla mediante el marcador __RANKING_LIMIT__.
@@ -123,7 +128,7 @@ MARCADORES_PLANTILLA_REQUERIDOS = (
     "/*__LEAGUE_META__*/{}",
 )
 # Marcadores opcionales: la plantilla funciona sin ellos (usa valores por defecto internos).
-MARCADORES_JSON_OPCIONALES = ("/*__TYPE_MAPS__*/{}",)
+MARCADORES_JSON_OPCIONALES = ("/*__TYPE_MAPS__*/{}", "/*__PVPOKE_META__*/{}")
 
 
 def resolver_plantilla_html(scripts_dir=SCRIPTS_DIR):
