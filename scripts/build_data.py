@@ -1015,6 +1015,14 @@ def _extraer_ids_equipo(entrada):
 
     for clave in ("team", "ids", "speciesIds", "pokemon", "members", "lineup"):
         val = entrada.get(clave)
+        if isinstance(val, str) and "|" in val:
+            ids = []
+            for seg in val.split("|"):
+                tok = seg.strip().split()[0] if seg.strip() else ""
+                if tok:
+                    ids.append(tok)
+            if len(ids) >= 3:
+                return ids[:3]
         if isinstance(val, list) and val:
             ids = []
             for x in val:
@@ -1060,7 +1068,7 @@ def _parsear_metrica_numerica(valor):
     return None
 
 
-def _normalizar_entrada_meta_team(entrada, orden_fallback=0):
+def _normalizar_entrada_meta_team(entrada, orden_fallback=0, total_teams=None):
     """Normaliza una entrada de equipo de training/ al formato esperado por el frontend."""
     ids = _extraer_ids_equipo(entrada)
     if len(ids) != 3 or len(set(ids)) != 3:
@@ -1075,10 +1083,14 @@ def _normalizar_entrada_meta_team(entrada, orden_fallback=0):
         for k in ("winrate", "winRate", "win_rate", "wins", "winPct"):
             if k in entrada and winrate is None:
                 winrate = _parsear_metrica_numerica(entrada.get(k))
-        for k in ("usage", "usageRate", "usage_rate", "freq", "frequency", "count", "games"):
+        for k in ("usage", "usageRate", "usage_rate", "freq", "frequency"):
             if k in entrada and usage is None:
                 usage = _parsear_metrica_numerica(entrada.get(k))
-        for k in ("score", "rating", "points", "avgScore"):
+        if usage is None and total_teams and total_teams > 0:
+            games_val = _parsear_metrica_numerica(entrada.get("games") or entrada.get("count"))
+            if games_val is not None and games_val > 0:
+                usage = round(games_val / float(total_teams) * 100.0, 1)
+        for k in ("score", "teamScore", "rating", "points", "avgScore"):
             if k in entrada and score is None:
                 score = _parsear_metrica_numerica(entrada.get(k))
         for k in ("tag", "name", "title", "label", "archetype", "style", "notes"):
@@ -1086,9 +1098,13 @@ def _normalizar_entrada_meta_team(entrada, orden_fallback=0):
             if isinstance(v, str) and v.strip():
                 tag_texto = v.strip()
                 break
+        if not tag_texto:
+            games_raw = _parsear_metrica_numerica(entrada.get("games") or entrada.get("count"))
+            if games_raw is not None:
+                tag_texto = f"PvPoke Training ({int(games_raw)} partidas)"
 
     if not tag_texto:
-        tag_texto = f"Equipo meta #{orden_fallback + 1}"
+        tag_texto = f"PvPoke Training #{orden_fallback + 1}"
 
     sort_key = (
         -(winrate if winrate is not None else -1.0),
@@ -1123,21 +1139,56 @@ def _extraer_lista_equipos_de_json(datos):
     return []
 
 
-def construir_meta_teams(src_dir, ligas_validas_por_slug):
-    """Lee datos_pvpoke/training/*.json y genera un mapa {clave_liga: [equipo, ...]}."""
-    training_dir = Path(src_dir) / "training"
-    if not training_dir.is_dir():
-        return {}
+def _resolver_claves_liga_training(ruta, base_dir, datos, ligas_validas_por_slug):
+    """Resuelve las claves de liga/copa para un JSON de training/ o train/."""
+    claves = []
+    if isinstance(datos, dict):
+        for campo_liga in ("cup", "format", "league", "slug"):
+            val_liga = datos.get(campo_liga)
+            if isinstance(val_liga, str) and val_liga.strip():
+                slug_l = _normalizar_slug_copa(val_liga.strip())
+                if slug_l in ligas_validas_por_slug:
+                    claves.append(ligas_validas_por_slug[slug_l])
+    if claves:
+        return claves
 
-    archivos = sorted(
-        p for p in training_dir.rglob("*.json")
-        if p.is_file()
-    )
+    rel_partes = list(ruta.relative_to(base_dir).with_suffix("").parts)
+    if len(rel_partes) >= 2 and rel_partes[-1].isdigit():
+        pc_num = int(rel_partes[-1])
+        cup_slug = _normalizar_slug_copa(rel_partes[-2])
+        if cup_slug in ("all", "great", "ultra", "master"):
+            pc_map = {1500: "super", 2500: "ultra", 10000: "master"}
+            if pc_num in pc_map:
+                return [pc_map[pc_num]]
+        for cand_slug in (f"{cup_slug}_{pc_num}", cup_slug):
+            if cand_slug in ligas_validas_por_slug:
+                return [ligas_validas_por_slug[cand_slug]]
+
+    for parte in reversed(rel_partes):
+        limpio = re.sub(r"^(?:teams?|meta[-_]?teams?|lineups?)[-_]?", "", parte, flags=re.IGNORECASE)
+        limpio = re.sub(r"[-_](?:teams?|meta[-_]?teams?|lineups?)$", "", limpio, flags=re.IGNORECASE)
+        if limpio:
+            cand_slug = _normalizar_slug_copa(limpio)
+            if cand_slug in ligas_validas_por_slug:
+                return [ligas_validas_por_slug[cand_slug]]
+    return []
+
+
+def construir_meta_teams(src_dir, ligas_validas_por_slug, valid_species_ids=None, league_species_map=None):
+    """Lee datos_pvpoke/training/*.json (o train/*.json) y genera {clave_liga: [equipo, ...]}."""
+    archivos = []
+    for sub in ("training", "train"):
+        sub_dir = Path(src_dir) / sub
+        if sub_dir.is_dir():
+            for p in sorted(sub_dir.rglob("*.json")):
+                if p.is_file():
+                    archivos.append((sub_dir, p))
     if not archivos:
+        print(f"Aviso: no se encontraron archivos de equipos de entrenamiento en {src_dir}; meta_teams.json quedará vacío ({{}}).")
         return {}
 
     candidatos_por_liga = {}
-    for ruta in archivos:
+    for base_dir, ruta in archivos:
         datos = leer_json(ruta, reportar_error=True)
         if datos is None:
             continue
@@ -1145,37 +1196,30 @@ def construir_meta_teams(src_dir, ligas_validas_por_slug):
         if not crudos:
             continue
 
-        claves_archivo = []
-        if isinstance(datos, dict):
-            for campo_liga in ("cup", "format", "league", "slug"):
-                val_liga = datos.get(campo_liga)
-                if isinstance(val_liga, str) and val_liga.strip():
-                    slug_l = _normalizar_slug_copa(val_liga.strip())
-                    if slug_l in ligas_validas_por_slug:
-                        claves_archivo.append(ligas_validas_por_slug[slug_l])
-
-        if not claves_archivo:
-            rel_partes = list(ruta.relative_to(training_dir).with_suffix("").parts)
-            candidatos_nombre = []
-            for parte in reversed(rel_partes):
-                limpio = re.sub(r"^(?:teams?|meta[-_]?teams?|lineups?)[-_]?", "", parte, flags=re.IGNORECASE)
-                limpio = re.sub(r"[-_](?:teams?|meta[-_]?teams?|lineups?)$", "", limpio, flags=re.IGNORECASE)
-                if limpio:
-                    candidatos_nombre.append(_normalizar_slug_copa(limpio))
-            for cand_slug in candidatos_nombre:
-                if cand_slug in ligas_validas_por_slug:
-                    claves_archivo.append(ligas_validas_por_slug[cand_slug])
-                    break
-
+        claves_archivo = _resolver_claves_liga_training(ruta, base_dir, datos, ligas_validas_por_slug)
         if not claves_archivo:
             continue
 
+        total_teams = None
+        if isinstance(datos, dict) and isinstance(datos.get("properties"), dict):
+            total_teams = _parsear_metrica_numerica(datos["properties"].get("totalTeams"))
+
         for idx_item, entrada in enumerate(crudos):
-            norm_item = _normalizar_entrada_meta_team(entrada, idx_item)
+            norm_item = _normalizar_entrada_meta_team(entrada, idx_item, total_teams=total_teams)
             if not norm_item:
                 continue
+            _, eq_obj = norm_item
+            if valid_species_ids is not None and not all(sid in valid_species_ids for sid in eq_obj["ids"]):
+                continue
             for lg_key in claves_archivo:
+                if league_species_map and lg_key in league_species_map:
+                    if not all(sid in league_species_map[lg_key] for sid in eq_obj["ids"]):
+                        continue
                 candidatos_por_liga.setdefault(lg_key, []).append(norm_item)
+
+    if not candidatos_por_liga:
+        print(f"Aviso: sin tríos válidos en {src_dir}/training o train; meta_teams.json quedará vacío ({{}}).")
+        return {}
 
     resultado = {}
     for lg_key, items in candidatos_por_liga.items():
@@ -1568,7 +1612,17 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         encoding="utf-8",
     )
 
-    meta_teams = construir_meta_teams(src_dir, ligas_validas_por_slug)
+    valid_species_ids = {row[0] for row in dex if isinstance(row, list) and row}
+    league_species_map = {
+        lg_key: {item["i"] for item in items if isinstance(item, dict) and item.get("i")}
+        for lg_key, items in ligas_construidas.items()
+    }
+    meta_teams = construir_meta_teams(
+        src_dir,
+        ligas_validas_por_slug,
+        valid_species_ids=valid_species_ids,
+        league_species_map=league_species_map,
+    )
     (data_dir / "meta_teams.json").write_text(
         json.dumps(meta_teams, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",

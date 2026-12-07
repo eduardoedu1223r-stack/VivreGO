@@ -416,7 +416,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
       </div>
     </div>
     <div id="res" class="scroll-pane"></div>
-    <details class="box about-rk">
+    <details id="faq-equipo" class="box about-rk">
       <summary><strong>Preguntas frecuentes sobre el Analizador de equipo</strong></summary>
       <ul>
         <li><strong>¿Qué evalúa exactamente el analizador?</strong> Revisa cuántos de los 18 tipos puedes golpear súper efectivo combinando los ataques rápidos y cargados recomendados de tu trío, detecta debilidades compartidas o dobles (<code>×2,56</code>), identifica tus mejores roles según PvPoke y cruza tu equipo contra las principales amenazas del Top 30 de la liga activa.</li>
@@ -680,7 +680,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el 07/12/2026 15:10.</span>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el 07/12/2026 11:27.</span>
 <details><summary>Licencia de PvPoke (MIT)</summary><p id="pvpoke-tech-meta" class="mu" style="margin:8px 0"></p><pre>MIT License
 
    Copyright (c) 2019 pvpoke
@@ -704,12 +704,12 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
    SOFTWARE.</pre></details></div></footer>
 
 <script>
-const DATA_TS="07/12/2026 15:10";
+const DATA_TS="07/12/2026 11:27";
 const DATA_BASE="../";
 const INIT_VIEW="ranking-laic2027gbl";
 const DATA={};
-const EXTRA_LEAGUES={"battlefrontiermaster":{"label":"Battlefrontiermaster (Sin límite)","short":"Battlefrontiermaster (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon capturados durante la temporada vigente. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron (2500 PC)","short":"Cauldron (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis (1500 PC)","short":"Chrysalis (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic_10000":{"label":"Formato Clásico (Sin límite)","short":"Formato Clásico (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_10000.json","url":"copa-classic_10000/"},"classic_1500":{"label":"Formato Clásico (1500 PC)","short":"Formato Clásico (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_1500.json","url":"copa-classic_1500/"},"classic_2500":{"label":"Formato Clásico (2500 PC)","short":"Formato Clásico (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_2500.json","url":"copa-classic_2500/"},"classic_500":{"label":"Formato Clásico (500 PC)","short":"Formato Clásico (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_500.json","url":"copa-classic_500/"},"colormega":{"label":"Colormega (1500 PC)","short":"Colormega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato temático centrado en tipos Agua, Eléctrico, Planta y Bicho con restricciones específicas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupe du Sillage (Sin límite)","short":"Coupe du Sillage (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Copa temática de circuito europeo con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Copa Fábula (1500 PC)","short":"Copa Fábula (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Hada, Dragón, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Dragón, Hada y Acero. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gymbreakers (1500 PC)","short":"Gymbreakers (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloweenmega (1500 PC)","short":"Halloweenmega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic2027 (1500 PC)","short":"Laic2027 (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic2027gbl (1500 PC)","short":"Laic2027gbl (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Ligaultra (2500 PC)","short":"Ligaultra (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato para Pokémon en su primera etapa evolutiva. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega_10000":{"label":"Liga Mega (Sin límite)","short":"Liga Mega (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_10000.json","url":"copa-mega_10000/"},"mega_1500":{"label":"Liga Mega (1500 PC)","short":"Liga Mega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_1500.json","url":"copa-mega_1500/"},"mega_2500":{"label":"Liga Mega (2500 PC)","short":"Liga Mega (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_2500.json","url":"copa-mega_2500/"},"mountain":{"label":"Copa Montaña (1500 PC)","short":"Copa Montaña (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Rock-, Ground-, Ice- y Acero.","isCup":true,"active":true,"file":"data/liga_mountain.json","url":"copa-mountain/"},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_10000.json","url":"copa-premier_10000/"},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_1500.json","url":"copa-premier_1500/"},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_2500.json","url":"copa-premier_2500/"},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_500.json","url":"copa-premier_500/"},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Meta alternativo con los Pokémon más usados vetados. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten los 15 tipos clásicos (sin Acero, Siniestro ni Hada). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Copa Espectral (1500 PC)","short":"Copa Espectral (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Fantasma, Siniestro, Psíquico y Hada. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Planta, Tierra, Roca, Bicho y Volador. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Copa temática nocturna con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Lucha, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
-const PVPOKE_META={"fecha_descarga_utc":"2026-12-07T15:10:28.894523+00:00","commit_sha":"5d4008db9147b78bfb744ea8e51341347890a0b7","estado":"descarga_directa","formatos_validos":14,"origen_formatos":"formats.php"};
+const EXTRA_LEAGUES={"battlefrontiermaster":{"label":"Battlefrontiermaster (Sin límite)","short":"Battlefrontiermaster (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_battlefrontiermaster.json","url":"copa-battlefrontiermaster/"},"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon capturados durante la temporada vigente. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_catch.json","url":"copa-catch/"},"cauldron":{"label":"Cauldron (2500 PC)","short":"Cauldron (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_cauldron.json","url":"copa-cauldron/"},"chrysalis":{"label":"Chrysalis (1500 PC)","short":"Chrysalis (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_chrysalis.json","url":"copa-chrysalis/"},"classic_10000":{"label":"Formato Clásico (Sin límite)","short":"Formato Clásico (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_10000.json","url":"copa-classic_10000/"},"classic_1500":{"label":"Formato Clásico (1500 PC)","short":"Formato Clásico (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_1500.json","url":"copa-classic_1500/"},"classic_2500":{"label":"Formato Clásico (2500 PC)","short":"Formato Clásico (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_2500.json","url":"copa-classic_2500/"},"classic_500":{"label":"Formato Clásico (500 PC)","short":"Formato Clásico (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_classic_500.json","url":"copa-classic_500/"},"colormega":{"label":"Colormega (1500 PC)","short":"Colormega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_colormega.json","url":"copa-colormega/"},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato temático centrado en tipos Agua, Eléctrico, Planta y Bicho con restricciones específicas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/"},"coupedusillage":{"label":"Coupe du Sillage (Sin límite)","short":"Coupe du Sillage (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Copa temática de circuito europeo con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/"},"fable":{"label":"Copa Fábula (1500 PC)","short":"Copa Fábula (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Hada, Dragón, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fable.json","url":"copa-fable/"},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Dragón, Hada y Acero. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_fantasy.json","url":"copa-fantasy/"},"gymbreakers":{"label":"Gymbreakers (1500 PC)","short":"Gymbreakers (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_gymbreakers.json","url":"copa-gymbreakers/"},"halloweenmega":{"label":"Halloweenmega (1500 PC)","short":"Halloweenmega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/"},"laic2027":{"label":"Laic2027 (1500 PC)","short":"Laic2027 (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027.json","url":"copa-laic2027/"},"laic2027gbl":{"label":"Laic2027gbl (1500 PC)","short":"Laic2027gbl (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_laic2027gbl.json","url":"copa-laic2027gbl/"},"ligaultra":{"label":"Ligaultra (2500 PC)","short":"Ligaultra (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_ligaultra.json","url":"copa-ligaultra/"},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato para Pokémon en su primera etapa evolutiva. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_little.json","url":"copa-little/"},"mega_10000":{"label":"Liga Mega (Sin límite)","short":"Liga Mega (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_10000.json","url":"copa-mega_10000/"},"mega_1500":{"label":"Liga Mega (1500 PC)","short":"Liga Mega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_1500.json","url":"copa-mega_1500/"},"mega_2500":{"label":"Liga Mega (2500 PC)","short":"Liga Mega (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"file":"data/liga_mega_2500.json","url":"copa-mega_2500/"},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_10000.json","url":"copa-premier_10000/"},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_1500.json","url":"copa-premier_1500/"},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_2500.json","url":"copa-premier_2500/"},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_premier_500.json","url":"copa-premier_500/"},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Meta alternativo con los Pokémon más usados vetados. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_remix.json","url":"copa-remix/"},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten los 15 tipos clásicos (sin Acero, Siniestro ni Hada). Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_retro.json","url":"copa-retro/"},"spectral":{"label":"Copa Espectral (1500 PC)","short":"Copa Espectral (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Fantasma, Siniestro, Psíquico y Hada. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_spectral.json","url":"copa-spectral/"},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Planta, Tierra, Roca, Bicho y Volador. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_trail.json","url":"copa-trail/"},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Copa temática nocturna con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_tsuki.json","url":"copa-tsuki/"},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Lucha, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"file":"data/liga_willpower.json","url":"copa-willpower/"}};
+const PVPOKE_META={"fecha_descarga_utc":null,"commit_sha":"desconocido","estado":"sin_metadatos","formatos_validos":13,"origen_formatos":"formats.php"};
 let META_TEAMS={};
 let EVENTS=[];
 let DEX=[];
@@ -1870,19 +1870,20 @@ function resolveMetaTeams(lg,list){
     const itemIds=Array.isArray(item.ids)?item.ids:[];
     const indices=itemIds.map(id=>idxMap.has(id)?idxMap.get(id):-1);
     if(indices.length!==3||indices.some(i=>i<0))return null;
-    const parts=[item.tag||"Meta PvPoke"];
+    const parts=[item.tag||"PvPoke Training"];
     const hasMetricsInTag=/victorias|uso|Puntuación/.test(parts[0]);
     if(!hasMetricsInTag){
       if(item.winrate!=null)parts.push(`${String(item.winrate).replace(".",",")} % victorias`);
       if(item.usage!=null)parts.push(`${String(item.usage).replace(".",",")} % uso`);
-      if(item.score!=null&&item.winrate==null&&item.usage==null)parts.push(`Puntuación ${String(item.score).replace(".",",")}`);
+      if(item.score!=null)parts.push(`Puntuación ${String(item.score).replace(".",",")}`);
     }
     return{tag:parts.join(" · "),indices,members:indices.map(i=>list[i])};
   }).filter(Boolean);
-  if(fromTraining.length)return fromTraining;
+  if(fromTraining.length)return{source:"training",teams:fromTraining};
 
   const preset=resolveCuratedPresets(lg,idxMap,list);
-  if(preset.length>=2)return preset;
+  if(preset.length)return{source:"curated",teams:preset};
+
   const fallback=[];
   const used=new Set();
   for(let start=0;start<Math.min(9,list.length)&&fallback.length<3;start+=3){
@@ -1892,9 +1893,11 @@ function resolveMetaTeams(lg,list){
       fallback.push({tag:`Combinación Top #${start+1}–#${start+3}`,indices:trio,members:trio.map(i=>list[i])});
     }
   }
-  return preset.concat(fallback);
+  return{source:"ranking",teams:fallback};
 }
-function renderMetaTeamsBox(metaTeams,userTeam,userIds){
+function renderMetaTeamsBox(metaResult,userTeam,userIds){
+  const source=metaResult&&metaResult.source?metaResult.source:"ranking";
+  const metaTeams=metaResult&&Array.isArray(metaResult.teams)?metaResult.teams:[];
   if(!metaTeams.length)return"";
   const hasUserTeam=userTeam.length===3;
   const currentSetKey=hasUserTeam?userIds.slice().sort((a,b)=>a-b).join(","):"";
@@ -1941,13 +1944,37 @@ function renderMetaTeamsBox(metaTeams,userTeam,userIds){
     return `<div class="meta-card"><div class="meta-head"><div><div class="pills">${trioBadges}${outlook}</div><span class="mu" style="display:block;font-size:.82rem;margin-top:4px">${esc(mt.tag)}</span></div>${isSame?'<span class="tag ok">Equipo actual</span>':`<button type="button" class="btn-sm" data-load-meta="${mt.indices.join(",")}">Cargar equipo</button>`}</div><ul class="meta-matchups">${lines}</ul><p class="mu" style="margin-top:2px">${dangerLine}</p></div>`;
   }).join("");
 
-  const title=hasUserTeam
-    ?`Comparativa contra equipos populares del meta (${metaTeams.length})`
-    :`Equipos populares del meta (${metaTeams.length})`;
-  const desc=hasUserTeam
-    ?"Emparejamiento orientativo basado en ventajas de tipo y ataques recomendados frente a tríos frecuentes de esta liga."
-    :"Carga cualquiera de estos tríos frecuentes de la liga para analizar su cobertura, roles y debilidades.";
-  return `<details class="box" open><summary><strong>${esc(title)}</strong></summary><p class="mu">${esc(desc)}</p><div class="meta-list">${metaCards}</div></details>`;
+  const metaLabels={
+    training:{
+      badge:'<span class="tag ok">PvPoke Training</span>',
+      title:hasUserTeam
+        ?`Comparativa contra equipos observados en datos de PvP (${metaTeams.length})`
+        :`Equipos observados en datos de PvP (PvPoke Training, ${metaTeams.length})`,
+      desc:hasUserTeam
+        ?"Emparejamiento orientativo frente a tríos reales registrados en los datos de entrenamiento de PvPoke con sus métricas disponibles."
+        :"Tríos reales registrados en los datos de entrenamiento de PvPoke (con porcentaje de uso y puntuación cuando están disponibles)."
+    },
+    curated:{
+      badge:'<span class="tag gold">Referencia editorial · VivreGO</span>',
+      title:hasUserTeam
+        ?`Comparativa contra equipos predefinidos por VivreGO (${metaTeams.length})`
+        :`Equipos predefinidos por VivreGO (${metaTeams.length})`,
+      desc:hasUserTeam
+        ?"Emparejamiento orientativo frente a composiciones de referencia curadas editorialmente por VivreGO (no son estadísticas de uso masivo)."
+        :"Composiciones de referencia curadas editorialmente por VivreGO para esta liga (no representan datos de uso masivo)."
+    },
+    ranking:{
+      badge:'<span class="tag">Generado desde el ranking</span>',
+      title:hasUserTeam
+        ?`Comparativa contra combinaciones sugeridas a partir del ranking (${metaTeams.length})`
+        :`Combinaciones sugeridas a partir del ranking (${metaTeams.length})`,
+      desc:hasUserTeam
+        ?"Emparejamiento orientativo frente a tríos armados desde los mejores puestos individuales del ranking (no son equipos comprobados del meta)."
+        :"No hay datos de PvPoke Training ni equipos curados para este formato; estos tríos se arman desde los mejores puestos individuales del ranking para probarlos en el analizador."
+    }
+  };
+  const uiMeta=metaLabels[source]||metaLabels.ranking;
+  return `<details class="box" open><summary style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><strong>${esc(uiMeta.title)}</strong>${uiMeta.badge}</summary><p class="mu">${esc(uiMeta.desc)}</p><div class="meta-list">${metaCards}</div></details>`;
 }
 
 function analyzeThreat(p,rk,members){
@@ -2187,7 +2214,9 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     ?`Sugerencias de mejora (${candidates.length})`
     :`Sugerencias de compañeros (${candidates.length})`;
 
-  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}${candHtml}</div>`;
+  const heuristicNote='<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: este análisis evalúa cobertura, roles y amenazas del Top 30 mediante reglas heurísticas, sin simular energía exacta, cebos ni escudos turno a turno (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>';
+
+  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}${candHtml}${heuristicNote}</div>`;
 }
 
 function team(){
@@ -2202,12 +2231,12 @@ function team(){
   }
   const list=DATA[lg]||[];
   const ids=TEAM_SEL.filter(v=>v!=null);
-  const metaTeams=resolveMetaTeams(lg,list);
+  const metaResult=resolveMetaTeams(lg,list);
 
   if(ids.length===0){
     const leagueName=LEAGUES[lg]?LEAGUES[lg].label:"esta liga";
-    const metaBox=renderMetaTeamsBox(metaTeams,[],[]);
-    o.innerHTML=`<p class="mu" style="margin-top:0">Elige hasta tres Pokémon distintos arriba para recibir sugerencias de compañeros y analizar tu equipo${metaBox?` o carga uno de los tríos populares de <strong>${esc(leagueName)}</strong>`:""}:</p>${metaBox}`;
+    const metaBox=renderMetaTeamsBox(metaResult,[],[]);
+    o.innerHTML=`<p class="mu" style="margin-top:0">Elige hasta tres Pokémon distintos arriba para recibir sugerencias de compañeros y analizar tu equipo${metaBox?` o carga una de las opciones disponibles para <strong>${esc(leagueName)}</strong>`:""}:</p>${metaBox}`;
     return;
   }
   if(new Set(ids).size<ids.length){o.innerHTML='<p class="mu" style="margin-top:0">No puedes repetir el mismo Pokémon en el equipo.</p>';return}
@@ -2223,7 +2252,7 @@ function team(){
     }).join("");
     const partialGridCls=slotsFilled.length===1?"grid":"two";
     const partialSuggest=buildSuggestionsBox(lg,list,slotsFilled,false,[],[]);
-    const metaBox=renderMetaTeamsBox(metaTeams,[],[]);
+    const metaBox=renderMetaTeamsBox(metaResult,[],[]);
     o.innerHTML=`<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="${partialGridCls}" style="margin-top:10px">${partialCards}</div>${partialSuggest}${metaBox}`;
     return;
   }
@@ -2301,7 +2330,7 @@ function team(){
 
   const suggestHtml=buildSuggestionsBox(lg,list,slotsFilled,true,T,wk);
 
-  const metaHtml=renderMetaTeamsBox(metaTeams,T,ids);
+  const metaHtml=renderMetaTeamsBox(metaResult,T,ids);
 
   const typeRows=TY.map(t=>{
     const cells=T.map(p=>{
@@ -3474,6 +3503,16 @@ bindEl("dres","onmousedown",e=>{
   }
 });
 document.addEventListener("click",e=>{
+  const faqLink=e.target.closest("[data-open-faq]");
+  if(faqLink){
+    e.preventDefault();
+    const faqEl=$("faq-equipo");
+    if(faqEl){
+      faqEl.open=true;
+      faqEl.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    return;
+  }
   const retryLg=e.target.closest("[data-retry-league]");
   if(retryLg){
     retryLeague(retryLg.dataset.retryLeague);

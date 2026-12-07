@@ -82,6 +82,7 @@ jobs:
             src/data/gamemaster/formats.php
             src/data/rankings
             src/data/training
+            src/data/train
 
       - name: Validar descarga directa de PvPoke (antes de sobrescribir datos_pvpoke/)
         id: validar_descarga
@@ -106,10 +107,13 @@ jobs:
               cp "$formats_src" datos_pvpoke/formats.php
             fi
 
-            rm -rf datos_pvpoke/rankings datos_pvpoke/training
+            rm -rf datos_pvpoke/rankings datos_pvpoke/training datos_pvpoke/train
             cp -r _pvpoke/src/data/rankings datos_pvpoke/rankings
             if [ -d "_pvpoke/src/data/training" ]; then
               cp -r _pvpoke/src/data/training datos_pvpoke/training
+            fi
+            if [ -d "_pvpoke/src/data/train" ]; then
+              cp -r _pvpoke/src/data/train datos_pvpoke/train
             fi
             rm -rf _pvpoke
 

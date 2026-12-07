@@ -857,6 +857,42 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         if meta_dist is not None and not isinstance(meta_dist, dict):
             errs.append(f"dist/data/{METADATOS_PVPOKE_ARCHIVO}: debe ser un objeto JSON.")
 
+    ruta_dex_dist = data_dir / "dex.json"
+    dex_ids = set()
+    if ruta_dex_dist.is_file():
+        dex_dist = cargar_json(ruta_dex_dist, "dist/data/dex.json", lista_errores=errs)
+        if isinstance(dex_dist, list):
+            dex_ids = {row[0] for row in dex_dist if isinstance(row, list) and row and isinstance(row[0], str)}
+
+    ruta_meta_teams_dist = data_dir / "meta_teams.json"
+    if not ruta_meta_teams_dist.is_file():
+        errs.append("dist/data/meta_teams.json: no existe.")
+    else:
+        mt_dist = cargar_json(ruta_meta_teams_dist, "dist/data/meta_teams.json", lista_errores=errs)
+        if mt_dist is not None and not isinstance(mt_dist, dict):
+            errs.append("dist/data/meta_teams.json: debe ser un objeto JSON { ... }.")
+        elif isinstance(mt_dist, dict):
+            for lg_key, equipos in mt_dist.items():
+                if not isinstance(equipos, list):
+                    errs.append(f"dist/data/meta_teams.json[{lg_key!r}]: debe ser una lista de equipos.")
+                    continue
+                for idx_eq, eq in enumerate(equipos, 1):
+                    ids_eq = eq.get("ids") if isinstance(eq, dict) else None
+                    if (
+                        not isinstance(ids_eq, list)
+                        or len(ids_eq) != 3
+                        or len(set(ids_eq)) != 3
+                        or not all(isinstance(sid, str) and bool(sid.strip()) for sid in ids_eq)
+                    ):
+                        errs.append(
+                            f"dist/data/meta_teams.json[{lg_key!r}] equipo #{idx_eq}: «ids» debe tener 3 speciesId distintos."
+                        )
+                    elif dex_ids and not all(sid in dex_ids for sid in ids_eq):
+                        faltantes = [sid for sid in ids_eq if sid not in dex_ids]
+                        errs.append(
+                            f"dist/data/meta_teams.json[{lg_key!r}] equipo #{idx_eq}: speciesId inexistente(s) en dex.json: {', '.join(faltantes)}."
+                        )
+
     carpetas_copa = sorted(d for d in dist_dir.glob("copa-*") if d.is_dir())
     if isinstance(extra_leagues, dict):
         for lg_key, meta in extra_leagues.items():
