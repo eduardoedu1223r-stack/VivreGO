@@ -106,6 +106,8 @@ _FECHA_SOLO_DIA_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _FECHA_CON_HORA_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$"
 )
+_CONFLICTO_GIT_LINEA_RE = re.compile(r"^(?:<{7}(?:[ \t].*)?|={7}|>{7}(?:[ \t].*)?)$")
+_DIST_EXTENSIONES_TEXTO = frozenset({".json", ".html", ".js", ".css"})
 _INELEGIBLE_POR_PC = {
     1500: "greatLeagueIneligible",
     2500: "ultraLeagueIneligible",
@@ -857,6 +859,28 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             errs.append(f'dist/{copa_dir.name}/index.html: no se encontró el contenedor <div id="grid">.')
         elif not parser.inner_html.strip():
             errs.append(f'dist/{copa_dir.name}/index.html: el contenedor <div id="grid"></div> está vacío (sin SSR).')
+
+    for archivo_dist in sorted(dist_dir.rglob("*")):
+        if not archivo_dist.is_file():
+            continue
+        ext = archivo_dist.suffix.lower()
+        rel = archivo_dist.relative_to(dist_dir).as_posix()
+        if ext == ".json":
+            try:
+                with archivo_dist.open("r", encoding="utf-8") as fh:
+                    json.load(fh)
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                errs.append(f"dist/{rel}: JSON inválido ({exc}).")
+        if ext in _DIST_EXTENSIONES_TEXTO:
+            try:
+                contenido = archivo_dist.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                errs.append(f"dist/{rel}: no se pudo leer para revisar marcadores de conflicto ({exc}).")
+                continue
+            for num_linea, linea in enumerate(contenido.splitlines(), 1):
+                if _CONFLICTO_GIT_LINEA_RE.match(linea.rstrip("\r")):
+                    errs.append(f"dist/{rel}:{num_linea}: contiene marcador de conflicto de Git ({linea!r}).")
+                    break
 
 
 def main():
