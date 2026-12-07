@@ -16,6 +16,7 @@ import re
 import sys
 import unicodedata
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,8 +45,11 @@ USER_AGENT = "VivreGO-EventosBorrador/1.0 (+https://github.com)"
 
 _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DATETIME_RE = re.compile(
-    r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?"
+    r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$",
+    re.IGNORECASE,
 )
+_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com)$", re.IGNORECASE)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 _EVENT_TYPE_MAP = {
     "community-day": "comunidad",
@@ -235,13 +239,22 @@ def _parse_fecha_fuente(valor: object) -> tuple[str | None, bool]:
         return txt, True
     m = _DATETIME_RE.match(txt)
     if m:
-        fecha_d, hhmm, ss = m.group(1), m.group(2), m.group(3) or "00"
-        return f"{fecha_d}T{hhmm}:{ss}", False
+        fecha_d, hhmm, ss, tz = m.group(1), m.group(2), m.group(3) or "00", m.group(4) or ""
+        tz_norm = "Z" if tz.upper() == "Z" else tz
+        return f"{fecha_d}T{hhmm}:{ss}{tz_norm}", False
     try:
-        dt = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+        has_tz = bool(re.search(r"(?:Z|[+-]\d{2}:?\d{2})$", txt, re.IGNORECASE))
+        dt = datetime.fromisoformat(txt.replace("Z", "+00:00").replace("z", "+00:00"))
+        if has_tz:
+            return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), False
         return dt.strftime("%Y-%m-%dT%H:%M:%S"), False
     except ValueError:
         return None, False
+
+
+def _limpiar_texto_plano(valor: object) -> str:
+    txt = _HTML_TAG_RE.sub(" ", str(valor or ""))
+    return " ".join(txt.split())
 
 
 def _dedup_str_list(items: list[object]) -> list[str]:
@@ -252,7 +265,7 @@ def _dedup_str_list(items: list[object]) -> list[str]:
             candidato = item.get("name") or item.get("text") or item.get("title") or item.get("label") or ""
         else:
             candidato = str(item or "")
-        limpio = " ".join(candidato.split())
+        limpio = _limpiar_texto_plano(candidato)
         if not limpio:
             continue
         clave = limpio.lower()
@@ -262,18 +275,75 @@ def _dedup_str_list(items: list[object]) -> list[str]:
     return salida
 
 
-def _extraer_detalles_extradata(raw: dict) -> tuple[list[str], list[str], list[str], list[str], bool]:
+def _formatear_item_aparicion(item: object, shiny_names: set[str], *, es_jefe: bool = False) -> str:
+    if isinstance(item, dict):
+        nombre = _limpiar_texto_plano(
+            item.get("name") or item.get("species") or item.get("pokemon") or item.get("title") or ""
+        )
+        can_shiny = bool(item.get("canBeShiny")) or (nombre.lower() in shiny_names)
+    else:
+        nombre = _limpiar_texto_plano(item)
+        can_shiny = nombre.lower() in shiny_names
+    if not nombre:
+        return ""
+    prefijo = "Jefe: " if es_jefe and not nombre.lower().startswith("jefe:") else ""
+    sufijo = " (variocolor disponible)" if can_shiny and "variocolor" not in nombre.lower() else ""
+    return f"{prefijo}{nombre}{sufijo}"
+
+
+def _formatear_item_ataque(item: object) -> str:
+    if isinstance(item, dict):
+        mv = _limpiar_texto_plano(item.get("move") or item.get("name") or item.get("attack") or item.get("text") or "")
+        pk = _limpiar_texto_plano(item.get("pokemon") or item.get("species") or "")
+        if not mv:
+            return ""
+        if pk and pk.lower() not in mv.lower():
+            return f"{mv} ({pk})"
+        return mv
+    return _limpiar_texto_plano(item)
+
+
+def _construir_ventajas_utilidad(
+    bonos: list[str],
+    ataques: list[str],
+    tipo: str,
+    variocolor: bool,
+) -> list[str]:
+    ventajas: list[str] = list(bonos)
+    if ataques:
+        ventajas.append("Incluye movimiento exclusivo o destacado del evento.")
+    if tipo in ("incursion", "max") and variocolor:
+        ventajas.append("Jefe o encuentro principal con posibilidad de variocolor.")
+    return _dedup_str_list(ventajas)
+
+
+def _extraer_detalles_extradata(
+    raw: dict,
+    *,
+    tipo: str = "evento",
+) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str], bool]:
     extra = raw.get("extraData")
     extra_dict = extra if isinstance(extra, dict) else {}
 
     pokemon_raw: list[object] = []
+    apariciones_raw: list[object] = []
+    jefes_raw: list[object] = []
+    shiny_items_raw: list[object] = []
     ataques_raw: list[object] = []
     bonos_raw: list[object] = []
     ticket_raw: list[object] = []
     variocolor = bool(extra_dict.get("shinies"))
 
-    for k in ("spawns", "shinies", "bosses", "pokemon"):
+    for k in ("spawns", "pokemon", "eggs", "hatches", "research"):
         if isinstance(extra_dict.get(k), list):
+            pokemon_raw.extend(extra_dict[k])
+            apariciones_raw.extend(extra_dict[k])
+    if isinstance(extra_dict.get("shinies"), list):
+        shiny_items_raw.extend(extra_dict["shinies"])
+        pokemon_raw.extend(extra_dict["shinies"])
+    for k in ("bosses", "raids"):
+        if isinstance(extra_dict.get(k), list):
+            jefes_raw.extend(extra_dict[k])
             pokemon_raw.extend(extra_dict[k])
     if isinstance(extra_dict.get("bonuses"), list):
         bonos_raw.extend(extra_dict["bonuses"])
@@ -284,11 +354,21 @@ def _extraer_detalles_extradata(raw: dict) -> tuple[list[str], list[str], list[s
         if sec_val.get("canBeShiny") is True:
             variocolor = True
         if sec_key == "spotlight" and isinstance(sec_val.get("name"), str):
+            spotlight_item = {"name": sec_val["name"], "canBeShiny": bool(sec_val.get("canBeShiny"))}
             pokemon_raw.append(sec_val["name"])
+            apariciones_raw.append(spotlight_item)
         if isinstance(sec_val.get("bonus"), str):
             bonos_raw.append(sec_val["bonus"])
-        for subk in ("spawns", "shinies", "bosses", "pokemon", "raids"):
+        for subk in ("spawns", "pokemon", "eggs", "hatches"):
             if isinstance(sec_val.get(subk), list):
+                pokemon_raw.extend(sec_val[subk])
+                apariciones_raw.extend(sec_val[subk])
+        if isinstance(sec_val.get("shinies"), list):
+            shiny_items_raw.extend(sec_val["shinies"])
+            pokemon_raw.extend(sec_val["shinies"])
+        for subk in ("bosses", "raids"):
+            if isinstance(sec_val.get(subk), list):
+                jefes_raw.extend(sec_val[subk])
                 pokemon_raw.extend(sec_val[subk])
         for subk in ("specialattacks", "featuredMoves", "attacks", "moves"):
             if isinstance(sec_val.get(subk), list):
@@ -304,17 +384,49 @@ def _extraer_detalles_extradata(raw: dict) -> tuple[list[str], list[str], list[s
 
     if isinstance(raw.get("spawns"), list):
         pokemon_raw.extend(raw["spawns"])
+        apariciones_raw.extend(raw["spawns"])
+    if isinstance(raw.get("bosses"), list):
+        jefes_raw.extend(raw["bosses"])
+        pokemon_raw.extend(raw["bosses"])
     if isinstance(raw.get("shinies"), list):
+        shiny_items_raw.extend(raw["shinies"])
         pokemon_raw.extend(raw["shinies"])
         if raw["shinies"]:
             variocolor = True
+    if isinstance(raw.get("specialattacks"), list):
+        ataques_raw.extend(raw["specialattacks"])
     if isinstance(raw.get("bonuses"), list):
         bonos_raw.extend(raw["bonuses"])
 
+    shiny_names = {s.lower() for s in _dedup_str_list(shiny_items_raw)}
+    if shiny_names:
+        variocolor = True
+
+    es_modo_jefe = tipo in ("incursion", "max")
+    apariciones_fmt: list[object] = []
+    for item in jefes_raw:
+        txt = _formatear_item_aparicion(item, shiny_names, es_jefe=es_modo_jefe)
+        if txt:
+            apariciones_fmt.append(txt)
+    for item in apariciones_raw:
+        txt = _formatear_item_aparicion(item, shiny_names, es_jefe=False)
+        if txt:
+            apariciones_fmt.append(txt)
+    for item in shiny_items_raw:
+        txt = _formatear_item_aparicion(item, shiny_names, es_jefe=False)
+        if txt:
+            apariciones_fmt.append(txt)
+
+    ataques_limpios = _dedup_str_list([_formatear_item_ataque(a) for a in ataques_raw])
+    bonos_limpios = _dedup_str_list(bonos_raw)
+    ventajas_limpias = _construir_ventajas_utilidad(bonos_limpios, ataques_limpios, tipo, variocolor)
+
     return (
         _dedup_str_list(pokemon_raw),
-        _dedup_str_list(ataques_raw),
-        _dedup_str_list(bonos_raw),
+        _dedup_str_list(apariciones_fmt),
+        ataques_limpios,
+        bonos_limpios,
+        ventajas_limpias,
         _dedup_str_list(ticket_raw),
         variocolor,
     )
@@ -345,10 +457,19 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
             fin_str = f"{fin_str}T23:59:00"
 
     try:
-        dt_ini = datetime.fromisoformat(ini_str)
-        dt_fin = datetime.fromisoformat(fin_str)
+        dt_ini = datetime.fromisoformat(ini_str.replace("Z", "+00:00").replace("z", "+00:00"))
+        dt_fin = datetime.fromisoformat(fin_str.replace("Z", "+00:00").replace("z", "+00:00"))
     except ValueError:
         return None
+    if (dt_ini.tzinfo is None) != (dt_fin.tzinfo is None):
+        if dt_ini.tzinfo is not None and dt_fin.tzinfo is None and fin_str.endswith(":00"):
+            fin_str = f"{fin_str}Z"
+            dt_fin = datetime.fromisoformat(fin_str.replace("Z", "+00:00"))
+        else:
+            ini_str = re.sub(r"(?:Z|[+-]\d{2}:?\d{2})$", "", ini_str, flags=re.IGNORECASE)
+            fin_str = re.sub(r"(?:Z|[+-]\d{2}:?\d{2})$", "", fin_str, flags=re.IGNORECASE)
+            dt_ini = datetime.fromisoformat(ini_str)
+            dt_fin = datetime.fromisoformat(fin_str)
     if dt_fin < dt_ini:
         return None
 
@@ -356,15 +477,29 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
     if tipo not in TIPOS_EVENTO_VALIDOS:
         tipo = "evento"
 
-    pokemon, ataques, bonos, bonos_ticket, variocolor = _extraer_detalles_extradata(raw)
-    heading = " ".join(str(raw.get("heading") or "").split())
+    try:
+        pokemon, apariciones, ataques, bonos, ventajas, bonos_ticket, variocolor = _extraer_detalles_extradata(
+            raw, tipo=tipo
+        )
+    except Exception:
+        pokemon, apariciones, ataques, bonos, ventajas, bonos_ticket, variocolor = (
+            [], [], [], [], [], [], False
+        )
+    heading = _limpiar_texto_plano(raw.get("heading") or "")
     descripcion = heading if heading else f"Evento de Pokémon GO: {titulo}."
     destacado = tipo in ("comunidad", "temporada") or "gigamax" in _norm_key(titulo) or "gigantamax" in _norm_key(titulo)
     ev_id = _normalizar_id(raw.get("eventID") or raw.get("id"), raw.get("link") or "")
 
     raw_link = str(raw.get("link") or "").strip()
     url_ok, _ = validar_url_fuente_evento(raw_link)
-    fuente_url = raw_link if (raw_link and url_ok) else ""
+    fuente_url = ""
+    fuente_secundaria_url = ""
+    if raw_link and url_ok:
+        host = urlparse(raw_link).hostname or ""
+        if _OFFICIAL_HOST_RE.search(host):
+            fuente_url = raw_link
+        else:
+            fuente_secundaria_url = raw_link
 
     ev: dict = {}
     if ev_id:
@@ -380,12 +515,14 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
         "descripcion": descripcion,
         "estado": "provisional",
         "fuente_url": fuente_url,
+        "fuente_secundaria_url": fuente_secundaria_url,
         "bonos": bonos,
+        "apariciones": apariciones,
+        "ataques_destacados": ataques,
+        "ventajas_utilidad": ventajas,
     })
     if pokemon:
         ev["pokemon"] = pokemon
-    if ataques:
-        ev["ataques_destacados"] = ataques
     if bonos_ticket:
         ev["bonos_ticket"] = bonos_ticket
     return ev
@@ -566,22 +703,31 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
         prev = borrador[idx]
         actualizado = dict(prev)
         cambios_campos: list[str] = []
+        es_confirmado = prev.get("estado") == "confirmado"
 
         cand_id = cand.get("id")
-        if isinstance(cand_id, str) and cand_id.strip() and cand_id.strip() != prev.get("id"):
+        if isinstance(cand_id, str) and cand_id.strip() and not prev.get("id"):
             actualizado["id"] = cand_id.strip()
             cambios_campos.append("id")
 
-        for campo in ("inicio", "fin", "todo_el_dia", "variocolor"):
-            if cand.get(campo) != prev.get(campo):
-                actualizado[campo] = cand[campo]
-                cambios_campos.append(campo)
+        for campo_url in ("fuente_url", "fuente_secundaria_url"):
+            prev_url = str(prev.get(campo_url) or "").strip()
+            cand_url = str(cand.get(campo_url) or "").strip()
+            if not prev_url and cand_url:
+                actualizado[campo_url] = cand_url
+                cambios_campos.append(campo_url)
+
+        if not es_confirmado:
+            for campo in ("inicio", "fin", "todo_el_dia", "variocolor"):
+                if cand.get(campo) != prev.get(campo):
+                    actualizado[campo] = cand[campo]
+                    cambios_campos.append(campo)
 
         for campo_lista in CAMPOS_LISTA_EVENTO_OPCIONALES:
             cand_lista = cand.get(campo_lista)
             if isinstance(cand_lista, list) and cand_lista:
                 prev_lista = prev.get(campo_lista) if isinstance(prev.get(campo_lista), list) else []
-                if cand_lista != prev_lista:
+                if not prev_lista:
                     actualizado[campo_lista] = cand_lista
                     cambios_campos.append(campo_lista)
 
