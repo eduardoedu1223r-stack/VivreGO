@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       # Falla en segundos, antes de descargar nada de PvPoke
       - name: Validar config/ y archivos del proyecto
         run: python scripts/validar.py fuentes
@@ -51,6 +55,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Restaurar caché de datos_pvpoke/
         uses: actions/cache@v4
@@ -131,6 +139,9 @@ jobs:
 
           echo "::error::Falló la descarga o validación de pvpoke/pvpoke y no existe un respaldo en caché válido con metadatos_pvpoke.json."
           exit 1
+
+      - name: Ejecutar pruebas de Calculadora IV
+        run: node --test tests/test_calculadora_iv.mjs
 
       - name: Validar proyecto (estricto con metadatos y frescura de PvPoke)
         run: python scripts/validar.py proyecto --strict-pvpoke

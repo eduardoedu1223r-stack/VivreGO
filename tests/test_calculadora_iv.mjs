@@ -1,0 +1,341 @@
+/**
+ * Suite de pruebas automáticas para la Calculadora de Rango PvP de VivreGO.
+ *
+ * Ejecución manual (requiere Node.js >= 18):
+ *   node --test tests/test_calculadora_iv.mjs
+ *
+ * Extrae y ejecuta el código real de `scripts/template.html` en un contexto VM
+ * aislado para verificar las fórmulas float32 (`Math.fround`), ligas, pisos de IV,
+ * casos borde y enlaces compartidos `#iv=...` sin duplicar la lógica.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const TEMPLATE_PATH = path.join(ROOT, "scripts", "template.html");
+const DEX_PATH = path.join(ROOT, "dist", "data", "dex.json");
+
+function createStubElement(id, initialValue = "") {
+  return {
+    id,
+    value: initialValue,
+    checked: false,
+    hidden: false,
+    innerHTML: "",
+    textContent: "",
+    options: [],
+    style: {},
+    dataset: {},
+    attributes: {},
+    setAttribute(k, v) {
+      this.attributes[k] = String(v);
+    },
+    getAttribute(k) {
+      return this.attributes[k] ?? null;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    scrollIntoView() {},
+    classList: {
+      toggle() {},
+    },
+  };
+}
+
+function loadCalculatorFromTemplate() {
+  const html = fs.readFileSync(TEMPLATE_PATH, "utf8");
+  const startMarker = "/* CALCULADORA DE RANGO PVP (PRECISIÓN FLOAT32) */";
+  const endMarker = "/* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */";
+  const startIdx = html.indexOf(startMarker);
+  const endIdx = html.indexOf(endMarker);
+  assert.ok(startIdx !== -1, "No se encontró el bloque de la Calculadora IV en scripts/template.html");
+  assert.ok(endIdx !== -1 && endIdx > startIdx, "No se encontró el marcador de fin del bloque IV");
+
+  const calcSource = html.slice(startIdx, endIdx);
+
+  const elements = {
+    dq: createStubElement("dq", ""),
+    dres: createStubElement("dres", ""),
+    ivr: createStubElement("ivr", ""),
+    a: createStubElement("a", "15"),
+    dd: createStubElement("dd", "15"),
+    p: createStubElement("p", "15"),
+    miniv: createStubElement("miniv", "0"),
+    xl: Object.assign(createStubElement("xl", ""), { checked: true }),
+    bb: Object.assign(createStubElement("bb", ""), { checked: false }),
+  };
+  elements.miniv.options = ["0", "2", "6", "10", "12"].map((v) => ({ value: v }));
+
+  const sandbox = {
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Boolean,
+    JSON,
+    encodeURIComponent,
+    decodeURIComponent,
+    parseInt,
+    isNaN,
+    requestAnimationFrame: (fn) => fn(),
+    location: { href: "https://vivrego.test/#iv" },
+    $: (id) => elements[id] || null,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? String(Number(v)) : "–"),
+    fmt: (n) => Number(n).toLocaleString("es"),
+    norm: (s) =>
+      String(s ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, ""),
+    DEX_STATE: "ready",
+    DEX: [
+      ["azumarill", "Azumarill", 112, 152, 225],
+      ["medicham", "Medicham", 121, 152, 155],
+      ["stunfisk_galarian", "Stunfisk de Galar", 144, 171, 240],
+      ["umbreon", "Umbreon", 126, 240, 216],
+      ["dialga", "Dialga", 275, 211, 205],
+      ["mewtwo", "Mewtwo", 300, 182, 214],
+    ],
+  };
+
+  const wrapped = `
+    ${calcSource}
+    globalThis.__IV_API__ = {
+      F32, CPI, cpm, LV, calcCp, statProd, league, realStatsAt,
+      buildIvShareUrl, applySharedIvSpec,
+      getSelId: () => SEL_ID,
+      setSelId: (id) => { SEL_ID = id; },
+      getLastLg: () => LAST_ACTIVE_IV_LG,
+    };
+  `;
+
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(wrapped, ctx, { filename: "scripts/template.html#calculadora-iv" });
+  return { api: ctx.__IV_API__, elements, sandbox };
+}
+
+const { api, elements, sandbox } = loadCalculatorFromTemplate();
+
+test("Consistencia con dist/data/dex.json cuando el build está presente", () => {
+  if (!fs.existsSync(DEX_PATH)) {
+    return;
+  }
+  const dex = JSON.parse(fs.readFileSync(DEX_PATH, "utf8"));
+  const byId = new Map(dex.map((row) => [row[0], row]));
+  const expectedBase = {
+    azumarill: [112, 152, 225],
+    medicham: [121, 152, 155],
+    stunfisk_galarian: [144, 171, 240],
+    umbreon: [126, 240, 216],
+    dialga: [275, 211, 205],
+  };
+  for (const [speciesId, stats] of Object.entries(expectedBase)) {
+    const row = byId.get(speciesId);
+    assert.ok(row, `Falta la especie ${speciesId} en dist/data/dex.json`);
+    assert.deepEqual(row.slice(2, 5), stats, `Estadísticas base distintas para ${speciesId}`);
+  }
+});
+
+test("Liga Super (1500 PC): Azumarill con XL (Nv. 50) y sin XL (Nv. 40)", () => {
+  const azumarill = [112, 152, 225];
+
+  const conXl = api.league(azumarill, 1500, [0, 15, 15], 50, 0);
+  assert.equal(conXl.n, 4096);
+  assert.equal(conXl.rank, 1);
+  assert.equal(conXl.me.l, 45.5);
+  assert.equal(conXl.me.cp, 1499);
+  assert.equal(conXl.me.p, 2451821.5);
+
+  const sinXl = api.league(azumarill, 1500, [8, 15, 15], 40, 0);
+  assert.equal(sinXl.n, 4096);
+  assert.equal(sinXl.rank, 1);
+  assert.equal(sinXl.me.l, 40);
+  assert.equal(sinXl.me.cp, 1500);
+  assert.equal(sinXl.me.p, 2365611.75);
+});
+
+test("Liga Super (1500 PC): Medicham con XL (Nv. 50) y con XL + Mejor Compañero (Nv. 51)", () => {
+  const medicham = [121, 152, 155];
+
+  const conXl = api.league(medicham, 1500, [5, 15, 15], 50, 0);
+  assert.equal(conXl.rank, 1);
+  assert.equal(conXl.me.l, 50);
+  assert.equal(conXl.me.cp, 1499);
+  assert.equal(conXl.me.p, 2109813.5);
+
+  const conMc = api.league(medicham, 1500, [4, 15, 14], 51, 0);
+  assert.equal(conMc.me.l, 51);
+  assert.equal(conMc.me.cp, 1500);
+  assert.equal(conMc.me.p, 2118052);
+  assert.equal(conMc.rank, 3);
+  assert.deepEqual(
+    { a: conMc.best.a, d: conMc.best.d, h: conMc.best.h, l: conMc.best.l, cp: conMc.best.cp, p: conMc.best.p },
+    { a: 4, d: 15, h: 15, l: 50.5, cp: 1496, p: 2120388.25 }
+  );
+});
+
+test("Liga Super y Ultra (Nv. 51): Stunfisk de Galar y Umbreon", () => {
+  const stunfiskG = [144, 171, 240];
+  const stGl = api.league(stunfiskG, 1500, [0, 12, 15], 50, 0);
+  assert.equal(stGl.rank, 1);
+  assert.equal(stGl.best.l, 27);
+  assert.equal(stGl.best.cp, 1498);
+  assert.equal(stGl.best.p, 2247427);
+
+  const stUl = api.league(stunfiskG, 2500, [15, 15, 15], 51, 0);
+  assert.equal(stUl.rank, 1);
+  assert.equal(stUl.me.l, 51);
+  assert.equal(stUl.me.cp, 2474);
+  assert.equal(stUl.me.p, 4543288.5);
+
+  const umbreon = [126, 240, 216];
+  const umGl = api.league(umbreon, 1500, [0, 15, 15], 50, 0);
+  assert.equal(umGl.rank, 1);
+  assert.equal(umGl.best.l, 27.5);
+  assert.equal(umGl.best.cp, 1500);
+  assert.equal(umGl.best.p, 2538669);
+
+  const umUl = api.league(umbreon, 2500, [15, 15, 15], 51, 0);
+  assert.equal(umUl.rank, 1);
+  assert.equal(umUl.me.l, 51);
+  assert.equal(umUl.me.cp, 2445);
+  assert.equal(umUl.me.p, 5009745.5);
+});
+
+test("Liga Master (Sin límite): Dialga Nv. 50, Nv. 51 y comparación 15/14/12 vs 15/15/15", () => {
+  const dialga = [275, 211, 205];
+
+  const ml50 = api.league(dialga, Infinity, [15, 15, 15], 50, 0);
+  assert.equal(ml50.rank, 1);
+  assert.equal(ml50.me.l, 50);
+  assert.equal(ml50.me.cp, 4565);
+  assert.equal(ml50.me.p, 8515163);
+
+  const ml51 = api.league(dialga, Infinity, [15, 15, 15], 51, 0);
+  assert.equal(ml51.rank, 1);
+  assert.equal(ml51.me.l, 51);
+  assert.equal(ml51.me.cp, 4620);
+  assert.equal(ml51.me.p, 8663631);
+
+  const mlSub = api.league(dialga, Infinity, [15, 14, 12], 50, 0);
+  assert.equal(mlSub.rank, 33);
+  assert.equal(mlSub.me.cp, 4524);
+  assert.equal(mlSub.me.p, 8385338.5);
+
+  const c50 = api.cpm(50);
+  const hundoStats = api.realStatsAt(dialga, [15, 15, 15], c50);
+  const subStats = api.realStatsAt(dialga, [15, 14, 12], c50);
+  assert.equal(subStats.a - hundoStats.a, 0);
+  assert.equal(subStats.d - hundoStats.d, api.F32(189.06748962402344) - api.F32(189.9077911376953));
+  assert.equal(subStats.h - hundoStats.h, -2);
+});
+
+test("Pisos de IV (miniv): 0, 2, 6, 10 y 12", () => {
+  const azumarill = [112, 152, 225];
+  for (const miniv of [0, 2, 6, 10, 12]) {
+    const r = api.league(azumarill, 1500, [0, 15, 15], 50, miniv);
+    assert.ok(r !== null);
+    assert.equal(r.n, (16 - miniv) ** 3);
+    assert.ok(r.best.a >= miniv && r.best.d >= miniv && r.best.h >= miniv);
+    if (miniv === 0) {
+      assert.ok(r.me);
+      assert.equal(r.rank, 1);
+    } else {
+      assert.equal(r.me, undefined);
+      assert.equal(r.rank, 0);
+    }
+  }
+});
+
+test("Tope de PC inalcanzable devuelve null sin lanzar errores", () => {
+  const mewtwo = [300, 182, 214];
+  const r = api.league(mewtwo, 10, [0, 0, 0], 50, 0);
+  assert.equal(r, null);
+});
+
+test("Piso mínimo de PS (10) y PC (10) en estadísticas mínimas", () => {
+  const c1 = api.cpm(1);
+  assert.equal(api.calcCp([0, 0, 0], [0, 0, 0], c1), 10);
+  const st = api.realStatsAt([0, 0, 0], [0, 0, 0], c1);
+  assert.equal(st.h, 10);
+  assert.equal(st.p, 0);
+});
+
+test("Empates en statProd: mismo rank y desempate de best por mayor cp y mayor a", () => {
+  const especieBase1 = [90, 74, 1];
+  const r15 = api.league(especieBase1, 52, [15, 15, 15], 50, 14);
+  const r14 = api.league(especieBase1, 52, [15, 15, 14], 50, 14);
+
+  assert.equal(r15.n, 8);
+  assert.equal(r15.me.l, 7.5);
+  assert.equal(r14.me.l, 7.5);
+  assert.equal(r15.me.p, 12277.048828125);
+  assert.equal(r14.me.p, 12277.048828125);
+  assert.equal(r15.rank, 1);
+  assert.equal(r14.rank, 1);
+
+  assert.equal(r15.me.cp, 52);
+  assert.equal(r14.me.cp, 50);
+  assert.ok(r15.me.cp > r14.me.cp);
+
+  assert.deepEqual([r14.best.a, r14.best.d, r14.best.h], [15, 15, 15]);
+  assert.equal(r14.best.cp, 52);
+
+  const idx15 = r14.top.findIndex((x) => x.a === 15 && x.d === 15 && x.h === 15);
+  const idx14 = r14.top.findIndex((x) => x.a === 15 && x.d === 15 && x.h === 14);
+  assert.equal(idx15, 0);
+  assert.equal(idx14, 1);
+  assert.ok(idx15 < idx14);
+});
+
+test("Enlaces compartidos (#iv=...): serialización y parseo redondo con buildIvShareUrl y applySharedIvSpec", () => {
+  api.setSelId("azumarill");
+  elements.a.value = "8";
+  elements.dd.value = "15";
+  elements.p.value = "15";
+  elements.miniv.value = "6";
+  elements.xl.checked = false;
+  elements.bb.checked = true;
+
+  const url = api.buildIvShareUrl("ultra");
+  assert.equal(url, "https://vivrego.test/#iv=ultra:azumarill:8-15-15?min=6&xl=0&bb=1");
+
+  // Reiniciar estado antes de aplicar el enlace
+  api.setSelId(null);
+  elements.a.value = "15";
+  elements.dd.value = "15";
+  elements.p.value = "15";
+  elements.miniv.value = "0";
+  elements.xl.checked = true;
+  elements.bb.checked = false;
+
+  api.applySharedIvSpec({ lg: "ultra", sid: "azumarill", ivs: [8, 15, 15] }, { min: "6", xl: "0", bb: "1" });
+  assert.equal(api.getSelId(), "azumarill");
+  assert.equal(api.getLastLg(), "ultra");
+  assert.equal(elements.a.value, "8");
+  assert.equal(elements.dd.value, "15");
+  assert.equal(elements.p.value, "15");
+  assert.equal(elements.miniv.value, "6");
+  assert.equal(elements.xl.checked, false);
+  assert.equal(elements.bb.checked, true);
+
+  // Rechazo controlado de liga inválida e IV fuera de rango
+  api.applySharedIvSpec({ lg: "copa_invalida", sid: "azumarill", ivs: [0, 15, 15] }, {});
+  assert.equal(api.getSelId(), null);
+  assert.match(elements.ivr.innerHTML, /err-box/);
+
+  api.applySharedIvSpec({ lg: "super", sid: "azumarill", ivs: [16, 15, 15] }, {});
+  assert.equal(api.getSelId(), null);
+  assert.match(elements.ivr.innerHTML, /err-box/);
+});

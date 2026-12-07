@@ -18,6 +18,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -27,6 +29,7 @@ CONFIG_DIR = ROOT / "config"
 SCRIPTS_DIR = ROOT / "scripts"
 PVPOKE_DIR = ROOT / "datos_pvpoke"
 DIST_DIR = ROOT / "dist"
+TEST_CALCULADORA_IV = ROOT / "tests" / "test_calculadora_iv.mjs"
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -645,6 +648,40 @@ def validar_datos(base, ruta_gm, config_dir=CONFIG_DIR, lista_errores=None, list
         avs.append("training/ ausente o vacío: el analizador de meta usará lo que haya (es opcional).")
 
 
+def validar_calculadora_iv(lista_errores=None, lista_avisos=None):
+    """Ejecuta `node --test tests/test_calculadora_iv.mjs` cuando Node.js está disponible (obligatorio en CI)."""
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
+    if not TEST_CALCULADORA_IV.is_file():
+        errs.append(f"Falta la suite de pruebas de la Calculadora IV ({TEST_CALCULADORA_IV}).")
+        return
+    node_bin = shutil.which("node")
+    en_ci = os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true"
+    if not node_bin:
+        msg = "No se encontró Node.js (`node`) para ejecutar tests/test_calculadora_iv.mjs."
+        if en_ci:
+            errs.append(msg)
+        else:
+            avs.append(f"{msg} (En local es opcional si no tienes Node.js instalado; en CI es obligatorio).")
+        return
+    try:
+        res = subprocess.run(
+            [node_bin, "--test", str(TEST_CALCULADORA_IV)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except OSError as exc:
+        errs.append(f"No se pudo ejecutar `node --test tests/test_calculadora_iv.mjs`: {exc}.")
+        return
+    except subprocess.TimeoutExpired:
+        errs.append("Tiempo de espera agotado al ejecutar `node --test tests/test_calculadora_iv.mjs`.")
+        return
+    if res.returncode != 0:
+        detalle = (res.stderr or res.stdout or "").strip()
+        errs.append(f"Fallaron las pruebas de la Calculadora IV (`node --test tests/test_calculadora_iv.mjs`):\n{detalle}")
+
+
 def _validar_plantilla(tpl_path, lista_errores=None, lista_avisos=None):
     """Marcadores obligatorios y alineación de los mapas de tipos plantilla <-> backend."""
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
@@ -934,6 +971,7 @@ def main():
         elif modo == "proyecto":
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
+            validar_calculadora_iv(lista_errores=errs, lista_avisos=avs)
         else:
             errs.append(f"Modo desconocido: {modo}")
 
