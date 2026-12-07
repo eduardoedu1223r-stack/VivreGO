@@ -1715,6 +1715,10 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             ev_out["estado"] = "provisional"
         if not isinstance(ev_out.get("fuente_url"), str):
             ev_out["fuente_url"] = ""
+        if not isinstance(ev_out.get("ultima_revision"), str):
+            ev_out["ultima_revision"] = ""
+        if not isinstance(ev_out.get("fuente_secundaria_url"), str):
+            ev_out["fuente_secundaria_url"] = ""
         eventos.append(ev_out)
     (data_dir / "eventos.json").write_text(
         json.dumps(eventos, ensure_ascii=False, separators=(",", ":")),

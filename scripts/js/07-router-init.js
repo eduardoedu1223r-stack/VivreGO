@@ -363,6 +363,12 @@ bindEl("cal-filters","onclick",e=>{
   if(evsEl)evsEl.scrollTop=0;
   render();
 });
+bindEl("cal-toggle-past","onclick",()=>{
+  SHOW_PAST_EVENTS=!SHOW_PAST_EVENTS;
+  const evsEl=$("evs");
+  if(evsEl)evsEl.scrollTop=0;
+  render();
+});
 bindEl("res","onclick",e=>{
   const copyBtn=e.target.closest("[data-copy-team]");
   if(copyBtn){

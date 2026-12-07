@@ -90,14 +90,17 @@
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2>Calendario de eventos</h2>
     <p class="sub">Eventos vigentes y próximos. Las horas son las de tu dispositivo. Toca un evento para ver los detalles.</p>
-    <div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
-      <button type="button" class="flt-btn" data-cal-filter="all" aria-pressed="true">Todos</button>
-      <button type="button" class="flt-btn" data-cal-filter="comunidad" aria-pressed="false">Día de la Comunidad</button>
-      <button type="button" class="flt-btn" data-cal-filter="incursion" aria-pressed="false">Incursiones</button>
-      <button type="button" class="flt-btn" data-cal-filter="max" aria-pressed="false">Combates Max</button>
-      <button type="button" class="flt-btn" data-cal-filter="destacada" aria-pressed="false">Hora destacada</button>
-      <button type="button" class="flt-btn" data-cal-filter="temporada" aria-pressed="false">Temporada</button>
-      <button type="button" class="flt-btn" data-cal-filter="evento" aria-pressed="false">Evento</button>
+    <div class="cal-toolbar">
+      <div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
+        <button type="button" class="flt-btn" data-cal-filter="all" aria-pressed="true">Todos</button>
+        <button type="button" class="flt-btn" data-cal-filter="comunidad" aria-pressed="false">Día de la Comunidad</button>
+        <button type="button" class="flt-btn" data-cal-filter="incursion" aria-pressed="false">Incursiones</button>
+        <button type="button" class="flt-btn" data-cal-filter="max" aria-pressed="false">Combates Max</button>
+        <button type="button" class="flt-btn" data-cal-filter="destacada" aria-pressed="false">Hora destacada</button>
+        <button type="button" class="flt-btn" data-cal-filter="temporada" aria-pressed="false">Temporada</button>
+        <button type="button" class="flt-btn" data-cal-filter="evento" aria-pressed="false">Evento</button>
+      </div>
+      <button type="button" class="flt-btn" id="cal-toggle-past" aria-pressed="false" hidden>Mostrar finalizados</button>
     </div>
     <ul class="list scroll-pane" id="evs"></ul>
   </section>

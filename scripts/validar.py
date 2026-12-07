@@ -60,6 +60,7 @@ from shared_config import (  # noqa: E402
     TIPOS_EVENTO_VALIDOS,
     leer_modulos_frontend,
     limite_ranking_desde_config,
+    validar_ultima_revision_evento,
     validar_url_fuente_evento,
 )
 
@@ -313,6 +314,16 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
                 errs.append(f"{et} ({titulo_ref}): «fuente_url» no válida ({url_msg}).")
             elif ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
                 errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «fuente_url» no vacía.")
+
+        if "fuente_secundaria_url" in ev:
+            sec_ok, sec_msg = validar_url_fuente_evento(ev["fuente_secundaria_url"])
+            if not sec_ok:
+                errs.append(f"{et} ({titulo_ref}): «fuente_secundaria_url» no válida ({sec_msg}).")
+
+        if "ultima_revision" in ev:
+            rev_ok, rev_msg = validar_ultima_revision_evento(ev["ultima_revision"])
+            if not rev_ok:
+                errs.append(f"{et} ({titulo_ref}): «ultima_revision» no válida ({rev_msg}).")
 
 
 def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):

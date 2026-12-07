@@ -8,7 +8,7 @@ Nunca sobrescribe `config/eventos.json`. Escribe:
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -30,6 +30,7 @@ from shared_config import (  # noqa: E402
     CAMPOS_OBLIGATORIOS_EVENTO,
     ESTADOS_EVENTO_VALIDOS,
     TIPOS_EVENTO_VALIDOS,
+    validar_ultima_revision_evento,
     validar_url_fuente_evento,
 )
 
@@ -418,6 +419,14 @@ def validar_evento_esquema(ev: dict) -> list[str]:
         errores.append(f"fuente_url inválida: {url_msg}")
     elif ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
         errores.append("Evento confirmado requiere fuente_url no vacía")
+    if "fuente_secundaria_url" in ev:
+        sec_ok, sec_msg = validar_url_fuente_evento(ev.get("fuente_secundaria_url"))
+        if not sec_ok:
+            errores.append(f"fuente_secundaria_url inválida: {sec_msg}")
+    if "ultima_revision" in ev:
+        rev_ok, rev_msg = validar_ultima_revision_evento(ev.get("ultima_revision"))
+        if not rev_ok:
+            errores.append(f"ultima_revision inválida: {rev_msg}")
     for lc in CAMPOS_LISTA_EVENTO_OPCIONALES:
         if lc in ev:
             val = ev[lc]
@@ -542,12 +551,15 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
     modificados: list[dict] = []
     sin_cambios: list[str] = []
     emparejados_actuales: set[int] = set()
+    now_rev = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     for cand in candidatos:
         idx = _buscar_indice_emparejamiento(cand, borrador, emparejados_actuales)
         if idx is None:
-            borrador.append(cand)
-            nuevos.append(cand)
+            nuevo_ev = dict(cand)
+            nuevo_ev["ultima_revision"] = now_rev
+            borrador.append(nuevo_ev)
+            nuevos.append(nuevo_ev)
             continue
 
         emparejados_actuales.add(idx)
@@ -574,6 +586,8 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
                     cambios_campos.append(campo_lista)
 
         if cambios_campos:
+            if any(c in ("inicio", "fin", "todo_el_dia", "titulo") for c in cambios_campos):
+                actualizado["ultima_revision"] = now_rev
             borrador[idx] = actualizado
             modificados.append({
                 "titulo": prev.get("titulo"),

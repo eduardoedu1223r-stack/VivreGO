@@ -28,21 +28,25 @@ function isValidHttpsUrl(raw){
   }
 }
 const isDateOnlyStr=str=>/^\d{4}-\d{2}-\d{2}$/.test(String(str||"").trim());
+const hasExplicitTimezoneOffset=str=>/(?:Z|[+-]\d{2}:?\d{2})$/i.test(String(str||"").trim());
+const isFullDayEvent=ev=>Boolean(ev&&(ev.todo_el_dia||(isDateOnlyStr(ev.inicio)&&isDateOnlyStr(ev.fin))));
 function parseIsoLocal(str,{endOfDay=false}={}){
   const s=String(str||"").trim();
-  if(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s))return new Date(s);
+  if(!s)return new Date(NaN);
+  if(hasExplicitTimezoneOffset(s))return new Date(s);
   const dateOnly=isDateOnlyStr(s);
-  const a=s.split(/[-T:]/).map(Number);
+  const a=s.split(/[-T: ]/).map(Number);
   if(dateOnly&&endOfDay){
     return new Date(a[0],(a[1]||1)-1,a[2]||1,23,59,59,999);
   }
   return new Date(a[0],(a[1]||1)-1,a[2]||1,a[3]||0,a[4]||0,a[5]||0);
 }
 function eventBounds(ev){
+  const fullDay=isFullDayEvent(ev);
   const s=parseIsoLocal(ev.inicio);
-  const endDateOnly=!ev.todo_el_dia&&isDateOnlyStr(ev.fin);
+  const endDateOnly=!fullDay&&isDateOnlyStr(ev.fin);
   const en=parseIsoLocal(ev.fin,{endOfDay:endDateOnly});
-  if(ev.todo_el_dia){
+  if(fullDay){
     s.setHours(0,0,0,0);
     en.setHours(0,0,0,0);
     en.setDate(en.getDate()+1);
@@ -57,14 +61,28 @@ const h12=d=>((d.getHours()%12)||12)+":"+String(d.getMinutes()).padStart(2,"0")+
 function formatEventTime(ev){
   const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin);
   const sameDay=s.getFullYear()===en.getFullYear()&&s.getMonth()===en.getMonth()&&s.getDate()===en.getDate();
-  if(ev.todo_el_dia){
-    if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}`;
-    return `Del ${fYr(s,en.getFullYear())} al ${fYr(en,s.getFullYear())}`;
+  if(isFullDayEvent(ev)){
+    if(sameDay)return `${DIAS[s.getDay()]} ${f(s)} · Todo el día`;
+    return `Del ${fYr(s,en.getFullYear())} al ${fYr(en,s.getFullYear())} · Todo el día`;
   }
-  if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)}`;
-  return `Del ${f(s)} (${h12(s)}) al ${f(en)} (${h12(en)})`;
+  const isGlobal=hasExplicitTimezoneOffset(ev.inicio)||hasExplicitTimezoneOffset(ev.fin);
+  const tzLabel=isGlobal?"Hora global (tu hora local)":"Hora local";
+  if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)} · ${tzLabel}`;
+  return `Del ${f(s)} (${h12(s)}) al ${f(en)} (${h12(en)}) · ${tzLabel}`;
+}
+function formatRevisionDate(raw){
+  if(typeof raw!=="string"||!raw.trim())return "";
+  const d=parseIsoLocal(raw.trim());
+  if(isNaN(d.getTime()))return "";
+  return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
+}
+function eventTemporalStatus(s,en,now){
+  if(now>=en)return{key:"done",label:"Finalizado",cls:"tag done"};
+  if(now>=s)return{key:"live",label:"En curso",cls:"tag ok"};
+  return{key:"next",label:"Próximo",cls:"tag"};
 }
 let ACTIVE_EVENTS=[];
+let SHOW_PAST_EVENTS=false;
 let MODAL_PREV_FOCUS=null;
 function sortedActiveEvents(now){
   return EVENTS
@@ -75,7 +93,7 @@ function sortedActiveEvents(now){
 function openEventModal(idx){
   const ev=EVENTS[idx];
   if(!ev)return;
-  const now=new Date(),{s}=eventBounds(ev),ti=tipoInfo(ev.tipo),isLive=now>=s;
+  const now=new Date(),{s,en}=eventBounds(ev),ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
   const dlg=$("ev-modal");
   if(document.activeElement instanceof HTMLElement){
     MODAL_PREV_FOCUS=document.activeElement;
@@ -102,11 +120,13 @@ function openEventModal(idx){
   const emptyNote=(!desc&&!pokemonHtml&&!movesHtml&&!bonosHtml&&!ticketHtml)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
+  const revTxt=formatRevisionDate(ev.ultima_revision);
+  const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
-  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
-  if(isValidHttpsUrl(ev.fuente_url)){
-    const actionsEl=$("evm-content").querySelector(".evm-actions");
-    if(actionsEl){
+  $("evm-content").innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}${movesHtml}${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  const actionsEl=$("evm-content").querySelector(".evm-actions");
+  if(actionsEl){
+    if(isValidHttpsUrl(ev.fuente_url)){
       const linkEl=document.createElement("a");
       linkEl.className="btn-sm";
       linkEl.href=ev.fuente_url.trim();
@@ -114,6 +134,15 @@ function openEventModal(idx){
       linkEl.rel="noopener noreferrer";
       linkEl.textContent="Ver fuente oficial ↗";
       actionsEl.appendChild(linkEl);
+    }
+    if(isValidHttpsUrl(ev.fuente_secundaria_url)){
+      const secEl=document.createElement("a");
+      secEl.className="btn-sm";
+      secEl.href=ev.fuente_secundaria_url.trim();
+      secEl.target="_blank";
+      secEl.rel="noopener noreferrer";
+      secEl.textContent="Ver guía / detalles ↗";
+      actionsEl.appendChild(secEl);
     }
   }
   dlg.showModal();
@@ -134,6 +163,15 @@ function formatIcsDateOnly(d){
   const m=String(d.getMonth()+1).padStart(2,"0");
   const day=String(d.getDate()).padStart(2,"0");
   return `${y}${m}${day}`;
+}
+function formatIcsLocal(d){
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  const hh=String(d.getHours()).padStart(2,"0");
+  const mm=String(d.getMinutes()).padStart(2,"0");
+  const ss=String(d.getSeconds()).padStart(2,"0");
+  return `${y}${m}${day}T${hh}${mm}${ss}`;
 }
 function formatIcsUtc(d){
   const y=d.getUTCFullYear();
@@ -184,6 +222,8 @@ function downloadEventIcs(idx){
   descParts.push("Fuente: VivreGO (Pokémon GO)");
   const slugTitle=norm(ev.titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"evento";
   const uid=`vivrego-${slugTitle}-${formatIcsDateOnly(s)}@vivrego`;
+  const fullDay=isFullDayEvent(ev);
+  const isGlobal=!fullDay&&(hasExplicitTimezoneOffset(ev.inicio)||hasExplicitTimezoneOffset(ev.fin));
   const lines=[
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -193,8 +233,8 @@ function downloadEventIcs(idx){
     "BEGIN:VEVENT",
     `UID:${uid}`,
     `DTSTAMP:${formatIcsUtc(new Date())}`,
-    ev.todo_el_dia?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:`DTSTART:${formatIcsUtc(s)}`,
-    ev.todo_el_dia?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:`DTEND:${formatIcsUtc(en)}`,
+    fullDay?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:(isGlobal?`DTSTART:${formatIcsUtc(s)}`:`DTSTART:${formatIcsLocal(s)}`),
+    fullDay?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:(isGlobal?`DTEND:${formatIcsUtc(en)}`:`DTEND:${formatIcsLocal(en)}`),
     `SUMMARY:${escapeIcsText(ev.titulo)}`,
     `CATEGORIES:${escapeIcsText(ti.label)}`,
     `DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`,
@@ -229,9 +269,9 @@ function news(){
     return;
   }
   const calSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
-  $("news").innerHTML=featured.map(({ev,idx,s})=>{
-    const ti=tipoInfo(ev.tipo),isLive=now>=s;
-    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}${isLive?'<span class="tag ok">En curso</span>':""}</div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
+  $("news").innerHTML=featured.map(({ev,idx,s,en})=>{
+    const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
+    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
   }).join("");
 }
 function render(){
@@ -244,22 +284,39 @@ function render(){
     return;
   }
   const now=new Date();
-  ACTIVE_EVENTS=sortedActiveEvents(now);
+  const parsed=EVENTS
+    .map((ev,idx)=>({ev,idx,...eventBounds(ev)}))
+    .filter(x=>!isNaN(x.s)&&!isNaN(x.en));
+  ACTIVE_EVENTS=parsed
+    .filter(x=>x.en>now)
+    .sort((a,b)=>a.s-b.s||a.en-b.en||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
+  const pastEvents=parsed
+    .filter(x=>x.en<=now)
+    .sort((a,b)=>b.en-a.en||b.s-a.s||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
+  const pastBtn=$("cal-toggle-past");
+  if(pastBtn){
+    pastBtn.hidden=pastEvents.length===0;
+    pastBtn.setAttribute("aria-pressed",SHOW_PAST_EVENTS?"true":"false");
+    pastBtn.textContent=SHOW_PAST_EVENTS
+      ?"Ocultar finalizados"
+      :`Mostrar finalizados (${pastEvents.length})`;
+  }
+  const sourceList=SHOW_PAST_EVENTS?ACTIVE_EVENTS.concat(pastEvents):ACTIVE_EVENTS;
   const filtered=CAL_FILTER==="all"
-    ?ACTIVE_EVENTS
-    :ACTIVE_EVENTS.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
-  if(!ACTIVE_EVENTS.length){
+    ?sourceList
+    :sourceList.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
+  if(!sourceList.length){
     $("evs").innerHTML='<li class="mu">No hay eventos vigentes ni próximos cargados.</li>';
     return;
   }
   if(!filtered.length){
     const fltLabel=(TIPO_META[CAL_FILTER]&&TIPO_META[CAL_FILTER].label)||CAL_FILTER;
-    $("evs").innerHTML=`<li class="mu">No hay eventos vigentes en la categoría «${esc(fltLabel)}».</li>`;
+    $("evs").innerHTML=`<li class="mu">No hay eventos en la categoría «${esc(fltLabel)}».</li>`;
     return;
   }
-  $("evs").innerHTML=filtered.map(({ev,idx,s})=>{
-    const ti=tipoInfo(ev.tipo),isLive=now>=s;
-    return `<li class="ev ${isLive?"live":"next"} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="tag ${isLive?"ok":""}">${isLive?"En curso":"Próximo"}</span></div></li>`;
+  $("evs").innerHTML=filtered.map(({ev,idx,s,en})=>{
+    const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
+    return `<li class="ev ${esc(tStatus.key)} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div></li>`;
   }).join("");
 }
 function tick(){

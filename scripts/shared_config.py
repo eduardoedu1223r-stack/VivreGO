@@ -8,7 +8,9 @@ Se importa con `import shared_config` o `import shared_config_5` (los scripts vi
 que ya está en sys.path cuando se ejecuta el build o el validador). No tiene efectos secundarios
 al importarse.
 """
+from datetime import datetime
 import importlib.util
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -187,6 +189,29 @@ ESTADOS_EVENTO_VALIDOS = ("confirmado", "provisional")
 CAMPOS_BOOL_EVENTO = ("todo_el_dia", "destacado", "variocolor")
 CAMPOS_LISTA_EVENTO_OPCIONALES = ("bonos", "pokemon", "ataques_destacados", "bonos_ticket")
 _BOOL_TEXTO = {"true": True, "false": False}
+
+
+_ISO_REV_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$"
+)
+
+
+def validar_ultima_revision_evento(valor):
+    """Valida `ultima_revision`: cadena vacía o fecha/hora ISO 8601 válida."""
+    if not isinstance(valor, str):
+        return False, "debe ser una cadena de texto"
+    if valor == "":
+        return True, ""
+    texto = valor.strip()
+    if texto != valor or not _ISO_REV_RE.match(texto):
+        return False, "debe ser una fecha/hora ISO 8601 válida (YYYY-MM-DD o YYYY-MM-DDTHH:MM:SSZ)"
+    if texto.endswith(("Z", "z")):
+        texto = texto[:-1] + "+00:00"
+    try:
+        datetime.fromisoformat(texto)
+    except ValueError:
+        return False, "fecha/hora ISO 8601 inválida"
+    return True, ""
 
 
 def validar_url_fuente_evento(valor):
