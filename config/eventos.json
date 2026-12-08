@@ -13,7 +13,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Tropical Paradise",
@@ -27,7 +29,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora destacada: Wimpod",
@@ -46,7 +50,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Día de Combates Max: Inteleon Gigamax",
@@ -71,7 +77,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Lunes Max: Deino",
@@ -88,7 +96,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Pokémon Champions Celebration",
@@ -102,7 +112,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora de incursiones (jefe sin anunciar)",
@@ -116,7 +128,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora destacada: Starly",
@@ -133,7 +147,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Minior Showers: Geminids",
@@ -153,7 +169,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 1)",
@@ -170,7 +188,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 2)",
@@ -187,7 +207,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Lunes Max: Eevee",
@@ -204,7 +226,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora de incursiones: Ho-Oh",
@@ -221,7 +245,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora destacada: Bergmite",
@@ -238,7 +264,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Día especial de incursiones (Clones)",
@@ -255,7 +283,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Lunes Max: Sandshrew de Alola",
@@ -272,7 +302,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Winter Holiday 2026",
@@ -286,7 +318,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora de incursiones: Lugia",
@@ -303,7 +337,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora destacada: Delibird",
@@ -320,7 +356,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Día de eclosiones (Hatch Day)",
@@ -336,7 +374,9 @@
     ],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Lunes Max: Magikarp",
@@ -353,7 +393,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -372,7 +414,9 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   },
   {
     "titulo": "Hora destacada: Plusle y Minun",
@@ -390,6 +434,8 @@
     "bonos": [],
     "estado": "provisional",
     "fuente_url": "",
-    "fuente": "Pokémon GO Live"
+    "fuente": "Pokémon GO Live",
+    "fuente_secundaria_url": null,
+    "ultima_revision": null
   }
 ]

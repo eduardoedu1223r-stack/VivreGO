@@ -691,7 +691,7 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
     modificados: list[dict] = []
     sin_cambios: list[str] = []
     emparejados_actuales: set[int] = set()
-    now_rev = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_rev = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     for cand in candidatos:
         idx = _buscar_indice_emparejamiento(cand, borrador, emparejados_actuales)

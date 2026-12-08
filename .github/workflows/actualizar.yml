@@ -4,17 +4,15 @@ on:
   schedule:
     - cron: "0 9 * * 1,4"        # lunes y jueves, 09:00 UTC
   workflow_dispatch:
-  push:                           # al editar eventos, config o scripts en main: validar y reconstruir
+  push:                           # al editar eventos, guías, config, scripts o tests en main: validar y reconstruir
     branches: [main]
     paths:
-      - "config/eventos.json"
-      - "config/config.json"
+      - "config/**"
       - "scripts/**"
       - "tests/**"
   pull_request:                   # al proponer cambios en una rama: validar completo sin publicar
     paths:
-      - "config/eventos.json"
-      - "config/config.json"
+      - "config/**"
       - "scripts/**"
       - "tests/**"
 
@@ -130,8 +128,10 @@ jobs:
           echo "::error::Falló la descarga o validación de pvpoke/pvpoke y no existe un respaldo en caché válido con metadatos_pvpoke.json."
           exit 1
 
-      - name: Ejecutar pruebas de Calculadora IV
-        run: node --test tests/test_calculadora_iv.mjs
+      - name: Ejecutar pruebas automatizadas (Python y Node)
+        run: |
+          python -m unittest discover -s tests -p "test_*.py"
+          npm test
 
       - name: Validar proyecto (estricto con metadatos y frescura de PvPoke)
         run: python scripts/validar.py proyecto --strict-pvpoke

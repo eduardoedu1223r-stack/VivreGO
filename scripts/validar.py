@@ -227,11 +227,12 @@ def validar_config(config_dir=CONFIG_DIR, lista_errores=None):
                 )
 
 
-def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
-    errs, _ = _resolver_destino_listas(lista_errores, None)
+def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_avisos=None):
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
     if not isinstance(eventos, list):
         errs.append(f"{etiqueta_archivo}: debe ser una lista [ ... ].")
         return
+    provisionales = 0
     for i, ev in enumerate(eventos, 1):
         et = f"{etiqueta_archivo}, evento #{i}"
         if not isinstance(ev, dict):
@@ -304,9 +305,11 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
             est_val = ev["estado"]
             if not isinstance(est_val, str) or est_val not in ESTADOS_EVENTO_VALIDOS:
                 errs.append(
-                    f"{et} ({titulo_ref}): «estado» no válido {est_val!r} "
+                    f"{etiqueta_archivo if False else et} ({titulo_ref}): «estado» no válido {est_val!r} "
                     f"(permitidos: {', '.join(ESTADOS_EVENTO_VALIDOS)})."
                 )
+            elif est_val == "provisional":
+                provisionales += 1
 
         if "fuente_url" in ev:
             url_ok, url_msg = validar_url_fuente_evento(ev["fuente_url"])
@@ -324,6 +327,13 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None):
             rev_ok, rev_msg = validar_ultima_revision_evento(ev["ultima_revision"])
             if not rev_ok:
                 errs.append(f"{et} ({titulo_ref}): «ultima_revision» no válida ({rev_msg}).")
+        if ev.get("estado") == "confirmado" and not str(ev.get("ultima_revision") or "").strip():
+            errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «ultima_revision» no vacía.")
+
+    if provisionales > 0:
+        avs.append(
+            f"{etiqueta_archivo}: {provisionales} evento(s) con estado 'provisional' pendientes de confirmación."
+        )
 
 
 def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
@@ -334,13 +344,13 @@ def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None
     else:
         eventos = cargar_json(ruta, "config/eventos.json", lista_errores=errs)
         if eventos is not None:
-            _validar_lista_eventos(eventos, "config/eventos.json", lista_errores=errs)
+            _validar_lista_eventos(eventos, "config/eventos.json", lista_errores=errs, lista_avisos=avs)
 
     ruta_borrador = Path(config_dir) / "eventos_borrador.json"
     if ruta_borrador.exists():
         borrador = cargar_json(ruta_borrador, "config/eventos_borrador.json", lista_errores=errs)
         if borrador is not None:
-            _validar_lista_eventos(borrador, "config/eventos_borrador.json", lista_errores=errs)
+            _validar_lista_eventos(borrador, "config/eventos_borrador.json", lista_errores=errs, lista_avisos=avs)
 
 
 def validar_guias(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):

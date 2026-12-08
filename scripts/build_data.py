@@ -2254,12 +2254,18 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             ev_out["estado"] = "provisional"
         if not isinstance(ev_out.get("fuente"), str) or not ev_out["fuente"].strip():
             ev_out["fuente"] = "Pokémon GO Live"
-        if not isinstance(ev_out.get("fuente_url"), str):
-            ev_out["fuente_url"] = ""
-        if not isinstance(ev_out.get("ultima_revision"), str):
-            ev_out["ultima_revision"] = ""
-        if not isinstance(ev_out.get("fuente_secundaria_url"), str):
-            ev_out["fuente_secundaria_url"] = ""
+        if ev_out.get("fuente_url") is not None and not isinstance(ev_out.get("fuente_url"), str):
+            ev_out["fuente_url"] = None
+        elif "fuente_url" not in ev_out:
+            ev_out["fuente_url"] = None
+        if ev_out.get("ultima_revision") is not None and not isinstance(ev_out.get("ultima_revision"), str):
+            ev_out["ultima_revision"] = None
+        elif "ultima_revision" not in ev_out:
+            ev_out["ultima_revision"] = None
+        if ev_out.get("fuente_secundaria_url") is not None and not isinstance(ev_out.get("fuente_secundaria_url"), str):
+            ev_out["fuente_secundaria_url"] = None
+        elif "fuente_secundaria_url" not in ev_out:
+            ev_out["fuente_secundaria_url"] = None
         for campo_opc in ("apariciones", "ataques_destacados", "ventajas_utilidad"):
             if not isinstance(ev_out.get(campo_opc), list):
                 ev_out[campo_opc] = []

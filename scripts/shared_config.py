@@ -204,11 +204,11 @@ _ISO_REV_RE = re.compile(
 
 
 def validar_ultima_revision_evento(valor):
-    """Valida `ultima_revision`: cadena vacía o fecha/hora ISO 8601 válida."""
-    if not isinstance(valor, str):
-        return False, "debe ser una cadena de texto"
-    if valor == "":
+    """Valida `ultima_revision`: None, cadena vacía o fecha/hora ISO 8601 válida."""
+    if valor is None or valor == "":
         return True, ""
+    if not isinstance(valor, str):
+        return False, "debe ser una cadena de texto o null"
     texto = valor.strip()
     if texto != valor or not _ISO_REV_RE.match(texto):
         return False, "debe ser una fecha/hora ISO 8601 válida (YYYY-MM-DD o YYYY-MM-DDTHH:MM:SSZ)"
@@ -222,11 +222,11 @@ def validar_ultima_revision_evento(valor):
 
 
 def validar_url_fuente_evento(valor):
-    """Valida `fuente_url` de un evento: cadena vacía o URL https:// válida sin espacios."""
-    if not isinstance(valor, str):
-        return False, "debe ser una cadena de texto"
-    if valor == "":
+    """Valida `fuente_url` de un evento: None, cadena vacía o URL https:// válida sin espacios."""
+    if valor is None or valor == "":
         return True, ""
+    if not isinstance(valor, str):
+        return False, "debe ser una cadena de texto o null"
     if valor != valor.strip() or any(ch.isspace() for ch in valor):
         return False, "no debe contener espacios"
     parsed = urlparse(valor)

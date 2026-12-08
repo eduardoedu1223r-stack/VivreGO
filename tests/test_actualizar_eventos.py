@@ -11,6 +11,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import actualizar_eventos_borrador as mod  # noqa: E402
+import validar as val_mod  # noqa: E402
 
 
 class ActualizarEventosBorradorTests(unittest.TestCase):
@@ -178,6 +179,83 @@ class ActualizarEventosBorradorTests(unittest.TestCase):
 
         items_html = mod._parsear_leekduck_html("<html><body><a class='event-item-link'><h3>Sin fecha</h3></a>")
         self.assertEqual(items_html, [])
+
+    def test_fusion_preserva_metadatos_confirmados_sin_degradar(self) -> None:
+        actuales = [
+            {
+                "id": "ev-confirmado",
+                "titulo": "Día de la Comunidad: Totodile",
+                "tipo": "comunidad",
+                "inicio": "2026-12-20T14:00:00",
+                "fin": "2026-12-20T17:00:00",
+                "todo_el_dia": False,
+                "destacado": True,
+                "variocolor": True,
+                "descripcion": "Evento confirmado manualmente.",
+                "estado": "confirmado",
+                "fuente_url": "https://pokemongolive.com/post/community-day-totodile",
+                "fuente_secundaria_url": "https://leekduck.com/events/totodile-cd/",
+                "ultima_revision": "2026-12-08",
+            }
+        ]
+        cand = {
+            "id": "ev-confirmado",
+            "titulo": "Día de la Comunidad: Totodile",
+            "tipo": "comunidad",
+            "inicio": "2026-12-20T15:00:00",
+            "fin": "2026-12-20T18:00:00",
+            "todo_el_dia": False,
+            "destacado": True,
+            "variocolor": False,
+            "descripcion": "Texto externo",
+            "estado": "provisional",
+            "fuente_url": "",
+            "fuente_secundaria_url": "https://leekduck.com/events/otra-url/",
+        }
+        borrador, _ = mod._fusionar_eventos(actuales, [cand])
+        ev = borrador[0]
+        self.assertEqual(ev["estado"], "confirmado")
+        self.assertEqual(ev["fuente_url"], "https://pokemongolive.com/post/community-day-totodile")
+        self.assertEqual(ev["fuente_secundaria_url"], "https://leekduck.com/events/totodile-cd/")
+        self.assertEqual(ev["ultima_revision"], "2026-12-08")
+        self.assertEqual(ev["inicio"], "2026-12-20T14:00:00")
+
+    def test_validar_eventos_confirmado_estricto_y_provisional_con_aviso(self) -> None:
+        base_ev = {
+            "titulo": "Evento prueba",
+            "tipo": "evento",
+            "inicio": "2026-12-20T10:00:00",
+            "fin": "2026-12-20T18:00:00",
+            "todo_el_dia": False,
+            "destacado": False,
+            "variocolor": False,
+            "descripcion": "Descripción de prueba.",
+            "estado": "confirmado",
+            "fuente_url": "https://pokemongolive.com/post/prueba",
+            "fuente_secundaria_url": None,
+            "ultima_revision": "2026-12-08",
+        }
+
+        errs_ok, avs_ok = [], []
+        val_mod._validar_lista_eventos([base_ev], "test.json", lista_errores=errs_ok, lista_avisos=avs_ok)
+        self.assertEqual(errs_ok, [])
+        self.assertEqual(avs_ok, [])
+
+        sin_fuente = dict(base_ev, fuente_url="")
+        errs_sf, _ = [], []
+        val_mod._validar_lista_eventos([sin_fuente], "test.json", lista_errores=errs_sf)
+        self.assertTrue(any("fuente_url" in e for e in errs_sf))
+
+        sin_rev = dict(base_ev, ultima_revision=None)
+        errs_sr, _ = [], []
+        val_mod._validar_lista_eventos([sin_rev], "test.json", lista_errores=errs_sr)
+        self.assertTrue(any("ultima_revision" in e for e in errs_sr))
+
+        provisional = dict(base_ev, estado="provisional", fuente_url=None, ultima_revision=None)
+        errs_p, avs_p = [], []
+        val_mod._validar_lista_eventos([provisional], "test.json", lista_errores=errs_p, lista_avisos=avs_p)
+        self.assertEqual(errs_p, [])
+        self.assertTrue(any("provisional" in a for a in avs_p))
 
 
 if __name__ == "__main__":

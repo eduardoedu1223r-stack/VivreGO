@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 jobs:
   borrador-eventos:
@@ -39,3 +40,60 @@ jobs:
             config/eventos_borrador_resumen.md
             config/eventos_borrador_resumen.json
           retention-days: 30
+
+      - name: Crear o actualizar Pull Request de borrador de eventos
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVOS=(
+            "config/eventos.json"
+            "config/eventos_borrador.json"
+            "config/eventos_borrador_resumen.md"
+            "config/eventos_borrador_resumen.json"
+          )
+          if [ -z "$(git status --porcelain -- "${ARCHIVOS[@]}")" ]; then
+            echo "Sin cambios en borradores ni en eventos.json; no se crea Pull Request."
+            exit 0
+          fi
+
+          RAMA="bot/eventos-borrador"
+          git config user.name "vivrego-bot"
+          git config user.email "bot@users.noreply.github.com"
+
+          git checkout -B "$RAMA"
+          git add -- "${ARCHIVOS[@]}"
+          if git diff --cached --quiet; then
+            echo "Sin diferencias reales para comprometer."
+            exit 0
+          fi
+
+          git commit -m "chore(eventos): actualizar borrador de eventos para revisión"
+          git push --force-with-lease origin "HEAD:$RAMA"
+
+          CUERPO_FILE="$(mktemp)"
+          {
+            echo "Pull Request automático generado por \`actualizar_eventos_borrador.py\` para revisión manual antes de aprobar."
+            echo ""
+            echo "- No modifica ni sobrescribe eventos con \`estado: \"confirmado\"\`."
+            echo "- Revisa los eventos nuevos o con \`estado: \"provisional\"\` antes de fusionar a \`main\`."
+            echo ""
+            if [ -s config/eventos_borrador_resumen.md ]; then
+              cat config/eventos_borrador_resumen.md
+            fi
+          } > "$CUERPO_FILE"
+
+          PR_EXISTENTE="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$PR_EXISTENTE" ]; then
+            gh pr edit "$PR_EXISTENTE" \
+              --title "Revisión de borrador de eventos" \
+              --body-file "$CUERPO_FILE"
+          else
+            gh pr create \
+              --base main \
+              --head "$RAMA" \
+              --title "Revisión de borrador de eventos" \
+              --body-file "$CUERPO_FILE"
+          fi
