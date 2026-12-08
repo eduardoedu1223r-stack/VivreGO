@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vivrego.eduardoedu1223r.workers.dev/sitemap.xml
