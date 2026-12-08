@@ -1467,6 +1467,24 @@ def _serializar_boot_json(boot_dict):
     return payload.replace("</", r"<\/")
 
 
+def _json_ld_script(payload_dict):
+    payload = json.dumps(payload_dict, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
+def _compactar_html(html_txt):
+    """Elimina indentación y líneas vacías redundantes fuera de <pre> y <script>."""
+    bloques = re.split(r"(<pre\b.*?</pre>|<script\b.*?</script>)", html_txt, flags=re.S | re.I)
+    out = []
+    for idx, bloque in enumerate(bloques):
+        if idx % 2 == 1:
+            out.append(bloque)
+            continue
+        lineas = [ln.strip() for ln in bloque.splitlines() if ln.strip()]
+        out.append("\n".join(lineas))
+    return "\n".join(part for part in out if part) + "\n"
+
+
 def _escribir_pagina_copa(
     shell_html,
     dist_dir,
@@ -1489,7 +1507,17 @@ def _escribir_pagina_copa(
 
     page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
     canonical_url = f"{site_url.rstrip('/')}/copa-{slug_copa}/"
+    base_url = f"{site_url.rstrip('/')}/"
     ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
+    json_ld_html = _json_ld_script({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+            {"@type": "ListItem", "position": 2, "name": "Rankings PvP", "item": f"{base_url}#ranking"},
+            {"@type": "ListItem", "position": 3, "name": titulo_formato, "item": canonical_url},
+        ],
+    })
     boot_json = _serializar_boot_json({
         "ts": ts,
         "dataBase": "../",
@@ -1500,18 +1528,362 @@ def _escribir_pagina_copa(
         "pvpokeMeta": pvpoke_meta,
     })
 
-    html_copa = (
+    html_copa = _compactar_html(
         shell_html
         .replace("__TS__", h(ts))
         .replace("__LIC__", h(licencia))
         .replace("__ASSETS_BASE__", "../assets/")
         .replace("__BOOT_JSON__", boot_json)
+        .replace("<!--__JSON_LD__-->", json_ld_html)
         .replace("__PAGE_TITLE__", h(page_title))
         .replace("__PAGE_DESC__", h(desc_formato))
         .replace("__CANONICAL_URL__", h(canonical_url))
         .replace("__SSR_GRID__", ssr_html)
     )
     (carpeta_copa / "index.html").write_text(html_copa, encoding="utf-8")
+
+
+PAGINAS_HERRAMIENTAS = (
+    {
+        "slug": "calculadora-iv",
+        "initView": "iv",
+        "sectionId": "view-iv",
+        "breadcrumb": "Calculadora de Rango IV",
+        "title": "Calculadora de Rango IV PvP para Pokémon GO — VivreGO",
+        "desc": "Calcula el puesto exacto (#1 a #4096), nivel, PC y producto de estadísticas en Liga Súper, Ultra y Master para Pokémon GO.",
+        "intro": "Herramienta especializada para calcular el rango IV (#1 a #4096) con precisión float32 oficial de Pokémon GO, incluyendo pisos de IV, Caramelos XL (nivel 50) y Mejor Compañero (nivel 51).",
+    },
+    {
+        "slug": "analizador-equipos",
+        "initView": "equipo",
+        "sectionId": "view-equipo",
+        "breadcrumb": "Analizador de Equipos",
+        "title": "Analizador de Equipos PvP para Pokémon GO — VivreGO",
+        "desc": "Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.",
+        "intro": "Analiza la sinergia de tu trío en Liga Súper, Ultra, Master o Copas temáticas: ritmo de energía, amenazas sin respuesta y comparativa directa de cambios.",
+    },
+    {
+        "slug": "calculadora-tipos",
+        "initView": "tipos",
+        "sectionId": "view-tipos",
+        "breadcrumb": "Calculadora de Tipos",
+        "title": "Calculadora de Tipos y Debilidades en Pokémon GO — VivreGO",
+        "desc": "Consulta multiplicadores defensivos y ofensivos exactos (×2,56, ×1,60, ×0,625, ×0,39, ×0,24) y compara combinaciones de tipos.",
+        "intro": "Comprueba resistencias dobles e inmunidades convertidas en ×0,39 en Pokémon GO, evalúa cobertura ofensiva dual y compara combinaciones de tipos lado a lado.",
+    },
+    {
+        "slug": "calendario-eventos",
+        "initView": "calendario",
+        "sectionId": "view-calendario",
+        "breadcrumb": "Calendario de Eventos",
+        "title": "Calendario de Eventos de Pokémon GO — VivreGO",
+        "desc": "Consulta fechas, horarios locales o globales, bonificaciones, ataques destacados y exporta eventos .ics para Pokémon GO.",
+        "intro": "Sigue los próximos Días de la Comunidad, Horas Destacadas, Combates Max e Incursiones con su estado de confirmación, fuente y descarga directa a tu calendario (.ics).",
+    },
+)
+
+
+def _escribir_pagina_herramienta(
+    shell_html,
+    dist_dir,
+    tool_info,
+    ts,
+    licencia,
+    ranking_limit,
+    extra_leagues_meta,
+    pvpoke_meta,
+    site_url=DEFAULT_SITE_URL,
+):
+    """Genera dist/<slug>/index.html para una herramienta principal con SEO propio y sin duplicar SSR de portada."""
+    slug = tool_info["slug"]
+    carpeta = dist_dir / slug
+    carpeta.mkdir(parents=True, exist_ok=True)
+
+    base_url = f"{site_url.rstrip('/')}/"
+    canonical_url = f"{base_url}{slug}/"
+    json_ld_html = _json_ld_script({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebApplication",
+                "name": tool_info["title"],
+                "url": canonical_url,
+                "description": tool_info["desc"],
+                "applicationCategory": "GameApplication",
+                "operatingSystem": "All",
+                "inLanguage": "es",
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+                    {"@type": "ListItem", "position": 2, "name": tool_info["breadcrumb"], "item": canonical_url},
+                ],
+            },
+        ],
+    })
+    boot_json = _serializar_boot_json({
+        "ts": ts,
+        "dataBase": "../",
+        "initView": tool_info["initView"],
+        "rankingLimit": ranking_limit,
+        "extraLeagues": extra_leagues_meta,
+        "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
+        "pvpokeMeta": pvpoke_meta,
+    })
+
+    html_tool = (
+        shell_html
+        .replace("__TS__", h(ts))
+        .replace("__LIC__", h(licencia))
+        .replace("__ASSETS_BASE__", "../assets/")
+        .replace("__BOOT_JSON__", boot_json)
+        .replace("<!--__JSON_LD__-->", json_ld_html)
+        .replace("__PAGE_TITLE__", h(tool_info["title"]))
+        .replace("__PAGE_DESC__", h(tool_info["desc"]))
+        .replace("__CANONICAL_URL__", h(canonical_url))
+        .replace("__SSR_GRID__", '<p class="mu">Selecciona una liga para cargar el ranking.</p>')
+    )
+    # Oculta #view-inicio y muestra directamente la sección de la herramienta en el HTML estático.
+    html_tool = html_tool.replace('<section id="view-inicio" class="view">', '<section id="view-inicio" class="view" hidden>', 1)
+    sec_id = tool_info["sectionId"]
+    intro_box = f'<div class="box" style="margin:0 0 14px;padding:10px 14px"><p class="mu" style="margin:0">{h(tool_info["intro"])}</p></div>'
+    html_tool = html_tool.replace(
+        f'<section id="{sec_id}" class="view" hidden>',
+        f'<section id="{sec_id}" class="view">\n    {intro_box}',
+        1,
+    )
+    (carpeta / "index.html").write_text(_compactar_html(html_tool), encoding="utf-8")
+
+
+def _render_editorial_shell(
+    *,
+    title,
+    desc,
+    canonical_url,
+    css_href,
+    json_ld_dict,
+    body_html,
+    ts,
+    licencia,
+):
+    """Plantilla editorial ligera para /guias/ sin paneles SPA ocultos ni window.__VIVREGO_BOOT__."""
+    json_ld_html = _json_ld_script(json_ld_dict)
+    raw_html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="{h(desc)}">
+<meta name="theme-color" content="#eef3ef" id="meta-theme-color">
+<link rel="canonical" href="{h(canonical_url)}">
+<meta property="og:title" content="{h(title)}">
+<meta property="og:description" content="{h(desc)}">
+<meta property="og:url" content="{h(canonical_url)}">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{h(title)}">
+<meta name="twitter:description" content="{h(desc)}">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
+<title>{h(title)}</title>
+<script>
+(()=>{{
+  try{{
+    const saved=localStorage.getItem("vivrego:theme");
+    if(saved==="dark"||saved==="light"){{
+      document.documentElement.dataset.theme=saved;
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content=saved==="dark"?"#0f1a2e":"#eef3ef";
+    }}else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){{
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content="#0f1a2e";
+    }}
+  }}catch(_){{}}
+}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{h(css_href)}">
+{json_ld_html}
+</head>
+<body>
+<header class="wrap top">
+  <a href="/" class="logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L19 5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>VivreGO</a>
+  <div class="top-right">
+    <nav aria-label="Secciones">
+      <a href="/">Inicio</a>
+      <a href="/calendario-eventos/">Calendario</a>
+      <a href="/calculadora-iv/">Calculadora IV</a>
+      <a href="/analizador-equipos/">Equipo</a>
+      <a href="/calculadora-tipos/">Tipos</a>
+      <a href="/#ranking">Ranking</a>
+      <a href="/guias/" aria-current="page">Guías</a>
+    </nav>
+    <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
+  </div>
+</header>
+<main class="wrap">
+{body_html}
+</main>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span>Datos actualizados el {h(ts)}.</span>
+<details><summary>Licencia de PvPoke (MIT)</summary><pre>{h(licencia)}</pre></details></div></footer>
+<script>
+(()=>{{
+  const KEY="vivrego:theme";
+  const btn=document.getElementById("theme-toggle");
+  const isDark=()=>{{
+    const ex=document.documentElement.dataset.theme;
+    if(ex==="dark"||ex==="light")return ex==="dark";
+    return Boolean(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }};
+  const sync=()=>{{
+    if(!btn)return;
+    const d=isDark();
+    btn.textContent=d?"☀ Claro":"☾ Oscuro";
+    btn.setAttribute("aria-pressed",d?"true":"false");
+    const m=document.getElementById("meta-theme-color");
+    if(m)m.content=d?"#0f1a2e":"#eef3ef";
+  }};
+  sync();
+  if(btn)btn.addEventListener("click",()=>{{
+    const next=isDark()?"light":"dark";
+    document.documentElement.dataset.theme=next;
+    try{{localStorage.setItem(KEY,next)}}catch(_){{}}
+    sync();
+  }});
+}})();
+</script>
+</body>
+</html>"""
+    return _compactar_html(raw_html)
+
+
+def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DEFAULT_SITE_URL):
+    """Compila /guias/index.html y cada /guias/<slug>/index.html con plantilla editorial ligera."""
+    guias_dir = dist_dir / "guias"
+    guias_dir.mkdir(parents=True, exist_ok=True)
+    slugs_validos = {g["slug"] for g in guias if isinstance(g, dict) and g.get("slug")}
+
+    for sub in guias_dir.iterdir():
+        if sub.is_dir() and sub.name not in slugs_validos:
+            shutil.rmtree(sub, ignore_errors=True)
+
+    base_url = f"{site_url.rstrip('/')}/"
+    guias_url = f"{base_url}guias/"
+
+    cards_html = "".join(
+        f'<a href="/guias/{h(g["slug"])}/" class="card-link"><h3>{h(g["titulo"])} →</h3><p>{h(g["resumen"])}</p></a>'
+        for g in guias
+    )
+    index_body = (
+        '<section class="view">'
+        '<a href="/" class="back">← Volver al inicio</a>'
+        '<h1>Guías de Pokémon GO PvP</h1>'
+        '<p class="sub">Explicaciones claras y directas sobre IV, Rango 1, ligas competitivas, Caramelos XL, turnos de energía y elección de movimientos.</p>'
+        f'<div class="cards">{cards_html}</div>'
+        '<div class="box" style="margin-top:20px"><h3>Herramientas recomendadas</h3>'
+        '<p class="mu">Pon en práctica estas guías directamente con tus Pokémon:</p>'
+        '<div class="pills" style="margin-top:8px">'
+        '<a href="/calculadora-iv/" class="btn-sm" style="text-decoration:none">Calculadora de Rango IV →</a>'
+        '<a href="/analizador-equipos/" class="btn-sm" style="text-decoration:none">Analizador de Equipos →</a>'
+        '<a href="/calculadora-tipos/" class="btn-sm" style="text-decoration:none">Calculadora de Tipos →</a>'
+        '</div></div></section>'
+    )
+    index_ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "CollectionPage",
+                "name": "Guías de Pokémon GO PvP — VivreGO",
+                "url": guias_url,
+                "description": "Guías educativas en español sobre IV, Rango 1, ligas, Caramelos XL, energía y movimientos en Pokémon GO PvP.",
+                "inLanguage": "es",
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+                    {"@type": "ListItem", "position": 2, "name": "Guías PvP", "item": guias_url},
+                ],
+            },
+        ],
+    }
+    (guias_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Guías de Pokémon GO PvP — VivreGO",
+            desc="Guías educativas en español sobre IV, Rango 1, ligas, Caramelos XL, turnos de energía y movimientos en Pokémon GO PvP.",
+            canonical_url=guias_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=index_ld,
+            body_html=index_body,
+            ts=ts,
+            licencia=licencia,
+        ),
+        encoding="utf-8",
+    )
+
+    for g in guias:
+        slug = g["slug"]
+        art_dir = guias_dir / slug
+        art_dir.mkdir(parents=True, exist_ok=True)
+        art_url = f"{guias_url}{slug}/"
+
+        secciones_html = "".join(
+            f'<section class="box" style="margin-top:14px"><h2>{h(sec["subtitulo"])}</h2>'
+            + "".join(f"<p>{h(p)}</p>" for p in sec.get("parrafos", []))
+            + "</section>"
+            for sec in g.get("secciones", [])
+        )
+        enlaces_html = "".join(
+            f'<a href="{h(lnk["href"])}" class="btn-sm" style="text-decoration:none">{h(lnk["texto"])} →</a>'
+            for lnk in g.get("enlaces", [])
+        )
+        art_body = (
+            '<article class="view">'
+            '<a href="/guias/" class="back">← Todas las guías</a>'
+            f'<h1>{h(g["titulo"])}</h1>'
+            f'<p class="sub">{h(g["resumen"])}</p>'
+            f'{secciones_html}'
+            '<div class="box" style="margin-top:16px"><h3>Aplica lo aprendido en VivreGO</h3>'
+            f'<div class="pills" style="margin-top:8px">{enlaces_html}</div></div>'
+            '</article>'
+        )
+        art_ld = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Article",
+                    "headline": g["titulo"],
+                    "description": g["descripcion"],
+                    "inLanguage": "es",
+                    "mainEntityOfPage": art_url,
+                    "author": {"@type": "Organization", "name": "VivreGO"},
+                    "publisher": {"@type": "Organization", "name": "VivreGO"},
+                },
+                {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+                        {"@type": "ListItem", "position": 2, "name": "Guías PvP", "item": guias_url},
+                        {"@type": "ListItem", "position": 3, "name": g["titulo"], "item": art_url},
+                    ],
+                },
+            ],
+        }
+        (art_dir / "index.html").write_text(
+            _render_editorial_shell(
+                title=f'{g["titulo"]} — Guías VivreGO',
+                desc=g["descripcion"],
+                canonical_url=art_url,
+                css_href=f"../../assets/{css_name}",
+                json_ld_dict=art_ld,
+                body_html=art_body,
+                ts=ts,
+                licencia=licencia,
+            ),
+            encoding="utf-8",
+        )
 
 
 def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
@@ -1833,18 +2205,61 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     })
 
     super_cap_txt = "para 1500 PC con su mejor IV"
-    index_html = (
+    home_title = "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO"
+    home_desc = "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings."
+    home_url = f"{site_url}/"
+    home_json_ld = _json_ld_script({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "name": "VivreGO",
+                "url": home_url,
+                "inLanguage": "es",
+            },
+            {
+                "@type": "WebApplication",
+                "name": home_title,
+                "url": home_url,
+                "description": home_desc,
+                "applicationCategory": "GameApplication",
+                "operatingSystem": "All",
+                "inLanguage": "es",
+            },
+        ],
+    })
+    index_html = _compactar_html(
         shell_html
         .replace("__TS__", h(ts))
         .replace("__LIC__", h(licencia))
         .replace("__ASSETS_BASE__", "./assets/")
         .replace("__BOOT_JSON__", boot_index_json)
-        .replace("__PAGE_TITLE__", "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO")
-        .replace("__PAGE_DESC__", "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings.")
-        .replace("__CANONICAL_URL__", h(f"{site_url}/"))
+        .replace("<!--__JSON_LD__-->", home_json_ld)
+        .replace("__PAGE_TITLE__", home_title)
+        .replace("__PAGE_DESC__", home_desc)
+        .replace("__CANONICAL_URL__", h(home_url))
         .replace("__SSR_GRID__", _render_ssr_grid(ligas_construidas.get("super", []), "super", super_cap_txt))
     )
     (out_dist / "index.html").write_text(index_html, encoding="utf-8")
+
+    for tool_info in PAGINAS_HERRAMIENTAS:
+        _escribir_pagina_herramienta(
+            shell_html,
+            out_dist,
+            tool_info,
+            ts,
+            licencia,
+            ranking_limit,
+            extra_leagues_meta,
+            pvpoke_meta,
+            site_url=site_url,
+        )
+
+    ruta_guias = Path(cfg_path).resolve().parent / "guias.json"
+    guias = leer_json(ruta_guias, reportar_error=True) if ruta_guias.exists() else []
+    if not isinstance(guias, list):
+        guias = []
+    _escribir_paginas_guias(out_dist, guias, css_name, ts, licencia, site_url=site_url)
 
     for slug, meta in extra_leagues_meta.items():
         _escribir_pagina_copa(
@@ -1864,7 +2279,13 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             site_url=site_url,
         )
 
-    urls_sitemap = [f"{site_url}/"] + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
+    urls_sitemap = (
+        [f"{site_url}/"]
+        + [f"{site_url}/{t['slug']}/" for t in PAGINAS_HERRAMIENTAS]
+        + [f"{site_url}/guias/"]
+        + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
+        + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
+    )
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

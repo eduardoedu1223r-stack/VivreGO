@@ -581,9 +581,15 @@ function evaluate1v1Outcome(myMon,threatMon){
   const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
   return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica"};
 }
+const TEAM_THREAT_CACHE=new Map();
+
 function analyzeTeamThreats1v1(T,list){
+  const listLen=Array.isArray(list)?list.length:0;
+  const teamKey=T.map(p=>p&&p.i?p.i:"").join(",");
+  const cacheKey=`${teamKey}|${listLen}|${listLen>0&&list[0]?list[0].i:""}`;
+  if(TEAM_THREAT_CACHE.has(cacheKey))return TEAM_THREAT_CACHE.get(cacheKey);
   const chosenIds=new Set(T.map(p=>p.i));
-  return list.slice(0,30)
+  const res=list.slice(0,30)
     .map((p,idx)=>({p,rk:idx+1}))
     .filter(({p})=>!chosenIds.has(p.i))
     .map(({p,rk})=>{
@@ -604,6 +610,9 @@ function analyzeTeamThreats1v1(T,list){
     })
     .filter(item=>item.unanswered||item.losers.length>=2||item.dblHits>=1||(item.threatMoves.length>0&&item.hitMembers.length>=2))
     .sort((a,b)=>(Number(b.unanswered)-Number(a.unanswered))||(b.losers.length-a.losers.length)||(a.winners.length-b.winners.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
+  if(TEAM_THREAT_CACHE.size>40)TEAM_THREAT_CACHE.clear();
+  TEAM_THREAT_CACHE.set(cacheKey,res);
+  return res;
 }
 function evaluateReplacementTradeoff(T,targetSlot,cand,threats1v1){
   const targetMon=T[targetSlot];

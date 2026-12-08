@@ -1,5 +1,32 @@
 /* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
 const VIEWS=["inicio","calendario","iv","equipo","tipos","ranking","copas"];
+const PATH_TO_VIEW={
+  "/calculadora-iv":{view:"iv",league:null},
+  "/analizador-equipos":{view:"equipo",league:null},
+  "/calculadora-tipos":{view:"tipos",league:null},
+  "/calendario-eventos":{view:"calendario",league:null}
+};
+const VIEW_TO_PATH={
+  inicio:"/",
+  iv:"/calculadora-iv/",
+  equipo:"/analizador-equipos/",
+  tipos:"/calculadora-tipos/",
+  calendario:"/calendario-eventos/"
+};
+function resolveViewFromPathname(pathname){
+  const clean=String(pathname||"").replace(/\/+$/,"").toLowerCase()||"/";
+  if(Object.prototype.hasOwnProperty.call(PATH_TO_VIEW,clean)){
+    return PATH_TO_VIEW[clean];
+  }
+  if(clean.startsWith("/copa-")){
+    const slug=clean.slice("/copa-".length);
+    if(slug)return{view:"ranking",league:slug};
+  }
+  return null;
+}
+function getCanonicalPathnameForView(view){
+  return Object.prototype.hasOwnProperty.call(VIEW_TO_PATH,view)?VIEW_TO_PATH[view]:null;
+}
 function parseHashParams(qStr){
   const out={};
   if(!qStr)return out;
@@ -20,14 +47,23 @@ function route(){
   const rawLower=rawPath.toLowerCase();
 
   let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
-  if(!rawPath&&INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
-    if(INIT_VIEW.startsWith("ranking-")){
-      view="ranking";
-      const sub=INIT_VIEW.slice("ranking-".length);
-      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
-      if(match)leagueFromHash=match;
-    }else if(VIEWS.includes(INIT_VIEW)){
-      view=INIT_VIEW;
+  if(!rawPath){
+    const fromPath=resolveViewFromPathname(typeof location!=="undefined"?location.pathname:"");
+    if(fromPath){
+      view=fromPath.view;
+      if(fromPath.league){
+        const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===fromPath.league.toLowerCase());
+        if(match)leagueFromHash=match;
+      }
+    }else if(INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
+      if(INIT_VIEW.startsWith("ranking-")){
+        view="ranking";
+        const sub=INIT_VIEW.slice("ranking-".length);
+        const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
+        if(match)leagueFromHash=match;
+      }else if(VIEWS.includes(INIT_VIEW)){
+        view=INIT_VIEW;
+      }
     }
   }else if(rawLower.startsWith("iv")){
     view="iv";
@@ -623,6 +659,36 @@ document.addEventListener("click",e=>{
     loadInitialEventsAndMeta();
     return;
   }
+  const navLink=e.target.closest("a[href]");
+  if(navLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&navLink.target!=="_blank"){
+    const rawHref=navLink.getAttribute("href")||"";
+    const hashPos=rawHref.indexOf("#");
+    if(hashPos>=0&&(rawHref.startsWith("#")||rawHref.startsWith("../#")||rawHref.startsWith("/#"))){
+      const frag=rawHref.slice(hashPos+1);
+      const fragLow=frag.toLowerCase();
+      const canPush=(location.protocol==="http:"||location.protocol==="https:")&&typeof history!=="undefined"&&typeof history.pushState==="function";
+      if(canPush){
+        const canonicalPath=getCanonicalPathnameForView(fragLow);
+        if(canonicalPath){
+          e.preventDefault();
+          if(location.pathname!==canonicalPath||location.hash){
+            history.pushState({view:fragLow},"",canonicalPath);
+          }
+          route();
+          return;
+        }
+        if(fragLow==="ranking"||fragLow.startsWith("ranking-")||fragLow==="copas"){
+          e.preventDefault();
+          const targetUrl="/#"+frag;
+          if(location.pathname!=="/"||location.hash!=="#"+frag){
+            history.pushState(null,"",targetUrl);
+          }
+          route();
+          return;
+        }
+      }
+    }
+  }
   const acWrap=$("dq")?$("dq").closest(".ac-wrap"):null;
   if(acWrap&&!acWrap.contains(e.target))closeDropdown();
   if(!e.target.closest(".team-slot"))closeAllTeamDropdowns(-1);
@@ -682,6 +748,7 @@ if(evModal){
   });
 }
 window.addEventListener("hashchange",route);
+window.addEventListener("popstate",route);
 renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();

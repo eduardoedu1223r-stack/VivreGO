@@ -766,6 +766,27 @@ function card(p,rankNum,roleKey,leagueKey){
   return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu"><strong>Movimiento rápido:</strong> ${esc(mn(fast))}${fastLeg} (+${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}).</p><ul>${chargedItems}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
 }
 
+const RANKING_FILTER_CACHE=new Map();
+
+function getFilteredRankedSlice(lg,role,q,speciesFilter){
+  const fullRanked=getRankedList(lg,role);
+  const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
+  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}`;
+  if(RANKING_FILTER_CACHE.has(cacheKey))return RANKING_FILTER_CACHE.get(cacheKey);
+  const matchesQuery=item=>{
+    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
+    return getSearchBlob(item.p).includes(q);
+  };
+  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+  const belowTopMatches=(q||speciesFilter)&&!filtered.length
+    ?fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery)
+    :[];
+  const res={fullRanked,filtered,belowTopMatches};
+  if(RANKING_FILTER_CACHE.size>60)RANKING_FILTER_CACHE.clear();
+  RANKING_FILTER_CACHE.set(cacheKey,res);
+  return res;
+}
+
 function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
@@ -793,13 +814,7 @@ function grid(resetScroll=true){
     if(resetScroll)$("grid").scrollTop=0;
     return;
   }
-  const fullRanked=getRankedList(lg,role);
-  const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
-  const matchesQuery=item=>{
-    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
-    return getSearchBlob(item.p).includes(q);
-  };
-  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+  const{fullRanked,filtered,belowTopMatches}=getFilteredRankedSlice(lg,role,q,speciesFilter);
 
   if(filtered.length){
     let html=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
@@ -813,7 +828,6 @@ function grid(resetScroll=true){
   }
 
   if(q||speciesFilter){
-    const belowTopMatches=fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery);
     if(belowTopMatches.length){
       const shownMatches=belowTopMatches.slice(0,5);
       const roleObj=ROLES.find(r=>r.key===role);
@@ -1414,9 +1428,15 @@ function evaluate1v1Outcome(myMon,threatMon){
   const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
   return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica"};
 }
+const TEAM_THREAT_CACHE=new Map();
+
 function analyzeTeamThreats1v1(T,list){
+  const listLen=Array.isArray(list)?list.length:0;
+  const teamKey=T.map(p=>p&&p.i?p.i:"").join(",");
+  const cacheKey=`${teamKey}|${listLen}|${listLen>0&&list[0]?list[0].i:""}`;
+  if(TEAM_THREAT_CACHE.has(cacheKey))return TEAM_THREAT_CACHE.get(cacheKey);
   const chosenIds=new Set(T.map(p=>p.i));
-  return list.slice(0,30)
+  const res=list.slice(0,30)
     .map((p,idx)=>({p,rk:idx+1}))
     .filter(({p})=>!chosenIds.has(p.i))
     .map(({p,rk})=>{
@@ -1437,6 +1457,9 @@ function analyzeTeamThreats1v1(T,list){
     })
     .filter(item=>item.unanswered||item.losers.length>=2||item.dblHits>=1||(item.threatMoves.length>0&&item.hitMembers.length>=2))
     .sort((a,b)=>(Number(b.unanswered)-Number(a.unanswered))||(b.losers.length-a.losers.length)||(a.winners.length-b.winners.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
+  if(TEAM_THREAT_CACHE.size>40)TEAM_THREAT_CACHE.clear();
+  TEAM_THREAT_CACHE.set(cacheKey,res);
+  return res;
 }
 function evaluateReplacementTradeoff(T,targetSlot,cand,threats1v1){
   const targetMon=T[targetSlot];
@@ -3211,6 +3234,33 @@ function applySharedIvSpec(spec,queryParams){
 
 /* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
 const VIEWS=["inicio","calendario","iv","equipo","tipos","ranking","copas"];
+const PATH_TO_VIEW={
+  "/calculadora-iv":{view:"iv",league:null},
+  "/analizador-equipos":{view:"equipo",league:null},
+  "/calculadora-tipos":{view:"tipos",league:null},
+  "/calendario-eventos":{view:"calendario",league:null}
+};
+const VIEW_TO_PATH={
+  inicio:"/",
+  iv:"/calculadora-iv/",
+  equipo:"/analizador-equipos/",
+  tipos:"/calculadora-tipos/",
+  calendario:"/calendario-eventos/"
+};
+function resolveViewFromPathname(pathname){
+  const clean=String(pathname||"").replace(/\/+$/,"").toLowerCase()||"/";
+  if(Object.prototype.hasOwnProperty.call(PATH_TO_VIEW,clean)){
+    return PATH_TO_VIEW[clean];
+  }
+  if(clean.startsWith("/copa-")){
+    const slug=clean.slice("/copa-".length);
+    if(slug)return{view:"ranking",league:slug};
+  }
+  return null;
+}
+function getCanonicalPathnameForView(view){
+  return Object.prototype.hasOwnProperty.call(VIEW_TO_PATH,view)?VIEW_TO_PATH[view]:null;
+}
 function parseHashParams(qStr){
   const out={};
   if(!qStr)return out;
@@ -3231,14 +3281,23 @@ function route(){
   const rawLower=rawPath.toLowerCase();
 
   let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
-  if(!rawPath&&INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
-    if(INIT_VIEW.startsWith("ranking-")){
-      view="ranking";
-      const sub=INIT_VIEW.slice("ranking-".length);
-      const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
-      if(match)leagueFromHash=match;
-    }else if(VIEWS.includes(INIT_VIEW)){
-      view=INIT_VIEW;
+  if(!rawPath){
+    const fromPath=resolveViewFromPathname(typeof location!=="undefined"?location.pathname:"");
+    if(fromPath){
+      view=fromPath.view;
+      if(fromPath.league){
+        const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===fromPath.league.toLowerCase());
+        if(match)leagueFromHash=match;
+      }
+    }else if(INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
+      if(INIT_VIEW.startsWith("ranking-")){
+        view="ranking";
+        const sub=INIT_VIEW.slice("ranking-".length);
+        const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===sub.toLowerCase());
+        if(match)leagueFromHash=match;
+      }else if(VIEWS.includes(INIT_VIEW)){
+        view=INIT_VIEW;
+      }
     }
   }else if(rawLower.startsWith("iv")){
     view="iv";
@@ -3834,6 +3893,36 @@ document.addEventListener("click",e=>{
     loadInitialEventsAndMeta();
     return;
   }
+  const navLink=e.target.closest("a[href]");
+  if(navLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&navLink.target!=="_blank"){
+    const rawHref=navLink.getAttribute("href")||"";
+    const hashPos=rawHref.indexOf("#");
+    if(hashPos>=0&&(rawHref.startsWith("#")||rawHref.startsWith("../#")||rawHref.startsWith("/#"))){
+      const frag=rawHref.slice(hashPos+1);
+      const fragLow=frag.toLowerCase();
+      const canPush=(location.protocol==="http:"||location.protocol==="https:")&&typeof history!=="undefined"&&typeof history.pushState==="function";
+      if(canPush){
+        const canonicalPath=getCanonicalPathnameForView(fragLow);
+        if(canonicalPath){
+          e.preventDefault();
+          if(location.pathname!==canonicalPath||location.hash){
+            history.pushState({view:fragLow},"",canonicalPath);
+          }
+          route();
+          return;
+        }
+        if(fragLow==="ranking"||fragLow.startsWith("ranking-")||fragLow==="copas"){
+          e.preventDefault();
+          const targetUrl="/#"+frag;
+          if(location.pathname!=="/"||location.hash!=="#"+frag){
+            history.pushState(null,"",targetUrl);
+          }
+          route();
+          return;
+        }
+      }
+    }
+  }
   const acWrap=$("dq")?$("dq").closest(".ac-wrap"):null;
   if(acWrap&&!acWrap.contains(e.target))closeDropdown();
   if(!e.target.closest(".team-slot"))closeAllTeamDropdowns(-1);
@@ -3893,6 +3982,7 @@ if(evModal){
   });
 }
 window.addEventListener("hashchange",route);
+window.addEventListener("popstate",route);
 renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();

@@ -3,7 +3,7 @@
 :root[data-theme="dark"]{--bg:#0f1a2e;--surface:#172742;--ink:#eaf0fb;--muted:#a6b4cc;--blue:#6db2ff;--red:#ff7b82;--green:#5fd18f;--purple:#b794f4;--gold:#f6c453;--line:#2a3d5f;--on:#0f1a2e;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--ink);font:400 1rem/1.6 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--ink);font:400 1rem/1.6 "Bricolage Grotesque",system-ui,-apple-system,sans-serif}
 a{color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:20px 0 12px;border-bottom:1px solid var(--line)}

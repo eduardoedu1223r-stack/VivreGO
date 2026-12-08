@@ -343,6 +343,43 @@ def validar_eventos(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None
             _validar_lista_eventos(borrador, "config/eventos_borrador.json", lista_errores=errs)
 
 
+def validar_guias(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
+    ruta = Path(config_dir) / "guias.json"
+    if not ruta.is_file():
+        errs.append("config/guias.json: no existe.")
+        return []
+    guias = cargar_json(ruta, "config/guias.json", lista_errores=errs)
+    if guias is None:
+        return []
+    if not isinstance(guias, list) or not guias:
+        errs.append("config/guias.json: debe ser una lista no vacía de guías.")
+        return []
+    slugs_vistos = set()
+    for idx, g in enumerate(guias, 1):
+        et = f"config/guias.json guía #{idx}"
+        if not isinstance(g, dict):
+            errs.append(f"{et}: debe ser un objeto JSON.")
+            continue
+        slug = g.get("slug")
+        if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+            errs.append(f"{et}: «slug» inválido ({slug!r}).")
+        elif slug in slugs_vistos:
+            errs.append(f"{et}: «slug» duplicado ({slug!r}).")
+        else:
+            slugs_vistos.add(slug)
+        for campo in ("titulo", "descripcion", "resumen"):
+            if not isinstance(g.get(campo), str) or not g[campo].strip():
+                errs.append(f"{et}: falta o está vacío el campo «{campo}».")
+        secciones = g.get("secciones")
+        if not isinstance(secciones, list) or not secciones:
+            errs.append(f"{et}: «secciones» debe ser una lista no vacía.")
+        enlaces = g.get("enlaces")
+        if not isinstance(enlaces, list) or not enlaces:
+            errs.append(f"{et}: «enlaces» debe ser una lista no vacía.")
+    return guias
+
+
 def _resolver_copas_activas(base, cfg, lista_errores=None, lista_avisos=None):
     """Determina la lista de copas activas con la misma resolución y política que build_data.py."""
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
@@ -867,6 +904,7 @@ def _validar_assets_html(html_txt, etiqueta, prefijo_esperado, dist_dir, errs):
 
 
 def _validar_seo_urls_html(html_txt, etiqueta, errs):
+    canonical_url = None
     for pat, nombre in (
         (r'<link\s+rel=["\']canonical["\']\s+href=["\']([^"\']*)["\']', "canonical"),
         (r'<meta\s+property=["\']og:url["\']\s+content=["\']([^"\']*)["\']', "og:url"),
@@ -878,6 +916,57 @@ def _validar_seo_urls_html(html_txt, etiqueta, errs):
         url = m.group(1).strip()
         if not url.startswith("https://") or "//" in url[len("https://"):]:
             errs.append(f"{etiqueta}: {nombre} debe ser URL absoluta https:// sin dobles barras (recibido: {url!r}).")
+        elif nombre == "canonical":
+            canonical_url = url
+
+    m_tw = re.search(r'<meta\s+name=["\']twitter:card["\']\s+content=["\']([^"\']*)["\']', html_txt, re.I)
+    if not m_tw or m_tw.group(1).strip() not in ("summary", "summary_large_image"):
+        errs.append(f"{etiqueta}: falta meta twitter:card válida ('summary' o 'summary_large_image').")
+
+    jsonld_blocks = re.findall(
+        r'<script\s+type=["\']application/ld\+json["\']\s*>(.*?)</script>',
+        html_txt,
+        re.S | re.I,
+    )
+    if not jsonld_blocks:
+        errs.append(f"{etiqueta}: falta bloque <script type=\"application/ld+json\">.")
+        return canonical_url
+
+    tipos_encontrados = set()
+    for idx_ld, raw_ld in enumerate(jsonld_blocks, 1):
+        try:
+            parsed_ld = json.loads(raw_ld)
+        except ValueError as exc:
+            errs.append(f"{etiqueta}: bloque JSON-LD #{idx_ld} inválido ({exc}).")
+            continue
+        if isinstance(parsed_ld, dict):
+            if isinstance(parsed_ld.get("@type"), str):
+                tipos_encontrados.add(parsed_ld["@type"])
+            if isinstance(parsed_ld.get("@graph"), list):
+                for item_ld in parsed_ld["@graph"]:
+                    if isinstance(item_ld, dict) and isinstance(item_ld.get("@type"), str):
+                        tipos_encontrados.add(item_ld["@type"])
+
+    if etiqueta == "dist/index.html":
+        for req_type in ("WebSite", "WebApplication"):
+            if req_type not in tipos_encontrados:
+                errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
+    elif etiqueta == "dist/guias/index.html":
+        for req_type in ("CollectionPage", "BreadcrumbList"):
+            if req_type not in tipos_encontrados:
+                errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
+    elif etiqueta.startswith("dist/guias/"):
+        for req_type in ("Article", "BreadcrumbList"):
+            if req_type not in tipos_encontrados:
+                errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
+    elif etiqueta.startswith("dist/copa-"):
+        if "BreadcrumbList" not in tipos_encontrados:
+            errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo 'BreadcrumbList'.")
+    elif etiqueta.startswith("dist/") and etiqueta.endswith("/index.html"):
+        for req_type in ("WebApplication", "BreadcrumbList"):
+            if req_type not in tipos_encontrados:
+                errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
+    return canonical_url
 
 
 def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
@@ -957,7 +1046,10 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     if "/*__PVPOKE_META__*/" in index_html:
         errs.append("dist/index.html: el marcador /*__PVPOKE_META__*/{} quedó sin reemplazar.")
     _validar_assets_html(index_html, "dist/index.html", "./assets/", dist_dir, errs)
-    _validar_seo_urls_html(index_html, "dist/index.html", errs)
+    canonicals_vistos = {}
+    idx_canon = _validar_seo_urls_html(index_html, "dist/index.html", errs)
+    if idx_canon:
+        canonicals_vistos[idx_canon] = "dist/index.html"
     ruta_meta_dist = data_dir / METADATOS_PVPOKE_ARCHIVO
     if not ruta_meta_dist.is_file():
         errs.append(f"dist/data/{METADATOS_PVPOKE_ARCHIVO}: no existe.")
@@ -1048,7 +1140,9 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             errs.append(f"dist/{copa_dir.name}/index.html: el marcador /*__PVPOKE_META__*/{{}} quedó sin reemplazar.")
             continue
         _validar_assets_html(copa_html, f"dist/{copa_dir.name}/index.html", "../assets/", dist_dir, errs)
-        _validar_seo_urls_html(copa_html, f"dist/{copa_dir.name}/index.html", errs)
+        copa_canon = _validar_seo_urls_html(copa_html, f"dist/{copa_dir.name}/index.html", errs)
+        if copa_canon:
+            canonicals_vistos[copa_canon] = f"dist/{copa_dir.name}/index.html"
 
         parser = _GridSSRParser()
         parser.feed(copa_html)
@@ -1057,6 +1151,71 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             errs.append(f'dist/{copa_dir.name}/index.html: no se encontró el contenedor <div id="grid">.')
         elif not parser.inner_html.strip():
             errs.append(f'dist/{copa_dir.name}/index.html: el contenedor <div id="grid"></div> está vacío (sin SSR).')
+
+    for tool_slug in ("calculadora-iv", "analizador-equipos", "calculadora-tipos", "calendario-eventos"):
+        tool_path = dist_dir / tool_slug / "index.html"
+        et_tool = f"dist/{tool_slug}/index.html"
+        if not tool_path.is_file():
+            errs.append(f"{et_tool}: falta página estática de herramienta.")
+            continue
+        tool_html = tool_path.read_text(encoding="utf-8")
+        _validar_assets_html(tool_html, et_tool, "../assets/", dist_dir, errs)
+        c_url = _validar_seo_urls_html(tool_html, et_tool, errs)
+        if c_url:
+            if c_url in canonicals_vistos:
+                errs.append(f"{et_tool}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+            else:
+                canonicals_vistos[c_url] = et_tool
+        if '<article class="row">' in tool_html:
+            errs.append(f"{et_tool}: no debe duplicar filas SSR de rankings de la portada.")
+
+    guias_cfg = validar_guias(CONFIG_DIR, lista_errores=errs)
+    guias_dir = dist_dir / "guias"
+    guias_idx = guias_dir / "index.html"
+    if not guias_idx.is_file():
+        errs.append("dist/guias/index.html: falta índice estático de guías.")
+    else:
+        g_html = guias_idx.read_text(encoding="utf-8")
+        if "window.__VIVREGO_BOOT__" in g_html or '<section id="view-iv"' in g_html:
+            errs.append("dist/guias/index.html: debe usar plantilla ligera sin paneles SPA ni __VIVREGO_BOOT__.")
+        c_url = _validar_seo_urls_html(g_html, "dist/guias/index.html", errs)
+        if c_url:
+            if c_url in canonicals_vistos:
+                errs.append(f"dist/guias/index.html: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+            else:
+                canonicals_vistos[c_url] = "dist/guias/index.html"
+
+    for g in guias_cfg:
+        slug_g = g.get("slug") if isinstance(g, dict) else None
+        if not isinstance(slug_g, str) or not slug_g:
+            continue
+        art_path = guias_dir / slug_g / "index.html"
+        et_art = f"dist/guias/{slug_g}/index.html"
+        if not art_path.is_file():
+            errs.append(f"{et_art}: falta artículo estático de guía.")
+            continue
+        art_html = art_path.read_text(encoding="utf-8")
+        if "window.__VIVREGO_BOOT__" in art_html or '<section id="view-iv"' in art_html:
+            errs.append(f"{et_art}: debe usar plantilla ligera sin paneles SPA ni __VIVREGO_BOOT__.")
+        c_url = _validar_seo_urls_html(art_html, et_art, errs)
+        if c_url:
+            if c_url in canonicals_vistos:
+                errs.append(f"{et_art}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+            else:
+                canonicals_vistos[c_url] = et_art
+
+    sitemap_path = dist_dir / "sitemap.xml"
+    if not sitemap_path.is_file():
+        errs.append("dist/sitemap.xml: no existe.")
+    else:
+        sm_txt = sitemap_path.read_text(encoding="utf-8")
+        locs = re.findall(r"<loc>([^<]+)</loc>", sm_txt)
+        if len(locs) != len(set(locs)):
+            errs.append("dist/sitemap.xml: contiene URLs duplicadas.")
+        locs_set = set(locs)
+        for c_url, origin in canonicals_vistos.items():
+            if c_url not in locs_set:
+                errs.append(f"dist/sitemap.xml: falta URL canónica de {origin} ({c_url}).")
 
     for archivo_dist in sorted(dist_dir.rglob("*")):
         if not archivo_dist.is_file():
@@ -1113,6 +1272,7 @@ def main():
         if modo == "fuentes":
             validar_config(CONFIG_DIR, lista_errores=errs)
             validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_guias(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             if not (ROOT / "LICENSE.txt").is_file():
                 errs.append("Falta LICENSE.txt.")
@@ -1131,6 +1291,7 @@ def main():
                 validar_datos(origen, origen / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
         elif modo == "proyecto":
             validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_guias(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             tpl_path = next((SCRIPTS_DIR / n for n in TEMPLATE_CANDIDATES if (SCRIPTS_DIR / n).is_file()), None)

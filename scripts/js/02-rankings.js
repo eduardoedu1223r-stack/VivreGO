@@ -323,6 +323,27 @@ function card(p,rankNum,roleKey,leagueKey){
   return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu"><strong>Movimiento rápido:</strong> ${esc(mn(fast))}${fastLeg} (+${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}).</p><ul>${chargedItems}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
 }
 
+const RANKING_FILTER_CACHE=new Map();
+
+function getFilteredRankedSlice(lg,role,q,speciesFilter){
+  const fullRanked=getRankedList(lg,role);
+  const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
+  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}`;
+  if(RANKING_FILTER_CACHE.has(cacheKey))return RANKING_FILTER_CACHE.get(cacheKey);
+  const matchesQuery=item=>{
+    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
+    return getSearchBlob(item.p).includes(q);
+  };
+  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+  const belowTopMatches=(q||speciesFilter)&&!filtered.length
+    ?fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery)
+    :[];
+  const res={fullRanked,filtered,belowTopMatches};
+  if(RANKING_FILTER_CACHE.size>60)RANKING_FILTER_CACHE.clear();
+  RANKING_FILTER_CACHE.set(cacheKey,res);
+  return res;
+}
+
 function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
@@ -350,13 +371,7 @@ function grid(resetScroll=true){
     if(resetScroll)$("grid").scrollTop=0;
     return;
   }
-  const fullRanked=getRankedList(lg,role);
-  const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
-  const matchesQuery=item=>{
-    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
-    return getSearchBlob(item.p).includes(q);
-  };
-  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+  const{fullRanked,filtered,belowTopMatches}=getFilteredRankedSlice(lg,role,q,speciesFilter);
 
   if(filtered.length){
     let html=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
@@ -370,7 +385,6 @@ function grid(resetScroll=true){
   }
 
   if(q||speciesFilter){
-    const belowTopMatches=fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery);
     if(belowTopMatches.length){
       const shownMatches=belowTopMatches.slice(0,5);
       const roleObj=ROLES.find(r=>r.key===role);
