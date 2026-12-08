@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.">
+<meta name="theme-color" content="#eef3ef" id="meta-theme-color">
+<link rel="canonical" href="https://vivrego.eduardoedu1223r.workers.dev/analizador-equipos/">
+<meta property="og:title" content="Analizador de Equipos PvP para Pokémon GO — VivreGO">
+<meta property="og:description" content="Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.">
+<meta property="og:url" content="https://vivrego.eduardoedu1223r.workers.dev/analizador-equipos/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Analizador de Equipos PvP para Pokémon GO — VivreGO">
+<meta name="twitter:description" content="Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
+<title>Analizador de Equipos PvP para Pokémon GO — VivreGO</title>
+<script>
+(()=>{
+  try{
+    const saved=localStorage.getItem("vivrego:theme");
+    if(saved==="dark"||saved==="light"){
+      document.documentElement.dataset.theme=saved;
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content=saved==="dark"?"#0f1a2e":"#eef3ef";
+    }else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){
+      const meta=document.getElementById("meta-theme-color");
+      if(meta)meta.content="#0f1a2e";
+    }
+  }catch(_){}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.a421edd3.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Analizador de Equipos PvP para Pokémon GO — VivreGO","url":"https://vivrego.eduardoedu1223r.workers.dev/analizador-equipos/","description":"Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.","applicationCategory":"GameApplication","operatingSystem":"All","inLanguage":"es"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://vivrego.eduardoedu1223r.workers.dev/"},{"@type":"ListItem","position":2,"name":"Analizador de Equipos","item":"https://vivrego.eduardoedu1223r.workers.dev/analizador-equipos/"}]}]}</script>
+</head>
+<body>
+<header class="wrap top">
+<a href="#inicio" class="logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L19 5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>VivreGO</a>
+<div class="top-right">
+<nav aria-label="Secciones">
+<a href="#inicio" data-nav="inicio">Inicio</a>
+<a href="#calendario" data-nav="calendario">Calendario</a>
+<a href="#iv" data-nav="iv">Calculadora IV</a>
+<a href="#equipo" data-nav="equipo">Equipo</a>
+<a href="#tipos" data-nav="tipos">Tipos</a>
+<a href="#ranking" data-nav="ranking">Ranking</a>
+<a href="/guias/">Guías</a>
+</nav>
+<button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
+</div>
+</header>
+<main class="wrap">
+<div id="pvpoke-warn-banner" class="pvpoke-warn" role="status" hidden></div>
+<!-- VISTA INICIO -->
+<section id="view-inicio" class="view" hidden>
+<p class="kick">Noticias y acceso rápido</p>
+<h1>Pokémon GO en español: eventos, IV y rankings.</h1>
+<div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
+<p class="mu" id="cdnote"></p>
+<div class="news" id="news"></div>
+<h2 class="blk-title">1. Eventos</h2>
+<div class="cards">
+<a href="#calendario" class="card-link">
+<h3>Calendario de eventos →</h3>
+<p>Consulta fechas, horas destacadas, incursiones y próximos eventos del mes.</p>
+</a>
+</div>
+<h2 class="blk-title">2. Herramientas</h2>
+<div class="cards">
+<a href="#iv" class="card-link">
+<h3>Calculadora de rango PvP →</h3>
+<p>Calcula el puesto exacto (#1 a #4096), nivel y Producto de Estadísticas en Liga Super, Ultra y Master.</p>
+</a>
+<a href="#equipo" class="card-link">
+<h3>Analizador de equipo →</h3>
+<p>Evalúa cobertura ofensiva, debilidades y coste de tu trío en Super, Ultra o Master.</p>
+</a>
+<a href="#tipos" class="card-link">
+<h3>Calculadora de tipos →</h3>
+<p>Consulta debilidades, resistencias y los mejores Pokémon PvP para cualquier combinación de tipos.</p>
+</a>
+</div>
+<h2 class="blk-title">3. Rankings PvP</h2>
+<div class="cards" id="home-rankings"></div>
+</section>
+<!-- VISTA CALENDARIO -->
+<section id="view-calendario" class="view" hidden>
+<a href="#inicio" class="back">← Volver al inicio</a>
+<h2>Calendario de eventos</h2>
+<p class="sub">Eventos vigentes y próximos. Las horas son las de tu dispositivo. Toca un evento para ver los detalles.</p>
+<div class="cal-toolbar">
+<div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
+<button type="button" class="flt-btn" data-cal-filter="all" aria-pressed="true">Todos</button>
+<button type="button" class="flt-btn" data-cal-filter="comunidad" aria-pressed="false">Día de la Comunidad</button>
+<button type="button" class="flt-btn" data-cal-filter="incursion" aria-pressed="false">Incursiones</button>
+<button type="button" class="flt-btn" data-cal-filter="max" aria-pressed="false">Combates Max</button>
+<button type="button" class="flt-btn" data-cal-filter="destacada" aria-pressed="false">Hora destacada</button>
+<button type="button" class="flt-btn" data-cal-filter="temporada" aria-pressed="false">Temporada</button>
+<button type="button" class="flt-btn" data-cal-filter="evento" aria-pressed="false">Evento</button>
+</div>
+<button type="button" class="flt-btn" id="cal-toggle-past" aria-pressed="false" hidden>Mostrar finalizados</button>
+</div>
+<ul class="list scroll-pane" id="evs"></ul>
+</section>
+<!-- VISTA CALCULADORA IV -->
+<section id="view-iv" class="view" hidden>
+<a href="#inicio" class="back">← Volver al inicio</a>
+<h2>Calculadora de rango PvP</h2>
+<p class="sub">Elige un Pokémon e ingresa sus IV (0 a 15). Verás tu puesto y estadísticas en Liga Super, Liga Ultra y Liga Master según el IV mínimo y el tope de nivel elegido.</p>
+<div class="ctl">
+<div class="ac-wrap">
+<input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
+<div id="dres" class="ac-list" role="listbox" hidden></div>
+</div>
+</div>
+<div class="box iv-cfg">
+<div class="ctl">
+<label class="fld">Cambiar el IV mínimo
+<select id="miniv" aria-label="Cambiar el IV mínimo">
+<option value="0">Captura salvaje (Mín. 0)</option>
+<option value="2">Purificado (Mín. 2)</option>
+<option value="6">Legendario Oscuro (Mín. 6)</option>
+<option value="10">Incursión / Huevo / Investigación (Mín. 10)</option>
+<option value="12">Intercambio con suerte (Mín. 12)</option>
+</select>
+</label>
+<label><input type="checkbox" id="xl" checked> Incluir Caramelos XL (hasta nivel 50)</label>
+<label><input type="checkbox" id="bb"> Mejor Compañero (+1 nivel)</label>
+</div>
+</div>
+<div class="ivs"><label>Ataque<input type="number" id="a" min="0" max="15" value="15" inputmode="numeric"></label><label>Defensa<input type="number" id="dd" min="0" max="15" value="15" inputmode="numeric"></label><label>PS<input type="number" id="p" min="0" max="15" value="15" inputmode="numeric"></label></div>
+<div id="ivr" class="scroll-pane" style="margin-top:12px"></div>
+<details class="box about-rk">
+<summary><strong>Preguntas frecuentes sobre los IV para PvP</strong></summary>
+<ul>
+<li><strong>¿Cómo se calcula el puesto PvP?</strong> Se evalúan las 4.096 combinaciones posibles de IV (de 0 a 15 en Ataque, Defensa y PS), se busca el nivel máximo en pasos de 0,5 sin superar el límite de PC ni el tope de nivel activo, y se ordenan según su producto de estadísticas reales (<code>Ataque × Defensa × PS</code>).</li>
+<li><strong>¿Qué significa el porcentaje del producto de estadísticas?</strong> Muestra qué proporción del producto máximo de esa misma especie y liga conserva tu combinación. Por ejemplo, un 98 % indica que tienes el 98 % de sus estadísticas totales máximas; no representa porcentaje de victorias ni sirve para comparar especies distintas entre sí.</li>
+<li><strong>¿Por qué se buscan IV con Ataque bajo en Liga Super y Ultra?</strong> Porque el Ataque tiene mayor peso en la fórmula que calcula los PC. Reducir los IV de Ataque permite subir más medios niveles antes de alcanzar el tope de 1500 o 2500 PC, ganando más Defensa y PS totales. En Liga Master, al no haber límite de PC, siempre conviene el 15/15/15.</li>
+<li><strong>¿Siempre conviene usar el puesto #1?</strong> No necesariamente. El puesto #1 maximiza el volumen total de estadísticas, pero una combinación con algo más de Ataque puede ganar el desempate de prioridad al lanzar ataques cargados simultáneos (CMP) o alcanzar puntos de daño clave en duelos espejo.</li>
+<li><strong>¿Cómo influyen los niveles 40, 50 y Mejor Compañero?</strong> Desactivar los Caramelos XL limita la búsqueda hasta el nivel 40; activarlos permite llegar al nivel 50 y marcar Mejor Compañero añade +1 nivel (hasta 51). Esto cambia el IV óptimo en especies que quedan cerca del tope de PC en esos niveles.</li>
+<li><strong>¿Para qué sirve el filtro de IV mínimo?</strong> Filtra las combinaciones posibles según el método de obtención del Pokémon: 0 para captura salvaje, 2 al purificar, 6 en legendarios oscuros, 10 en incursiones, huevos o investigaciones, y 12 en intercambios con suerte.</li>
+<li><strong>¿Qué pasa con evoluciones, Pokémon oscuros y otras formas?</strong> Cada forma o evolución tiene sus propias estadísticas base, así que debes buscar la forma exacta que vas a usar en combate. Evolucionar mantiene los IV intactos, mientras que purificar suma +2 puntos a cada estadística. El bono ofensivo y defensivo de los Pokémon oscuros no modifica su clasificación de IV.</li>
+<li><strong>¿Por qué otra calculadora puede mostrar un puesto ligeramente distinto?</strong> Cuando dos combinaciones empatan en su producto de estadísticas, las calculadoras pueden aplicar criterios de desempate distintos (como priorizar PC o Ataque) o pequeñas diferencias de redondeo en niveles intermedios.</li>
+</ul>
+</details>
+</section>
+<!-- VISTA ANALIZADOR DE EQUIPO -->
+<section id="view-equipo" class="view">
+<div class="box" style="margin:0 0 14px;padding:10px 14px"><p class="mu" style="margin:0">Analiza la sinergia de tu trío en Liga Súper, Ultra, Master o Copas temáticas: ritmo de energía, amenazas sin respuesta y comparativa directa de cambios.</p></div>
+<a href="#inicio" class="back">← Volver al inicio</a>
+<h2>Analizador de equipo</h2>
+<p class="sub">Elige la liga y tres Pokémon distintos. Se evalúan su cobertura ofensiva, debilidades defensivas, roles, amenazas del meta y coste de construcción.</p>
+<div class="ctl"><label class="fld">Liga <select id="tleague" aria-label="Liga del equipo"></select></label></div>
+<div class="team">
+<div class="ac-wrap team-slot" data-slot="0">
+<div class="ac-input-box">
+<input type="text" id="t0" placeholder="Pokémon 1 (escribe o elige)" aria-label="Pokémon 1" aria-autocomplete="list" aria-controls="tl0" aria-expanded="false" autocomplete="off">
+<button type="button" class="ac-clear" data-clear="0" aria-label="Limpiar Pokémon 1" hidden>×</button>
+</div>
+<div id="tl0" class="ac-list" role="listbox" hidden></div>
+</div>
+<div class="ac-wrap team-slot" data-slot="1">
+<div class="ac-input-box">
+<input type="text" id="t1" placeholder="Pokémon 2 (escribe o elige)" aria-label="Pokémon 2" aria-autocomplete="list" aria-controls="tl1" aria-expanded="false" autocomplete="off">
+<button type="button" class="ac-clear" data-clear="1" aria-label="Limpiar Pokémon 2" hidden>×</button>
+</div>
+<div id="tl1" class="ac-list" role="listbox" hidden></div>
+</div>
+<div class="ac-wrap team-slot" data-slot="2">
+<div class="ac-input-box">
+<input type="text" id="t2" placeholder="Pokémon 3 (escribe o elige)" aria-label="Pokémon 3" aria-autocomplete="list" aria-controls="tl2" aria-expanded="false" autocomplete="off">
+<button type="button" class="ac-clear" data-clear="2" aria-label="Limpiar Pokémon 3" hidden>×</button>
+</div>
+<div id="tl2" class="ac-list" role="listbox" hidden></div>
+</div>
+</div>
+<div id="res" class="scroll-pane"></div>
+<details id="faq-equipo" class="box about-rk">
+<summary><strong>Preguntas frecuentes sobre el Analizador de equipo</strong></summary>
+<ul>
+<li><strong>¿Qué evalúa exactamente el analizador?</strong> Revisa cuántos de los 18 tipos puedes golpear súper efectivo combinando los ataques rápidos y cargados recomendados de tu trío, detecta debilidades compartidas o dobles (<code>×2,56</code>), identifica tus mejores roles según PvPoke y cruza tu equipo contra las principales amenazas del Top 30 de la liga activa.</li>
+<li><strong>¿Por qué tener una debilidad compartida no siempre es malo?</strong> En la estrategia clásica <em>ABB</em> se juntan a propósito dos Pokémon con una debilidad común (<code>B</code>) acompañados de un líder (<code>A</code>) que derrota a quienes explotan esa debilidad. El primer <code>B</code> entra como cambio seguro para atraer al counter rival y eliminarlo, dejando libre el camino para el segundo <code>B</code>.</li>
+<li><strong>¿Qué significan los roles Inicio, Cambio seguro y Cerrador?</strong> El <em>Inicio</em> abre el combate con ambos escudos disponibles; el <em>Cambio seguro</em> entra cuando pierdes la ventaja inicial para recuperar el ritmo o forzar escudos; y el <em>Cerrador</em> aprovecha su potencia o resistencia al final de la partida cuando ya no quedan escudos.</li>
+<li><strong>¿Qué limitaciones tiene frente a un simulador turno por turno?</strong> Este análisis se basa en ventajas de tipo, efectividad de los movimientos recomendados y puntuaciones globales del ranking. No calcula conteos exactos de energía, cebos de escudos ni variaciones de IV individuales como un simulador de combate completo.</li>
+</ul>
+</details>
+</section>
+<!-- VISTA CALCULADORA DE TIPOS -->
+<section id="view-tipos" class="view" hidden>
+<a href="#inicio" class="back">← Volver al inicio</a>
+<h2>Calculadora de tipos</h2>
+<p class="sub">Evalúa multiplicadores defensivos u ofensivos en Pokémon GO, revisa inmunidades convertidas en resistencia doble y descubre qué Pokémon destacan en PvP.</p>
+<div class="ctl">
+<div class="cal-filters" role="group" aria-label="Modo de la calculadora de tipos" style="margin:0">
+<button type="button" class="flt-btn" id="types-mode-def" aria-pressed="true">Defensa</button>
+<button type="button" class="flt-btn" id="types-mode-atk" aria-pressed="false">Ataque</button>
+</div>
+<label class="fld">Tipo 1 <select id="ty1" aria-label="Tipo 1"></select></label>
+<label class="fld">Tipo 2 <select id="ty2" aria-label="Tipo 2"></select></label>
+<button type="button" class="flt-btn" id="types-compare-toggle" aria-pressed="false">Comparar combinaciones (A vs. B)</button>
+</div>
+<div class="box" id="types-compare-ctl" style="margin:0 0 14px;padding:12px 14px" hidden>
+<div class="ctl" style="margin-bottom:0">
+<strong>Combinación B:</strong>
+<label class="fld">Tipo 1 (B) <select id="tyb1" aria-label="Tipo 1 de combinación B"></select></label>
+<label class="fld">Tipo 2 (B) <select id="tyb2" aria-label="Tipo 2 de combinación B"></select></label>
+</div>
+</div>
+<div id="types-res"></div>
+</section>
+<!-- VISTA RANKING MULTILIGA -->
+<section id="view-ranking" class="view" hidden>
+<a href="#inicio" class="back">← Volver al inicio</a>
+<h2 id="rk-title">Ranking PvP</h2>
+<p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
+<div id="rk-format-header"></div>
+<div id="rk-quick-nav" class="rk-quick-nav"></div>
+<div class="ctl">
+<label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
+<a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
+<label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
+<input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
+<label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
+</div>
+<p id="rk-role-desc" class="rk-role-desc"></p>
+<p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
+<p class="rk-legend"><strong>Puesto y puntuación general:</strong> rendimiento global simulado frente al meta (figurar como elegible en una copa no implica ser competitivo; los puestos bajos tienen menor rendimiento). <strong>Rol y movimientos:</strong> desempeño según situación de escudos y combinación óptima habitual.</p>
+<div class="grid scroll-pane" id="grid"><p class="mu">Selecciona una liga para cargar el ranking.</p></div>
+<details class="box about-rk">
+<summary><strong>Acerca de las clasificaciones</strong></summary>
+<ul>
+<li><strong>Puntuación (0 a 100):</strong> El número de la derecha resume el desempeño simulado de cada Pokémon frente al entorno competitivo de esa liga, donde 100 marca la referencia más alta. Esta cifra se actualiza cuando cambian las estadísticas de los ataques, llegan nuevas especies o comienza una temporada.</li>
+<li><strong>Categorías y roles:</strong> El filtro de orden permite evaluar distintas situaciones de combate: <em>General</em> promedia el rendimiento global; <em>Inicios</em> simula el primer cruce con 2 escudos por bando; <em>Cerradores</em> evalúa el cierre del combate sin escudos; <em>Cambios</em> mide la respuesta al entrar con ventaja de energía; <em>Cargadores</em> prioriza la presión ofensiva con escudos; <em>Atacantes</em> refleja duelos en desventaja de escudos; y <em>Consistencia</em> valora la estabilidad frente a variaciones de cebos o escudos.</li>
+<li><strong>Ataques recomendados y legado (*):</strong> Se muestran el ataque rápido y los dos cargados más versátiles para cubrir la mayor cantidad de enfrentamientos. El asterisco (<code>*</code>) indica movimientos exclusivos que requieren una MT élite o un evento especial. Desbloquear el segundo ataque cargado es clave para ampliar cobertura y presionar escudos.</li>
+<li><strong>Cómo se calcula la clasificación:</strong> Los puestos surgen de simulaciones uno contra uno bajo distintos escenarios de escudos y energía. Las victorias se ponderan según la relevancia del oponente: derrotar a Pokémon muy presentes en el meta suma mucho más que vencer a especies poco frecuentes.</li>
+</ul>
+</details>
+</section>
+<!-- VISTA DIRECTORIO DE TODAS LAS COPAS Y LIGAS -->
+<section id="view-copas" class="view" hidden>
+<a href="#ranking" class="back">← Volver al ranking</a>
+<h2>Clasificaciones en todas las Copas y Ligas</h2>
+<p class="sub">Explora los formatos activos de la temporada y el archivo de copas temáticas o históricas. Pulsa cualquiera para ver su ranking completo.</p>
+<div class="ctl">
+<input type="search" id="cup-q" placeholder="Filtrar copa o liga por nombre o PC (ej. Captura, Mega, 1500)..." aria-label="Filtrar copas y ligas">
+</div>
+<div id="copas-list"></div>
+</section>
+</main>
+<dialog id="ev-modal" class="ev-modal" aria-modal="true" aria-labelledby="evm-title">
+<div class="evm-body" id="evm-content"></div>
+</dialog>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el 07/12/2026 21:25.</span>
+<details><summary>Licencia de PvPoke (MIT)</summary><p id="pvpoke-tech-meta" class="mu" style="margin:8px 0"></p>
+<pre>MIT License
+
+   Copyright (c) 2019 pvpoke
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the &quot;Software&quot;), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.</pre>
+</details></div></footer>
+<script>window.__VIVREGO_BOOT__={"ts":"07/12/2026 21:25","dataBase":"../","initView":"equipo","rankingLimit":200,"extraLeagues":{"catch":{"label":"Copa Captura (1500 PC)","short":"Copa Captura (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon capturados durante la temporada vigente. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_catch.json","url":"copa-catch/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"chrysalis":{"label":"Chrysalis (1500 PC)","short":"Chrysalis (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_chrysalis.json","url":"copa-chrysalis/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"classic_500":{"label":"Formato Clásico (500 PC)","short":"Formato Clásico (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":500,"status":"historica","source":"PvPoke","file":"data/liga_classic_500.json","url":"copa-classic_500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"classic_1500":{"label":"Formato Clásico (1500 PC)","short":"Formato Clásico (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_classic_1500.json","url":"copa-classic_1500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"classic_2500":{"label":"Formato Clásico (2500 PC)","short":"Formato Clásico (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":2500,"status":"historica","source":"PvPoke","file":"data/liga_classic_2500.json","url":"copa-classic_2500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"classic_10000":{"label":"Formato Clásico (Sin límite)","short":"Formato Clásico (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL). Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":10000,"status":"historica","source":"PvPoke","file":"data/liga_classic_10000.json","url":"copa-classic_10000/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"colormega":{"label":"Colormega (1500 PC)","short":"Colormega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_colormega.json","url":"copa-colormega/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"copadiluvio":{"label":"Copa Diluvio (1500 PC)","short":"Copa Diluvio (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato temático centrado en tipos Agua, Eléctrico, Planta y Bicho con restricciones específicas. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_copadiluvio.json","url":"copa-copadiluvio/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"coupedusillage":{"label":"Coupe du Sillage (Sin límite)","short":"Coupe du Sillage (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Copa temática de circuito europeo con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":10000,"status":"historica","source":"PvPoke","file":"data/liga_coupedusillage.json","url":"copa-coupedusillage/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"fantasy":{"label":"Copa Fantasía (1500 PC)","short":"Copa Fantasía (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Dragón, Hada y Acero. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_fantasy.json","url":"copa-fantasy/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"halloweenmega":{"label":"Halloweenmega (1500 PC)","short":"Halloweenmega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_halloweenmega.json","url":"copa-halloweenmega/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"ligaultra":{"label":"Ligaultra (2500 PC)","short":"Ligaultra (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Restricciones según reglas oficiales de PvPoke. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":2500,"status":"historica","source":"PvPoke","file":"data/liga_ligaultra.json","url":"copa-ligaultra/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"little":{"label":"Copa Chica (500 PC)","short":"Copa Chica (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato para Pokémon en su primera etapa evolutiva. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":500,"status":"historica","source":"PvPoke","file":"data/liga_little.json","url":"copa-little/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"mega_1500":{"label":"Liga Mega (1500 PC)","short":"Liga Mega (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"cpLimit":1500,"status":"activa","source":"PvPoke","file":"data/liga_mega_1500.json","url":"copa-mega_1500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"mega_2500":{"label":"Liga Mega (2500 PC)","short":"Liga Mega (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"cpLimit":2500,"status":"activa","source":"PvPoke","file":"data/liga_mega_2500.json","url":"copa-mega_2500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"mega_10000":{"label":"Liga Mega (Sin límite)","short":"Liga Mega (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Permite Pokémon Megaevolucionados en combate.","isCup":true,"active":true,"cpLimit":10000,"status":"activa","source":"PvPoke","file":"data/liga_mega_10000.json","url":"copa-mega_10000/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"premier_500":{"label":"Copa Premier (500 PC)","short":"Copa Premier (500 PC)","capTxt":"para 500 PC con su mejor IV","desc":"Formato hasta 500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":500,"status":"historica","source":"PvPoke","file":"data/liga_premier_500.json","url":"copa-premier_500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"premier_1500":{"label":"Copa Premier (1500 PC)","short":"Copa Premier (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_premier_1500.json","url":"copa-premier_1500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"premier_2500":{"label":"Copa Premier (2500 PC)","short":"Copa Premier (2500 PC)","capTxt":"para 2500 PC con su mejor IV","desc":"Formato hasta 2500 PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":2500,"status":"historica","source":"PvPoke","file":"data/liga_premier_2500.json","url":"copa-premier_2500/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"premier_10000":{"label":"Copa Premier (Sin límite)","short":"Copa Premier (Sin límite)","capTxt":"sin límite de PC","desc":"Formato sin límite de PC. Formato abierto sin Pokémon Legendarios, Singulares ni Ultraentes. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":10000,"status":"historica","source":"PvPoke","file":"data/liga_premier_10000.json","url":"copa-premier_10000/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"remix":{"label":"Copa Remix (1500 PC)","short":"Copa Remix (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Meta alternativo con los Pokémon más usados vetados. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_remix.json","url":"copa-remix/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"retro":{"label":"Copa Retro (1500 PC)","short":"Copa Retro (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten los 15 tipos clásicos (sin Acero, Siniestro ni Hada). Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_retro.json","url":"copa-retro/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"trail":{"label":"Copa Sendero (1500 PC)","short":"Copa Sendero (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Planta, Tierra, Roca, Bicho y Volador. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_trail.json","url":"copa-trail/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"tsuki":{"label":"Copa Tsuki (1500 PC)","short":"Copa Tsuki (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Copa temática nocturna con restricciones de tipos y especies seleccionadas. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_tsuki.json","url":"copa-tsuki/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"},"willpower":{"label":"Copa Voluntad (1500 PC)","short":"Copa Voluntad (1500 PC)","capTxt":"para 1500 PC con su mejor IV","desc":"Formato hasta 1500 PC. Solo se permiten Pokémon de tipo Lucha, Psíquico y Siniestro. Formato de temporada anterior.","isCup":true,"active":false,"cpLimit":1500,"status":"historica","source":"PvPoke","file":"data/liga_willpower.json","url":"copa-willpower/","updatedAt":"07/12/2026 21:25","versionRef":"local (07/12/2026 21:25)"}},"typeMaps":{"es":{"normal":"Normal","fire":"Fuego","water":"Agua","electric":"Eléctrico","grass":"Planta","ice":"Hielo","fighting":"Lucha","poison":"Veneno","ground":"Tierra","flying":"Volador","psychic":"Psíquico","bug":"Bicho","rock":"Roca","ghost":"Fantasma","dragon":"Dragón","dark":"Siniestro","steel":"Acero","fairy":"Hada"},"color":{"normal":"#a8a878","fire":"#f08030","water":"#6890f0","electric":"#f8d030","grass":"#78c850","ice":"#98d8d8","fighting":"#c03028","poison":"#a040a0","ground":"#e0c068","flying":"#a890f0","psychic":"#f85888","bug":"#a8b820","rock":"#b8a038","ghost":"#705898","dragon":"#7038f8","dark":"#705848","steel":"#b8b8d0","fairy":"#ee99ac"}},"pvpokeMeta":{"fecha_descarga_utc":null,"commit_sha":"desconocido","estado":"sin_metadatos","formatos_validos":13,"origen_formatos":"formats.php"}};</script>
+<script defer src="../assets/app.bdc8b074.js"></script>
+</body>
+</html>
