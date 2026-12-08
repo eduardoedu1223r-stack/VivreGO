@@ -1371,18 +1371,19 @@ def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
         score_txt = h(str(score_val)) if score_val is not None else "–"
 
         items_cargados = []
-        for m in cargados:
+        for m_idx, m in enumerate(cargados, 1):
             e_raw = m.get("e")
             e_val = e_raw if isinstance(e_raw, (int, float)) else 0
-            c_hits = max(1, int((e_val + g - 1) // g)) if e_val > 0 else 0
+            c_hits = max(1, math.ceil(e_val / g)) if e_val > 0 else 0
             turnos_tot = c_hits * u
             segs_txt = f"{turnos_tot * 0.5:g}".replace(".", ",")
             danio_html = f"{h(str(m.get('p')))} de daño, " if m.get("p") is not None else ""
             m_nom = h(str(m.get("n") or ""))
             m_tipo = h(TIPOS_ES.get(m.get("t") or "", m.get("t") or ""))
+            leg_det = ' <span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>' if m.get("x") else ""
             items_cargados.append(
-                f"<li><strong>{m_nom}</strong> ({m_tipo}), {danio_html}{h(str(e_val))} de energía: "
-                f"{c_hits} rápidos · {turnos_tot} turnos ({segs_txt} s)</li>"
+                f"<li><strong>{m_idx}.º cargado — {m_nom}</strong> ({m_tipo}){leg_det}: "
+                f"{danio_html}{h(str(e_val))} de energía · <strong>{c_hits} rápidos necesarios</strong> · {turnos_tot} turnos ({segs_txt} s)</li>"
             )
 
         nivel_txt = h(str(nivel)) if nivel is not None else "–"
@@ -1390,10 +1391,11 @@ def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
         turnos_lbl = "turno" if u == 1 else "turnos"
         rapido_nom = h(str(rapido.get("n") or ""))
         rapido_g = h(str(rapido.get("g") if rapido.get("g") is not None else 0))
+        rapido_leg = ' <span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>' if rapido.get("x") else ""
 
         detalle_html = (
             f'<details class="dt"><summary>Recuentos y coste</summary>'
-            f'<p class="mu">{rapido_nom}: +{rapido_g} de energía, {u} {turnos_lbl}.</p>'
+            f'<p class="mu"><strong>Movimiento rápido:</strong> {rapido_nom}{rapido_leg} (+{rapido_g} de energía, {u} {turnos_lbl}).</p>'
             f'<ul>{"".join(items_cargados)}</ul>'
             f'<p class="mu">Nivel {nivel_txt} {h(cap_txt)}. Desbloquear el 2.º cargado: {h(coste_txt)}.</p>'
             f'</details>'
@@ -1698,6 +1700,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             "desc": desc_copa,
             "isCup": True,
             "active": es_activa,
+            "cpLimit": pc_copa,
+            "status": "activa" if es_activa else "historica",
+            "source": "PvPoke",
             "file": f"data/liga_{slug}.json",
             "url": f"copa-{slug}/",
         }
@@ -1809,6 +1814,13 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     tz_local = datetime.now().astimezone().tzinfo or ZoneInfo("UTC")
     ts = datetime.now(tz_local).strftime("%d/%m/%Y %H:%M")
     site_url = obtener_site_url()
+
+    sha_meta = str(pvpoke_meta.get("commit_sha") or "").strip()
+    version_ref = sha_meta[:7] if sha_meta and sha_meta != "desconocido" else f"local ({ts})"
+    updated_at_fmt = str(pvpoke_meta.get("fecha_descarga_utc") or "").strip() or ts
+    for meta_copa in extra_leagues_meta.values():
+        meta_copa["updatedAt"] = updated_at_fmt
+        meta_copa["versionRef"] = version_ref
 
     boot_index_json = _serializar_boot_json({
         "ts": ts,

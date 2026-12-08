@@ -1005,7 +1005,21 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
     carpetas_copa = sorted(d for d in dist_dir.glob("copa-*") if d.is_dir())
     if isinstance(extra_leagues, dict):
         for lg_key, meta in extra_leagues.items():
-            if isinstance(meta, dict) and meta.get("isCup") and meta.get("active"):
+            if not isinstance(meta, dict):
+                errs.append(f"dist/index.html: metadatos inválidos para '{lg_key}' en extraLeagues.")
+                continue
+            cp_lim = meta.get("cpLimit")
+            if isinstance(cp_lim, bool) or not isinstance(cp_lim, int) or cp_lim <= 0:
+                errs.append(f"dist/index.html: '{lg_key}' debe incluir cpLimit entero positivo.")
+            if meta.get("status") not in ("activa", "historica"):
+                errs.append(f"dist/index.html: '{lg_key}' debe tener status 'activa' o 'historica'.")
+            if meta.get("source") != "PvPoke":
+                errs.append(f"dist/index.html: '{lg_key}' debe tener source 'PvPoke'.")
+            if not isinstance(meta.get("updatedAt"), str) or not meta["updatedAt"].strip():
+                errs.append(f"dist/index.html: '{lg_key}' debe incluir updatedAt no vacío.")
+            if not isinstance(meta.get("versionRef"), str) or not meta["versionRef"].strip():
+                errs.append(f"dist/index.html: '{lg_key}' debe incluir versionRef no vacío.")
+            if meta.get("isCup") and meta.get("active"):
                 carpeta_esp = _carpeta_copa_esperada(lg_key, meta)
                 if carpeta_esp and not (dist_dir / carpeta_esp).is_dir():
                     errs.append(f"dist/{carpeta_esp}/: falta carpeta estática para copa activa '{lg_key}'.")

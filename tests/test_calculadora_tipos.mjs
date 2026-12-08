@@ -1,0 +1,174 @@
+/**
+ * Pruebas unitarias offline para la Calculadora de Tipos (scripts/js/04-type-calculator.js).
+ * Verifica multiplicadores exactos de Pokémon GO (incluyendo resistencia doble 0,390625 y
+ * triple 0,244140625), modo ofensivo/defensivo y comparador diferencial A vs. B.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const TYPES_JS_PATH = path.join(ROOT, "scripts", "js", "04-type-calculator.js");
+
+function loadTypeCalculator() {
+  const src = fs.readFileSync(TYPES_JS_PATH, "utf8");
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  const TN = {
+    normal: "Normal", fire: "Fuego", water: "Agua", electric: "Eléctrico",
+    grass: "Planta", ice: "Hielo", fighting: "Lucha", poison: "Veneno",
+    ground: "Tierra", flying: "Volador", psychic: "Psíquico", bug: "Bicho",
+    rock: "Roca", ghost: "Fantasma", dragon: "Dragón", dark: "Siniestro",
+    steel: "Acero", fairy: "Hada",
+  };
+  const CH = Object.fromEntries(
+    Object.entries({
+      normal: "|rock steel|ghost",
+      fire: "grass ice bug steel|fire water rock dragon|",
+      water: "fire ground rock|water grass dragon|",
+      electric: "water flying|electric grass dragon|ground",
+      grass: "water ground rock|fire grass poison flying bug dragon steel|",
+      ice: "grass ground flying dragon|fire water ice steel|",
+      fighting: "normal ice rock dark steel|poison flying psychic bug fairy|ghost",
+      poison: "grass fairy|poison ground rock ghost|steel",
+      ground: "fire electric poison rock steel|grass bug|flying",
+      flying: "grass fighting bug|electric rock steel|",
+      psychic: "fighting poison|psychic steel|dark",
+      bug: "grass psychic dark|fire fighting poison flying ghost steel fairy|",
+      rock: "fire ice flying bug|fighting ground steel|",
+      ghost: "psychic ghost|dark|normal",
+      dragon: "dragon|steel|fairy",
+      dark: "psychic ghost|fighting dark fairy|",
+      steel: "ice rock fairy|fire water electric steel|",
+      fairy: "fighting dragon dark|fire poison steel|",
+    }).map(([k, v]) => [k, v.split("|").map((x) => x.split(" ").filter(Boolean))])
+  );
+
+  const mx = (a, d) =>
+    d.reduce(
+      (m, x) =>
+        CH[a][0].includes(x) ? m * 1.6 : CH[a][1].includes(x) ? m * 0.625 : CH[a][2].includes(x) ? m * 0.390625 : m,
+      1
+    );
+
+  const sandbox = {
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Boolean,
+    Set,
+    Map,
+    TY,
+    TN,
+    TC: {},
+    CH,
+    mx,
+    tn: (a) => a.map((t) => TN[t] || t).join(" / "),
+    $: () => null,
+    LEAGUES: {},
+    TEAM_SEL: [null, null, null],
+    LEAGUE_STATE: {},
+    RANKING_PAGE_SIZE: 200,
+    getRankedList: () => [],
+    resolveSiteHref: (h) => h,
+  };
+
+  const wrapped = `
+    ${src}
+    globalThis.__TYPES_API__ = {
+      mx,
+      classifyTypeMultiplier,
+      evaluateTypeProfile,
+      compareTypeCombinations,
+    };
+  `;
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(wrapped, ctx, { filename: "scripts/js/04-type-calculator.js" });
+  return ctx.__TYPES_API__;
+}
+
+const api = loadTypeCalculator();
+
+test("Multiplicadores exactos de Pokémon GO: ×2,56, ×1,60, ×1,00, ×0,625, ×0,390625 y ×0,244140625", () => {
+  // Doble debilidad: Eléctrico vs Agua/Volador = 1.6 * 1.6 = 2.56
+  const mDblWk = api.mx("electric", ["water", "flying"]);
+  assert.ok(Math.abs(mDblWk - 2.56) < 1e-9);
+  const cDblWk = api.classifyTypeMultiplier(mDblWk);
+  assert.equal(cDblWk.multText, "×2,56");
+  assert.equal(cDblWk.label, "Debilidad doble");
+
+  // Resistencia doble / Inmunidad en saga principal: Tierra vs Volador = 0.390625
+  const mDblRes = api.mx("ground", ["flying"]);
+  assert.equal(mDblRes, 0.390625);
+  const cDblRes = api.classifyTypeMultiplier(mDblRes);
+  assert.equal(cDblRes.multText, "×0,39");
+  assert.equal(cDblRes.label, "Resistencia doble / Inmunidad en saga principal");
+
+  // Resistencia triple: Tierra vs Planta/Volador = 0.625 * 0.390625 = 0.244140625
+  const mTrpRes = api.mx("ground", ["grass", "flying"]);
+  assert.equal(mTrpRes, 0.244140625);
+  const cTrpRes = api.classifyTypeMultiplier(mTrpRes);
+  assert.equal(cTrpRes.multText, "×0,24");
+  assert.equal(cTrpRes.label, "Resistencia triple");
+
+  // Resistencia triple: Fantasma vs Normal/Siniestro = 0.390625 * 0.625 = 0.244140625
+  assert.equal(api.mx("ghost", ["normal", "dark"]), 0.244140625);
+});
+
+test("Modo Defensivo y Modo Ofensivo (1 o 2 tipos atacantes)", () => {
+  const defProfile = api.evaluateTypeProfile("def", "water", "ground");
+  assert.equal(defProfile.mode, "def");
+  assert.deepEqual(defProfile.perType.grass.info.multText, "×2,56");
+  assert.deepEqual(defProfile.perType.electric.info.multText, "×0,625");
+  assert.match(defProfile.summaryText, /×2,56/);
+
+  const defImmProfile = api.evaluateTypeProfile("def", "steel", "fairy");
+  assert.deepEqual(defImmProfile.perType.dragon.info.multText, "×0,24");
+  assert.match(defImmProfile.summaryText, /×0,24/);
+
+  const defFairyProfile = api.evaluateTypeProfile("def", "fairy", "");
+  assert.deepEqual(defFairyProfile.perType.dragon.info.multText, "×0,39");
+  assert.match(defFairyProfile.summaryText, /×0,39/);
+
+  // Ataque combinado Hielo + Tierra (cobertura BoltBeam/EdgeQuake-like): golpea súper efectivo a muchos tipos
+  const atkSingle = api.evaluateTypeProfile("atk", "ice", "");
+  const atkDual = api.evaluateTypeProfile("atk", "ice", "ground");
+  const wkSingle = atkSingle.groups.find((g) => g.key === "wk").types.length;
+  const wkDual = atkDual.groups.find((g) => g.key === "wk").types.length;
+  assert.equal(wkSingle, 4); // grass, ground, flying, dragon
+  assert.equal(wkDual, 9);   // + fire, electric, poison, rock, steel
+});
+
+test("Comparador diferencial A vs. B muestra solo los tipos cuyo multiplicador cambia", () => {
+  const cmp = api.compareTypeCombinations("def", ["water", "ground"], ["water", "flying"]);
+  assert.ok(cmp.diffs.length > 0 && cmp.diffs.length < 18, "Solo deben listarse los tipos que cambian");
+
+  const diffTypes = new Set(cmp.diffs.map((d) => d.type));
+  // Normal (1.00) y Fuego (0.625) no cambian entre Agua/Tierra y Agua/Volador
+  assert.equal(diffTypes.has("normal"), false);
+  assert.equal(diffTypes.has("fire"), false);
+
+  // Eléctrico cambia de ×0,625 (Agua/Tierra) a ×2,56 (Agua/Volador)
+  const elec = cmp.diffs.find((d) => d.type === "electric");
+  assert.ok(elec);
+  assert.equal(elec.infoA.multText, "×0,625");
+  assert.equal(elec.infoB.multText, "×2,56");
+
+  // Planta cambia de ×2,56 (Agua/Tierra) a ×1,00 (Agua/Volador)
+  const grass = cmp.diffs.find((d) => d.type === "grass");
+  assert.ok(grass);
+  assert.equal(grass.infoA.multText, "×2,56");
+  assert.equal(grass.infoB.multText, "×1,00");
+
+  // Combinaciones equivalentes (independientes del orden) dan 0 diferencias
+  const sameCmp = api.compareTypeCombinations("def", ["water", "ground"], ["ground", "water"]);
+  assert.equal(sameCmp.diffs.length, 0);
+});

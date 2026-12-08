@@ -193,10 +193,22 @@
   <section id="view-tipos" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2>Calculadora de tipos</h2>
-    <p class="sub">Selecciona uno o dos tipos para consultar sus multiplicadores defensivos en Pokémon GO y descubrir qué Pokémon destacan con esa combinación en PvP.</p>
+    <p class="sub">Evalúa multiplicadores defensivos u ofensivos en Pokémon GO, revisa inmunidades convertidas en resistencia doble y descubre qué Pokémon destacan en PvP.</p>
     <div class="ctl">
+      <div class="cal-filters" role="group" aria-label="Modo de la calculadora de tipos" style="margin:0">
+        <button type="button" class="flt-btn" id="types-mode-def" aria-pressed="true">Defensa</button>
+        <button type="button" class="flt-btn" id="types-mode-atk" aria-pressed="false">Ataque</button>
+      </div>
       <label class="fld">Tipo 1 <select id="ty1" aria-label="Tipo 1"></select></label>
       <label class="fld">Tipo 2 <select id="ty2" aria-label="Tipo 2"></select></label>
+      <button type="button" class="flt-btn" id="types-compare-toggle" aria-pressed="false">Comparar combinaciones (A vs. B)</button>
+    </div>
+    <div class="box" id="types-compare-ctl" style="margin:0 0 14px;padding:12px 14px" hidden>
+      <div class="ctl" style="margin-bottom:0">
+        <strong>Combinación B:</strong>
+        <label class="fld">Tipo 1 (B) <select id="tyb1" aria-label="Tipo 1 de combinación B"></select></label>
+        <label class="fld">Tipo 2 (B) <select id="tyb2" aria-label="Tipo 2 de combinación B"></select></label>
+      </div>
     </div>
     <div id="types-res"></div>
   </section>
@@ -206,7 +218,8 @@
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2 id="rk-title">Ranking PvP</h2>
     <p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
-    <p class="mu" style="margin:0 0 16px">El asterisco (*) marca un ataque de legado (MT cargada élite o evento).</p>
+    <div id="rk-format-header"></div>
+    <div id="rk-quick-nav" class="rk-quick-nav"></div>
     <div class="ctl">
       <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
       <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
@@ -216,7 +229,7 @@
     </div>
     <p id="rk-role-desc" class="rk-role-desc"></p>
     <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
-    <p class="rk-legend"><strong>Puesto y puntuación general:</strong> rendimiento global simulado frente al meta (no garantiza victorias en cualquier trío). <strong>Rol y movimientos:</strong> desempeño según situación de escudos y combinación óptima habitual.</p>
+    <p class="rk-legend"><strong>Puesto y puntuación general:</strong> rendimiento global simulado frente al meta (figurar como elegible en una copa no implica ser competitivo; los puestos bajos tienen menor rendimiento). <strong>Rol y movimientos:</strong> desempeño según situación de escudos y combinación óptima habitual.</p>
     <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
     <details class="box about-rk">
       <summary><strong>Acerca de las clasificaciones</strong></summary>

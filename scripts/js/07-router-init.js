@@ -339,6 +339,11 @@ bindEl("tleague","onchange",()=>{
 });
 bindEl("ty1","onchange",()=>{syncType2Options();renderTypes()});
 bindEl("ty2","onchange",renderTypes);
+bindEl("tyb1","onchange",()=>{syncCompareType2Options();renderTypes()});
+bindEl("tyb2","onchange",renderTypes);
+bindEl("types-mode-def","onclick",()=>{TYPES_MODE="def";renderTypes()});
+bindEl("types-mode-atk","onclick",()=>{TYPES_MODE="atk";renderTypes()});
+bindEl("types-compare-toggle","onclick",()=>{TYPES_COMPARE_OPEN=!TYPES_COMPARE_OPEN;renderTypes()});
 bindEl("types-res","onclick",e=>{
   const lgBtn=e.target.closest("[data-type-lg]");
   if(lgBtn){
