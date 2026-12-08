@@ -295,7 +295,7 @@ test("Carga diferida de dex.json con cache-busting ?v=dexVer y actualización au
   );
 
   const p = ctx.__DEX_TEST__.ensureDex();
-  assert.equal(fetchedUrls[0], "data/dex.json?v=deadbeef");
+  assert.equal(fetchedUrls[0], "/data/dex.json?v=deadbeef");
   assert.equal(ctx.__DEX_TEST__.getState().DEX_STATE, "loading");
   assert.match(nodes.ivr.innerHTML, /Cargando Pokédex/);
 
@@ -332,4 +332,91 @@ test("formatEventTime no muestra 12:00 a. m. cuando ev.fin solo tiene fecha (YYY
   });
   assert.match(out, /fin del día/);
   assert.doesNotMatch(out, /12:00|00:00/);
+});
+
+test("Resolución de data/dex.json desde /calculadora-iv(/), /analizador-equipos(/) y tras pushState, con retry no-store y refresco en #iv y #equipo", async () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const ivSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "06-iv-calculator.js"), "utf8");
+
+  for (const [pathname, dataBase] of [
+    ["/calculadora-iv/", "../"],
+    ["/calculadora-iv", "../"],
+    ["/analizador-equipos/", "../"],
+    ["/analizador-equipos", "../"],
+    ["/calculadora-iv/", ""],
+    ["/analizador-equipos/", ""],
+  ]) {
+    const fetched = [];
+    const bootCfg = { ts: "07/12/2026 23:00", dataBase, dexVer: "v1234567", rankingLimit: 200 };
+    const sandbox = {
+      Math, Number, String, Array, Object, Boolean, Set, Map, Promise, Error, JSON, RegExp, Date, encodeURIComponent,
+      __VIVREGO_BOOT__: bootCfg,
+      window: { __VIVREGO_BOOT__: bootCfg, location: { protocol: "https:", pathname, hash: "", search: "" } },
+      fetch: async (url, opts) => {
+        fetched.push({ url, opts });
+        return { ok: true, json: async () => [["azumarill", "Azumarill", 112, 152, 225, ["water", "fairy"]]] };
+      },
+      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      document: { hidden: false, getElementById: () => null },
+    };
+    const ctx = vm.createContext(sandbox);
+    vm.runInContext(`${bootSrc}\nglobalThis.__RUN__ = () => ensureDex();`, ctx, { filename: `path-${pathname}` });
+    await ctx.__RUN__();
+    assert.equal(fetched[0].url, "/data/dex.json?v=v1234567", `Falló para ${pathname} con dataBase=${JSON.stringify(dataBase)}`);
+  }
+
+  let teamCalls = 0;
+  let removedKeys = [];
+  let attempt = 0;
+  const calls = [];
+  const nodes = {
+    "view-iv": { hidden: false },
+    "view-equipo": { hidden: false },
+    ivr: { innerHTML: "" },
+    dq: { value: "", setAttribute() {} },
+    dres: { innerHTML: "", hidden: true },
+  };
+  const bootCfg = { ts: "07/12/2026 23:00", dataBase: "../", dexVer: "abc12345", rankingLimit: 200 };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map, Promise, Error, JSON, RegExp, Date, encodeURIComponent,
+    __VIVREGO_BOOT__: bootCfg,
+    window: { __VIVREGO_BOOT__: bootCfg, location: { protocol: "https:", pathname: "/calculadora-iv", hash: "", search: "" } },
+    team: () => { teamCalls++; },
+    fetch: async (url, opts) => {
+      attempt++;
+      calls.push({ url, opts });
+      if (attempt === 1) return { ok: false, status: 503 };
+      return { ok: true, json: async () => [["azumarill", "Azumarill", 112, 152, 225, ["water", "fairy"]]] };
+    },
+    localStorage: {
+      getItem: () => null,
+      setItem() {},
+      removeItem(k) { removedKeys.push(k); },
+    },
+    document: { hidden: false, getElementById: (id) => nodes[id] || null },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${bootSrc}\n${ivSrc}\nglobalThis.__RETRY_TEST__ = { ensureDex, retryDex, getState: () => ({ DEX_STATE, DEX_ERROR_DETAIL }) };`,
+    ctx,
+    { filename: "retry-test" }
+  );
+
+  await assert.rejects(ctx.__RETRY_TEST__.ensureDex(), /HTTP 503 \(\/data\/dex\.json\?v=abc12345\)/);
+  assert.equal(ctx.__RETRY_TEST__.getState().DEX_STATE, "error");
+  assert.match(nodes.ivr.innerHTML, /HTTP 503 \(\/data\/dex\.json\?v=abc12345\)/);
+  assert.match(nodes.ivr.innerHTML, /data-retry-dex="1"/);
+  assert.equal(teamCalls >= 1, true);
+
+  const prevTeamCalls = teamCalls;
+  ctx.__RETRY_TEST__.retryDex();
+  await new Promise((r) => setTimeout(r, 15));
+
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].url, /^\/data\/dex\.json\?v=abc12345&cb=\d+$/);
+  assert.equal(calls[1].opts && calls[1].opts.cache, "no-store");
+  assert.equal(removedKeys.includes("vivrego:07/12/2026 23:00:data/dex.json"), true);
+  assert.equal(ctx.__RETRY_TEST__.getState().DEX_STATE, "ready");
+  assert.equal(teamCalls > prevTeamCalls, true);
+  assert.match(nodes.ivr.innerHTML, /Escribe el nombre de un Pokémon/);
 });

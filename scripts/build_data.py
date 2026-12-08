@@ -2446,6 +2446,19 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         f"User-agent: *\nAllow: /\nSitemap: {site_url}/sitemap.xml\n",
         encoding="utf-8",
     )
+    headers_txt = (
+        "/*.html\n"
+        "  Cache-Control: public, max-age=0, must-revalidate\n"
+        "/\n"
+        "  Cache-Control: public, max-age=0, must-revalidate\n"
+        "/*/\n"
+        "  Cache-Control: public, max-age=0, must-revalidate\n"
+        "/data/dex.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/assets/*\n"
+        "  Cache-Control: public, max-age=31536000, immutable\n"
+    )
+    (out_dist / "_headers").write_text(headers_txt, encoding="utf-8")
 
     print(
         f"Build completado en {out_dist}: "

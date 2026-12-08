@@ -61,6 +61,15 @@ const LEAGUE_STATE={};
 const LEAGUE_RANK_CACHE=new Map();
 let DEX_STATE="idle";
 let DEX_PROMISE=null;
+let DEX_ERROR_DETAIL="";
+function resolveDataRoot(){
+  const raw=(DATA_BASE&&DATA_BASE!=="__DATA_BASE__")?String(DATA_BASE).trim():"";
+  if(typeof window!=="undefined"&&window.location&&(window.location.protocol==="http:"||window.location.protocol==="https:")){
+    if(!raw||raw==="./"||raw==="../")return "/";
+    return raw.endsWith("/")?raw:raw+"/";
+  }
+  return raw;
+}
 let EVENTS_STATE="idle";
 let EVENTS_LOAD_SEQ=0;
 let CAL_FILTER="all";
@@ -238,42 +247,56 @@ function saveToStorage(storageKey,data,relUrl=""){
 }
 pruneStorage();
 
-function fetchJson(relUrl){
+function fetchJson(relUrl,opts={}){
+  const forceReload=Boolean(opts&&opts.forceReload);
   const dexVer=relUrl==="data/dex.json"&&typeof __BOOT__.dexVer==="string"&&__BOOT__.dexVer?__BOOT__.dexVer:"";
-  const url=DATA_BASE+relUrl+(dexVer?"?v="+encodeURIComponent(dexVer):"");
-  if(FETCH_CACHE.has(url))return FETCH_CACHE.get(url);
+  const qs=relUrl==="data/dex.json"
+    ?(forceReload?`?v=${encodeURIComponent(dexVer||"r")}&cb=${Date.now()}`:(dexVer?`?v=${encodeURIComponent(dexVer)}`:""))
+    :"";
+  const url=resolveDataRoot()+relUrl+qs;
   const storageKey=`vivrego:${DATA_TS}:${relUrl}`;
-  try{
-    const cached=isPersistable(relUrl)?localStorage.getItem(storageKey):null;
-    if(cached!==null){
-      const parsed=JSON.parse(cached);
-      if(isExpectedDataShape(relUrl,parsed)){
-        if(isCupRelUrl(relUrl))touchCupLru(relUrl);
-        const hit=Promise.resolve(parsed);
-        FETCH_CACHE.set(url,hit);
-        return hit;
+  if(forceReload){
+    FETCH_CACHE.delete(url);
+    try{localStorage.removeItem(storageKey)}catch(_){}
+  }else if(FETCH_CACHE.has(url)){
+    return FETCH_CACHE.get(url);
+  }else{
+    try{
+      const cached=isPersistable(relUrl)?localStorage.getItem(storageKey):null;
+      if(cached!==null){
+        const parsed=JSON.parse(cached);
+        if(isExpectedDataShape(relUrl,parsed)){
+          if(isCupRelUrl(relUrl))touchCupLru(relUrl);
+          const hit=Promise.resolve(parsed);
+          FETCH_CACHE.set(url,hit);
+          return hit;
+        }
+        localStorage.removeItem(storageKey);
       }
-      localStorage.removeItem(storageKey);
+    }catch(_){
+      try{localStorage.removeItem(storageKey)}catch(__){}
     }
-  }catch(_){
-    try{localStorage.removeItem(storageKey)}catch(__){}
   }
-  const fetchOpts=relUrl==="data/dex.json"&&!dexVer?{cache:"no-cache"}:undefined;
+  const fetchOpts=forceReload
+    ?{cache:"no-store"}
+    :(relUrl==="data/dex.json"&&!dexVer?{cache:"no-cache"}:undefined);
   const req=(fetchOpts?fetch(url,fetchOpts):fetch(url))
     .then(r=>{
-      if(!r.ok)throw new Error("HTTP "+r.status);
+      if(!r.ok)throw new Error(`HTTP ${r.status} (${url})`);
       return r.json();
     })
     .then(data=>{
       if(!isExpectedDataShape(relUrl,data)){
-        throw new Error("Formato JSON inesperado en "+relUrl);
+        throw new Error(`Formato JSON inesperado (${url})`);
       }
       saveToStorage(storageKey,data,relUrl);
       return data;
     })
     .catch(err=>{
       FETCH_CACHE.delete(url);
-      throw err;
+      const msg=err&&err.message?String(err.message):String(err||"Error de red");
+      if(msg.includes(url))throw err instanceof Error?err:new Error(msg);
+      throw new Error(`${msg} (${url})`);
     });
   FETCH_CACHE.set(url,req);
   return req;
@@ -325,31 +348,41 @@ function retryLeague(lg){
     });
 }
 
-function ensureDex(){
-  if(DEX_STATE==="ready")return Promise.resolve(DEX);
-  if(DEX_PROMISE){
-    if(!$("view-iv").hidden)ivcalc();
+function refreshDexDependentViews(){
+  if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&$("dres")&&!$("dres").hidden){
+    renderDropdown($("dq").value);
+  }
+  if($("view-iv")&&(!$("view-iv").hidden||($("dq")&&$("dq").value.trim()))&&typeof ivcalc==="function"){
+    ivcalc();
+  }
+  if($("view-equipo")&&!$("view-equipo").hidden&&typeof team==="function"){
+    team();
+  }
+}
+
+function ensureDex(opts={}){
+  const forceReload=Boolean(opts&&opts.forceReload);
+  if(DEX_STATE==="ready"&&!forceReload)return Promise.resolve(DEX);
+  if(DEX_PROMISE&&!forceReload){
+    if($("view-iv")&&!$("view-iv").hidden&&typeof ivcalc==="function")ivcalc();
     return DEX_PROMISE;
   }
   DEX_STATE="loading";
-  if(!$("view-iv").hidden)ivcalc();
-  DEX_PROMISE=fetchJson("data/dex.json")
+  DEX_ERROR_DETAIL="";
+  if($("view-iv")&&!$("view-iv").hidden&&typeof ivcalc==="function")ivcalc();
+  DEX_PROMISE=fetchJson("data/dex.json",{forceReload})
     .then(list=>{
       DEX=Array.isArray(list)?list:[];
       DEX_STATE="ready";
-      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
-        renderDropdown($("dq").value);
-      }
-      if(!$("view-iv").hidden||$("dq").value.trim())ivcalc();
+      DEX_ERROR_DETAIL="";
+      refreshDexDependentViews();
       return DEX;
     })
     .catch(err=>{
       DEX_STATE="error";
       DEX_PROMISE=null;
-      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
-        renderDropdown($("dq").value);
-      }
-      if(!$("view-iv").hidden)ivcalc();
+      DEX_ERROR_DETAIL=(err&&err.message)?String(err.message):`Error al cargar ${resolveDataRoot()}data/dex.json`;
+      refreshDexDependentViews();
       throw err;
     });
   return DEX_PROMISE;
@@ -358,8 +391,13 @@ function ensureDex(){
 function retryDex(){
   DEX_PROMISE=null;
   DEX_STATE="loading";
-  ivcalc();
-  ensureDex().catch(()=>{});
+  DEX_ERROR_DETAIL="";
+  for(const k of Array.from(FETCH_CACHE.keys())){
+    if(k.includes("data/dex.json"))FETCH_CACHE.delete(k);
+  }
+  try{localStorage.removeItem(`vivrego:${DATA_TS}:data/dex.json`)}catch(_){}
+  refreshDexDependentViews();
+  ensureDex({forceReload:true}).catch(()=>{});
 }
 
 function loadInitialEventsAndMeta(){
@@ -2013,6 +2051,9 @@ function team(){
     .map((idx,slot)=>idx!=null&&list[idx]?{slot,idx,mon:list[idx]}:null)
     .filter(Boolean);
 
+  const dexErrHtml=typeof DEX_STATE!=="undefined"&&DEX_STATE==="error"
+    ?`<div class="err-box" style="margin-bottom:12px"><p>No se pudo cargar la Pokédex (<code>${esc(typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?DEX_ERROR_DETAIL:"data/dex.json")}</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>`
+    :"";
   if(slotsFilled.length<3){
     const partialCards=slotsFilled.map(({idx,mon})=>{
       const rk=idx+1;
@@ -2021,13 +2062,13 @@ function team(){
     const partialGridCls=slotsFilled.length===1?"grid":"two";
     const partialSuggest=buildSuggestionsBox(lg,list,slotsFilled,false,[],[]);
     const metaBox=renderMetaTeamsBox(metaResult,[],[]);
-    o.innerHTML=`<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="${partialGridCls}" style="margin-top:10px">${partialCards}</div>${partialSuggest}${metaBox}`;
+    o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="${partialGridCls}" style="margin-top:10px">${partialCards}</div>${partialSuggest}${metaBox}`;
     return;
   }
 
   const T=ids.map(idx=>list[idx]).filter(Boolean);
-  if(T.length<3){o.innerHTML='<p class="mu" style="margin-top:0">Elige tres Pokémon distintos para ver el análisis.</p>';return}
-  if(DEX_STATE==="idle"){
+  if(T.length<3){o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Elige tres Pokémon distintos para ver el análisis.</p>`;return}
+  if(DEX_STATE==="idle"||DEX_STATE==="loading"){
     ensureDex().then(()=>{if(!$("view-equipo").hidden&&TEAM_SEL.filter(v=>v!=null).length===3)team()}).catch(()=>{});
   }
   const L=a=>a.map(t=>esc(TN[t]||t)).join(", ");
@@ -2117,7 +2158,7 @@ function team(){
 
   const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
-  o.innerHTML=`${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${matrixHtml}`;
+  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){
@@ -3042,7 +3083,8 @@ function renderDropdown(q){
   if(DEX_STATE==="error"){
     AC_LIST=[];
     AC_IDX=-1;
-    box.innerHTML='<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex.</div>';
+    const errTxt=typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?esc(DEX_ERROR_DETAIL):"data/dex.json";
+    box.innerHTML=`<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex (${errTxt}).</div>`;
     box.hidden=false;
     $("dq").setAttribute("aria-expanded","true");
     return;
@@ -3106,7 +3148,8 @@ function ivcalc(){
   }
   if(DEX_STATE==="error"){
     closeDropdown();
-    o.innerHTML='<div class="err-box"><p>No se pudieron cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
+    const detail=typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?esc(DEX_ERROR_DETAIL):"data/dex.json";
+    o.innerHTML=`<div class="err-box"><p>No se pudo cargar la Pokédex (<code>${detail}</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>`;
     return;
   }
   const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;

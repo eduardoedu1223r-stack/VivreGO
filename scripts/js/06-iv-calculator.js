@@ -99,7 +99,8 @@ function renderDropdown(q){
   if(DEX_STATE==="error"){
     AC_LIST=[];
     AC_IDX=-1;
-    box.innerHTML='<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex.</div>';
+    const errTxt=typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?esc(DEX_ERROR_DETAIL):"data/dex.json";
+    box.innerHTML=`<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex (${errTxt}).</div>`;
     box.hidden=false;
     $("dq").setAttribute("aria-expanded","true");
     return;
@@ -163,7 +164,8 @@ function ivcalc(){
   }
   if(DEX_STATE==="error"){
     closeDropdown();
-    o.innerHTML='<div class="err-box"><p>No se pudieron cargar la Pokédex (<code>data/dex.json</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>';
+    const detail=typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?esc(DEX_ERROR_DETAIL):"data/dex.json";
+    o.innerHTML=`<div class="err-box"><p>No se pudo cargar la Pokédex (<code>${detail}</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>`;
     return;
   }
   const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
