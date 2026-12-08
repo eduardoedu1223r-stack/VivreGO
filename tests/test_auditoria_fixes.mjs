@@ -1,0 +1,255 @@
+/**
+ * Pruebas unitarias offline de auditoría (sin jsdom):
+ * 1. tickEventsLoop() cada 1000 ms conserva instancias DOM y document.activeElement.
+ * 2. Tarjetas de eventos sin controles interactivos anidados.
+ * 3. Nivel óptimo Rango 1 (`l`) numérico en dist/data/liga_super.json y filtro «Sin Caramelos XL».
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const EVENTS_JS_PATH = path.join(ROOT, "scripts", "js", "05-events.js");
+const TEAM_JS_PATH = path.join(ROOT, "scripts", "js", "03-team-analyzer.js");
+const LIGA_SUPER_PATH = path.join(ROOT, "dist", "data", "liga_super.json");
+
+function makeMockNode(id = "") {
+  let html = "";
+  const node = {
+    id,
+    textContent: "",
+    hidden: false,
+    _children: [],
+    attributes: {},
+    setAttribute(k, v) {
+      this.attributes[k] = String(v);
+    },
+    getAttribute(k) {
+      return this.attributes[k] ?? null;
+    },
+    closest() {
+      return null;
+    },
+    querySelector() {
+      return null;
+    },
+    focus() {
+      this._focused = true;
+    },
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(val) {
+      html = String(val);
+      // Crea una instancia de objeto por tarjeta para verificar identidad referencial (===)
+      const count = (html.match(/data-ev-idx="/g) || []).length;
+      this._children = Array.from({ length: count }, (_, i) => ({
+        tag: "CARD",
+        idx: i,
+        attributes: { "data-ev-idx": String(i) },
+        getAttribute(k) {
+          return this.attributes[k] ?? null;
+        },
+        closest(sel) {
+          return sel.includes(id) ? node : null;
+        },
+        focus() {},
+      }));
+    },
+  };
+  return node;
+}
+
+test("tickEventsLoop (1000 ms) actualiza contadores sin recrear nodos DOM ni perder activeElement", () => {
+  const src = fs.readFileSync(EVENTS_JS_PATH, "utf8");
+  const els = {
+    evs: makeMockNode("evs"),
+    news: makeMockNode("news"),
+    d: makeMockNode("d"),
+    h: makeMockNode("h"),
+    m: makeMockNode("m"),
+    s: makeMockNode("s"),
+    cdnote: makeMockNode("cdnote"),
+    "cal-toggle-past": makeMockNode("cal-toggle-past"),
+  };
+  const futureStart = new Date(Date.now() + 3600_000).toISOString();
+  const futureEnd = new Date(Date.now() + 7200_000).toISOString();
+
+  const focusedBtn = {
+    id: "focused-ev-btn",
+    getAttribute(k) {
+      return k === "data-ev-idx" ? "0" : null;
+    },
+    closest(sel) {
+      return sel.includes("evs") ? els.evs : null;
+    },
+  };
+
+  const sandbox = {
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Boolean,
+    Date,
+    RegExp,
+    Blob: class {},
+    URL: { createObjectURL: () => "", revokeObjectURL: () => {} },
+    document: { activeElement: focusedBtn, createElement: () => makeMockNode() },
+    EVENTS_STATE: "ready",
+    CAL_FILTER: "all",
+    EVENTS: [
+      {
+        titulo: "Evento Futuro Test",
+        tipo: "evento",
+        inicio: futureStart,
+        fin: futureEnd,
+        todo_el_dia: false,
+        destacado: true,
+        variocolor: true,
+        estado: "provisional",
+        fuente: "Pokémon GO Live",
+        fuente_url: "",
+      },
+    ],
+    $: (id) => els[id] || null,
+    esc: (s) => String(s ?? ""),
+    norm: (s) => String(s ?? "").toLowerCase(),
+  };
+
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${src}\nglobalThis.__EV_API__ = { render, news, tickEventsLoop };`,
+    ctx,
+    { filename: "scripts/js/05-events.js" }
+  );
+  const api = ctx.__EV_API__;
+
+  api.render();
+  api.news();
+  const initialEvsChildren = els.evs._children;
+  const initialNewsChildren = els.news._children;
+  assert.ok(initialEvsChildren.length > 0);
+  assert.ok(initialNewsChildren.length > 0);
+
+  // Simular múltiples ticks de 1000 ms sin cambio de estado temporal
+  api.tickEventsLoop();
+  api.tickEventsLoop();
+
+  assert.strictEqual(els.evs._children, initialEvsChildren, "No debe reconstruir los nodos de #evs en cada tick");
+  assert.strictEqual(els.news._children, initialNewsChildren, "No debe reconstruir los nodos de #news en cada tick");
+  assert.strictEqual(sandbox.document.activeElement, focusedBtn, "Debe conservar document.activeElement");
+});
+
+test("Tarjetas de eventos no contienen controles interactivos anidados", () => {
+  const src = fs.readFileSync(EVENTS_JS_PATH, "utf8");
+  const els = {
+    evs: makeMockNode("evs"),
+    news: makeMockNode("news"),
+    "cal-toggle-past": makeMockNode("cal-toggle-past"),
+  };
+  const futureStart = new Date(Date.now() + 3600_000).toISOString();
+  const futureEnd = new Date(Date.now() + 7200_000).toISOString();
+  const sandbox = {
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Boolean,
+    Date,
+    RegExp,
+    EVENTS_STATE: "ready",
+    CAL_FILTER: "all",
+    EVENTS: [
+      {
+        titulo: "Hora destacada Test",
+        tipo: "destacada",
+        inicio: futureStart,
+        fin: futureEnd,
+        todo_el_dia: false,
+        destacado: true,
+        variocolor: true,
+        estado: "confirmado",
+        fuente: "Pokémon GO Live",
+        fuente_url: "https://pokemongolive.com/news",
+      },
+    ],
+    $: (id) => els[id] || null,
+    esc: (s) => String(s ?? ""),
+    norm: (s) => String(s ?? "").toLowerCase(),
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${src}\nglobalThis.__EV_API__ = { render, news };`, ctx);
+  ctx.__EV_API__.render();
+  ctx.__EV_API__.news();
+
+  for (const html of [els.evs.innerHTML, els.news.innerHTML]) {
+    assert.equal(/role="button"/.test(html), false, "No debe usar contenedores con role='button' que envuelvan botones");
+    assert.equal(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<button\b/i.test(html), false, "No debe anidar <button> dentro de <button>");
+    assert.equal(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<(?:div|p|h\d|li|article)\b/i.test(html), false, "No debe meter elementos de bloque dentro de <button>");
+  }
+});
+
+test("Nivel Rango 1 (l) numérico en liga_super.json y exclusión en filtro Sin Caramelos XL", () => {
+  if (fs.existsSync(LIGA_SUPER_PATH)) {
+    const liga = JSON.parse(fs.readFileSync(LIGA_SUPER_PATH, "utf8"));
+    assert.ok(Array.isArray(liga) && liga.length > 0);
+    for (const mon of liga) {
+      assert.equal(typeof mon.l, "number", `${mon.i} debe tener l numérico`);
+      assert.ok(mon.l >= 1 && mon.l <= 51, `${mon.i} l fuera de rango: ${mon.l}`);
+    }
+    const azu = liga.find((m) => m.i === "azumarill");
+    const carbink = liga.find((m) => m.i === "carbink");
+    if (azu) assert.ok(azu.l > 40, `Azumarill debe tener l > 40 (recibido ${azu.l})`);
+    if (carbink) assert.ok(carbink.l > 40, `Carbink debe tener l > 40 (recibido ${carbink.l})`);
+  }
+
+  const teamSrc = fs.readFileSync(TEAM_JS_PATH, "utf8");
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  const TN = Object.fromEntries(TY.map((t) => [t, t]));
+  const CH = Object.fromEntries(TY.map((t) => [t, [[], [], []]]));
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map, JSON,
+    TY, TN, TC: {}, CH,
+    DOUBLE_WEAK_MIN: 2.55,
+    DOUBLE_WEAK_LABEL: "×2,56",
+    isDoubleWeak: (v) => v >= 2.55,
+    mx: () => 1,
+    esc: (s) => String(s ?? ""),
+    tn: (a) => a.join(" / "),
+    tagsHtml: () => "",
+    tpill: () => "",
+    $: () => null,
+    DEX: [],
+    DATA: {},
+    META_TEAMS: {},
+    TEAM_SEL: [0, null, null],
+    location: { href: "https://vivrego.test/#equipo" },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${teamSrc}\nSUG_NO_XL = true;\nglobalThis.__TEAM_TEST__ = { buildSuggestionsBox };`,
+    ctx,
+    { filename: "scripts/js/03-team-analyzer.js" }
+  );
+
+  const list = [
+    { i: "swampert", n: "Swampert", t: ["water", "ground"], f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 }, m: [{ n: "Hidrocañón", t: "water", e: 40 }], sc: { general: 90 }, l: 19 },
+    { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 91 }, l: 45.5 },
+    { i: "carbink", n: "Carbink", t: ["rock", "fairy"], f: { n: "Lanzarrocas", t: "rock", g: 8, u: 3 }, m: [{ n: "Fuerza Lunar", t: "fairy", e: 60 }], sc: { general: 89 }, l: 49.5 },
+    { i: "altaria", n: "Altaria", t: ["dragon", "flying"], f: { n: "Dragoaliento", t: "dragon", g: 3, u: 1 }, m: [{ n: "Ataque Aéreo", t: "flying", e: 50 }], sc: { general: 88 }, l: 29 },
+  ];
+  const html = ctx.__TEAM_TEST__.buildSuggestionsBox("super", list, [{ slot: 0, idx: 0, mon: list[0] }], false, [], []);
+  assert.doesNotMatch(html, /Azumarill/, "SUG_NO_XL debe excluir Azumarill (l=45.5)");
+  assert.doesNotMatch(html, /Carbink/, "SUG_NO_XL debe excluir Carbink (l=49.5)");
+  assert.match(html, /Altaria/, "SUG_NO_XL debe mantener Altaria (l=29)");
+});

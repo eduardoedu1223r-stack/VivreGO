@@ -752,4 +752,4 @@ window.addEventListener("popstate",route);
 renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();
-setInterval(()=>{tick();render();news()},1000);
+setInterval(tickEventsLoop,1000);

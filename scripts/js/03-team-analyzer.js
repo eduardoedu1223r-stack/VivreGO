@@ -1113,7 +1113,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     ?`Sugerencias de mejora (${candidates.length})`
     :`Sugerencias de compañeros (${candidates.length})`;
 
-  const heuristicNote='<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>';
+  const heuristicNote=`<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: las sugerencias evalúan los <strong>primeros ${metaTop.length} candidatos</strong> de la clasificación del formato y el requisito de Caramelos XL (nv. &gt; 40) se estima según el build óptimo Rango 1 de cada Pokémon. Este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>`;
 
   return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</div>`;
 }

@@ -12,7 +12,8 @@
       "Rotación de incursiones, huevos y recompensas de Liga Combates GO"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Tropical Paradise",
@@ -25,7 +26,8 @@
     "descripcion": "Evento temático de apertura de temporada centrado en Pokémon de temática tropical.",
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora destacada: Wimpod",
@@ -43,7 +45,8 @@
       "×2 experiencia por captura"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Día de Combates Max: Inteleon Gigamax",
@@ -67,7 +70,8 @@
       "×2 PX en Combates Max (investigación de pago)"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Lunes Max: Deino",
@@ -83,7 +87,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Pokémon Champions Celebration",
@@ -96,7 +101,8 @@
     "descripcion": "Evento especial de celebración temática de Pokémon Champions con apariciones destacadas y posibilidad de variocolor.",
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora de incursiones (jefe sin anunciar)",
@@ -109,7 +115,8 @@
     "descripcion": "Aumento de incursiones de nivel 5 en gimnasios durante una hora. Jefe pendiente de confirmación oficial.",
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora destacada: Starly",
@@ -125,7 +132,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Minior Showers: Geminids",
@@ -144,7 +152,8 @@
       "Mayor probabilidad de encuentro salvaje con Minior (17:00–21:00 hora local)"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 1)",
@@ -160,7 +169,8 @@
       "Ataques exclusivos al evolucionar"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Día de la Comunidad de diciembre (Día 2)",
@@ -176,7 +186,8 @@
       "Ataques exclusivos al evolucionar"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Lunes Max: Eevee",
@@ -192,7 +203,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora de incursiones: Ho-Oh",
@@ -208,7 +220,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora destacada: Bergmite",
@@ -224,7 +237,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Día especial de incursiones (Clones)",
@@ -240,7 +254,8 @@
       "Revisa el horario y jefe activo en el juego"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Lunes Max: Sandshrew de Alola",
@@ -256,7 +271,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Winter Holiday 2026",
@@ -269,7 +285,8 @@
     "descripcion": "Evento festivo de invierno con apariciones temáticas de tipo Hielo y celebración de fin de año.",
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora de incursiones: Lugia",
@@ -285,7 +302,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora destacada: Delibird",
@@ -301,7 +319,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Día de eclosiones (Hatch Day)",
@@ -316,7 +335,8 @@
       "Mayor probabilidad de variocolor en huevos de 2 km"
     ],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Lunes Max: Magikarp",
@@ -332,7 +352,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -350,7 +371,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Hora destacada: Plusle y Minun",
@@ -367,6 +389,7 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "fuente_url": ""
+    "fuente_url": "",
+    "fuente": "Pokémon GO Live"
   }
 ]

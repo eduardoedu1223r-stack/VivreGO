@@ -494,10 +494,12 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
     url_ok, _ = validar_url_fuente_evento(raw_link)
     fuente_url = ""
     fuente_secundaria_url = ""
+    fuente_nombre = "LeekDuck / ScrapedDuck"
     if raw_link and url_ok:
         host = urlparse(raw_link).hostname or ""
         if _OFFICIAL_HOST_RE.search(host):
             fuente_url = raw_link
+            fuente_nombre = "Pokémon GO Live"
         else:
             fuente_secundaria_url = raw_link
 
@@ -514,6 +516,7 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
         "variocolor": variocolor,
         "descripcion": descripcion,
         "estado": "provisional",
+        "fuente": fuente_nombre,
         "fuente_url": fuente_url,
         "fuente_secundaria_url": fuente_secundaria_url,
         "bonos": bonos,
@@ -710,7 +713,7 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
             actualizado["id"] = cand_id.strip()
             cambios_campos.append("id")
 
-        for campo_url in ("fuente_url", "fuente_secundaria_url"):
+        for campo_url in ("fuente", "fuente_url", "fuente_secundaria_url"):
             prev_url = str(prev.get(campo_url) or "").strip()
             cand_url = str(cand.get(campo_url) or "").strip()
             if not prev_url and cand_url:

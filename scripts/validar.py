@@ -1023,9 +1023,18 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                 f"dist/data/: archivos liga_*.json residuales no referenciados: {', '.join(sobran_json)}."
             )
         for f_liga in archivos_liga:
-            n_items = len_lista(f_liga)
-            if n_items is None or n_items == 0:
+            items_liga = cargar_json(f_liga, f"dist/data/{f_liga.name}", lista_errores=errs)
+            if not isinstance(items_liga, list) or not items_liga:
                 errs.append(f"dist/data/{f_liga.name}: JSON inválido, no es una lista o está vacío.")
+                continue
+            for idx_mon, mon in enumerate(items_liga, 1):
+                lvl_val = mon.get("l") if isinstance(mon, dict) else None
+                if isinstance(lvl_val, bool) or not isinstance(lvl_val, (int, float)) or not (1 <= float(lvl_val) <= 51):
+                    errs.append(
+                        f"dist/data/{f_liga.name} entrada #{idx_mon} ({mon.get('i') if isinstance(mon, dict) else '?'}): "
+                        f"«l» debe ser numérico entre 1 y 51 (recibido: {lvl_val!r})."
+                    )
+                    break
 
     assets_dir = dist_dir / "assets"
     css_assets = [p for p in assets_dir.glob("app.*.css") if p.is_file() and p.stat().st_size > 0] if assets_dir.is_dir() else []

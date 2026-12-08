@@ -16,6 +16,13 @@ const DIST_INDEX_PATH = path.join(ROOT, "dist", "index.html");
 
 function loadRankingsModule() {
   const src = fs.readFileSync(RANKINGS_JS_PATH, "utf8");
+  const rfmtStub = {
+    value: "super",
+    innerHTML: "",
+    options: [{ value: "super" }, { value: "ultra" }, { value: "master" }, { value: "catch" }, { value: "retro" }],
+  };
+  const histNoteStub = { textContent: "", hidden: true };
+  const stubMap = { rfmt: rfmtStub, "rk-hist-note": histNoteStub };
   const sandbox = {
     Math,
     Number,
@@ -62,7 +69,7 @@ function loadRankingsModule() {
     DATA: {},
     TN: {},
     TC: {},
-    $: () => null,
+    $: (id) => stubMap[id] || null,
     fmt: (n) => Number(n).toLocaleString("es"),
     mn: (m) => m.n,
     esc: (s) => String(s ?? ""),
@@ -79,6 +86,10 @@ function loadRankingsModule() {
       calcFastMovesNeeded,
       getFormatMetadata,
       getGroupedLeagueKeys,
+      syncRankingSelector,
+      renderRankingFormatHeader,
+      rfmtStub: $("rfmt"),
+      histNoteStub: $("rk-hist-note"),
     };
   `;
   const ctx = vm.createContext(sandbox);
@@ -121,11 +132,31 @@ test("Metadatos y estado activo/histórico de ligas y copas sin valores undefine
   assert.deepEqual(Array.from(grouped.inactiveCups), ["retro"]);
 });
 
-test("Metadatos compilados en dist/index.html cuando el build está presente", () => {
+test("Selector #rfmt limpio (solo Ligas principales y Copas activas) y nota histórica mínima", () => {
+  api.syncRankingSelector("super");
+  assert.match(api.rfmtStub.innerHTML, /Ligas principales/);
+  assert.match(api.rfmtStub.innerHTML, /Copas activas/);
+  assert.doesNotMatch(api.rfmtStub.innerHTML, /Formatos históricos/);
+  assert.doesNotMatch(api.rfmtStub.innerHTML, /Copa Retro/);
+
+  api.renderRankingFormatHeader("super");
+  assert.equal(api.histNoteStub.hidden, true);
+
+  api.syncRankingSelector("retro");
+  assert.match(api.rfmtStub.innerHTML, /Formato histórico \(vista actual\)/);
+  assert.match(api.rfmtStub.innerHTML, /Copa Retro/);
+  api.renderRankingFormatHeader("retro");
+  assert.equal(api.histNoteStub.hidden, false);
+  assert.match(api.histNoteStub.textContent, /Formato histórico/);
+});
+
+test("Metadatos compilados en dist/index.html cuando el build está presente (sin rk-format-header ni rk-quick-nav)", () => {
   if (!fs.existsSync(DIST_INDEX_PATH)) {
     return;
   }
   const html = fs.readFileSync(DIST_INDEX_PATH, "utf8");
+  assert.equal(html.includes('id="rk-format-header"'), false, "No debe existir #rk-format-header en dist/index.html");
+  assert.equal(html.includes('id="rk-quick-nav"'), false, "No debe existir #rk-quick-nav en dist/index.html");
   const m = html.match(/window\.__VIVREGO_BOOT__=(\{.*?\});<\/script>/);
   assert.ok(m, "Debe existir window.__VIVREGO_BOOT__ en dist/index.html");
   const boot = JSON.parse(m[1]);

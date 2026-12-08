@@ -550,10 +550,11 @@ function syncRankingSelector(selectedKey=null){
   const rfmt=$("rfmt");
   if(!rfmt)return;
   const target=selectedKey||rfmt.value||"super";
+  const isInactive=Boolean(LEAGUES[target]&&LEAGUES[target].isCup&&!LEAGUES[target].active);
   rfmt.innerHTML=buildGroupedLeagueOptionsHtml({
     useShortLabel:false,
-    includeInactive:true,
-    tempInactiveKey:null
+    includeInactive:false,
+    tempInactiveKey:isInactive?target:null
   });
   if(Array.from(rfmt.options).some(o=>o.value===target)){
     rfmt.value=target;
@@ -688,67 +689,20 @@ function rkDomEl(tag,props={},...children){
 }
 
 function renderRankingFormatHeader(lg){
-  const box=$("rk-format-header");
-  if(!box)return;
+  const note=$("rk-hist-note");
+  if(!note)return;
   const meta=getFormatMetadata(lg);
-  const badgeCls=meta.isHistorical?"tag gold":"tag ok";
-  const metaRow=rkDomEl("div",{className:"rk-meta-row"},
-    rkDomEl("span",{className:badgeCls,text:meta.statusLabel}),
-    rkDomEl("span",{className:"iv-chip"},"Tope: ",rkDomEl("strong",{text:meta.cpLabel})),
-    rkDomEl("span",{className:"iv-chip"},"Fuente: ",rkDomEl("strong",{text:meta.source})),
-    rkDomEl("span",{className:"iv-chip"},"Actualización: ",rkDomEl("strong",{text:meta.updatedAt})),
-    rkDomEl("span",{className:"iv-chip"},"Ref.: ",rkDomEl("strong",{text:meta.versionRef}))
-  );
-  const children=[metaRow];
   if(meta.isHistorical){
-    children.push(rkDomEl("div",{className:"warn",style:"margin:8px 0 0"},
-      "Formato histórico: esta copa no está activa actualmente en rotación."
-    ));
+    note.textContent="Formato histórico: esta copa no está activa actualmente en rotación.";
+    note.hidden=false;
+  }else{
+    note.textContent="";
+    note.hidden=true;
   }
-  children.push(rkDomEl("p",{className:"mu rk-comp-note",text:"Elegibilidad vs. competitividad: figurar en el listado de Pokémon elegibles no garantiza buen rendimiento; los puestos bajos suelen quedar rezagados frente al metajuego principal."}));
-  const cardEl=rkDomEl("div",{className:"box rk-format-head"},children);
-  box.replaceChildren(cardEl);
 }
 
-function renderRankingQuickNav(activeLg){
-  const nav=$("rk-quick-nav");
-  if(!nav)return;
-  const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
-  const makeGroup=(label,keys,emptyText)=>{
-    const wrap=rkDomEl("div",{className:"rk-quick-group"});
-    wrap.appendChild(rkDomEl("span",{className:"tm-lbl",text:label+":"}));
-    if(!keys.length){
-      wrap.appendChild(rkDomEl("span",{className:"mu",style:"margin:0;font-size:.82rem",text:emptyText}));
-      return wrap;
-    }
-    keys.forEach(k=>{
-      const info=LEAGUES[k]||{};
-      const isCur=k===activeLg;
-      const a=rkDomEl("a",{
-        href:resolveSiteHref("#ranking-"+k),
-        className:"rk-quick-btn"+(isCur?" is-current":""),
-        text:info.short||info.label||k
-      });
-      if(isCur)a.setAttribute("aria-current","true");
-      wrap.appendChild(a);
-    });
-    return wrap;
-  };
-  const nodes=[
-    makeGroup("Ligas principales",main,"Sin ligas"),
-    makeGroup("Copas activas",activeCups,"Ninguna copa activa")
-  ];
-  if(inactiveCups.length){
-    const histPreview=inactiveCups.includes(activeLg)&&!inactiveCups.slice(0,4).includes(activeLg)
-      ?[activeLg,...inactiveCups.slice(0,3)]
-      :inactiveCups.slice(0,4);
-    const histWrap=makeGroup("Formatos históricos",histPreview,"");
-    if(inactiveCups.length>histPreview.length){
-      histWrap.appendChild(rkDomEl("a",{href:resolveSiteHref("#copas"),className:"rk-quick-btn",text:`Ver todas (${inactiveCups.length}) →`}));
-    }
-    nodes.push(histWrap);
-  }
-  nav.replaceChildren(...nodes);
+function renderRankingQuickNav(){
+  return;
 }
 
 function card(p,rankNum,roleKey,leagueKey){
@@ -794,7 +748,6 @@ function grid(resetScroll=true){
   $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
-  renderRankingQuickNav(lg);
   if(LEAGUE_STATE[lg]==="loading"){
     const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
     if(!hasSsr){
@@ -1960,7 +1913,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     ?`Sugerencias de mejora (${candidates.length})`
     :`Sugerencias de compañeros (${candidates.length})`;
 
-  const heuristicNote='<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>';
+  const heuristicNote=`<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: las sugerencias evalúan los <strong>primeros ${metaTop.length} candidatos</strong> de la clasificación del formato y el requisito de Caramelos XL (nv. &gt; 40) se estima según el build óptimo Rango 1 de cada Pokémon. Este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>`;
 
   return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</div>`;
 }
@@ -2625,6 +2578,40 @@ function eventTemporalStatus(s,en,now){
 let ACTIVE_EVENTS=[];
 let SHOW_PAST_EVENTS=false;
 let MODAL_PREV_FOCUS=null;
+let LAST_EVENTS_STATE_SIG="";
+function computeEventsTemporalSignature(now){
+  return EVENTS.map(ev=>{
+    const{s,en}=eventBounds(ev);
+    if(isNaN(s)||isNaN(en))return"invalid";
+    return eventTemporalStatus(s,en,now).key;
+  }).join(",");
+}
+function tickEventsLoop(){
+  tick();
+  const now=new Date();
+  const nextSig=computeEventsTemporalSignature(now);
+  if(nextSig===LAST_EVENTS_STATE_SIG)return;
+  let focusInfo=null;
+  const activeEl=typeof document!=="undefined"?document.activeElement:null;
+  if(activeEl&&typeof activeEl.closest==="function"){
+    const container=activeEl.closest("#evs, #news");
+    if(container){
+      const evIdx=activeEl.getAttribute("data-ev-idx");
+      const icsIdx=activeEl.getAttribute("data-ics-idx");
+      if(evIdx!=null)focusInfo={rootId:container.id,attr:"data-ev-idx",val:evIdx};
+      else if(icsIdx!=null)focusInfo={rootId:container.id,attr:"data-ics-idx",val:icsIdx};
+    }
+  }
+  render();
+  news();
+  if(focusInfo){
+    const rootEl=$(focusInfo.rootId);
+    const target=rootEl&&typeof rootEl.querySelector==="function"
+      ?rootEl.querySelector(`[${focusInfo.attr}="${focusInfo.val}"]`)
+      :null;
+    if(target&&typeof target.focus==="function")target.focus();
+  }
+}
 function sortedActiveEvents(now){
   return EVENTS
     .map((ev,idx)=>({ev,idx,...eventBounds(ev)}))
@@ -2662,9 +2649,11 @@ function openEventModal(idx){
     :"";
   const revTxt=formatRevisionDate(ev.ultima_revision);
   const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
+  const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():"Pokémon GO Live";
+  const fuenteInfoHtml=`<p class="mu evm-rev">Fuente: <strong>${esc(fuenteNombre)}</strong></p>`;
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
   const modalContent=$("evm-content");
-  modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
+  modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${fuenteInfoHtml}${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
   const extraWrap=modalContent.querySelector("#evm-extra-sections");
   if(extraWrap){
     const buildChipsSection=(title,items,chipClass)=>{
@@ -2719,6 +2708,14 @@ function openEventModal(idx){
       linkEl.rel="noopener noreferrer";
       linkEl.textContent="Ver fuente oficial ↗";
       actionsEl.appendChild(linkEl);
+    }else{
+      const fallbackLink=document.createElement("a");
+      fallbackLink.className="btn-sm";
+      fallbackLink.href="https://pokemongolive.com/news";
+      fallbackLink.target="_blank";
+      fallbackLink.rel="noopener noreferrer";
+      fallbackLink.textContent="Consultar noticias oficiales de Pokémon GO ↗";
+      actionsEl.appendChild(fallbackLink);
     }
     if(isValidHttpsUrl(ev.fuente_secundaria_url)){
       const secEl=document.createElement("a");
@@ -2855,6 +2852,7 @@ function news(){
     return;
   }
   const now=new Date();
+  LAST_EVENTS_STATE_SIG=computeEventsTemporalSignature(now);
   ACTIVE_EVENTS=sortedActiveEvents(now);
   const featured=ACTIVE_EVENTS.filter(x=>Boolean(x.ev.destacado)).slice(0,4);
   if(!featured.length){
@@ -2864,7 +2862,7 @@ function news(){
   const calSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
   $("news").innerHTML=featured.map(({ev,idx,s,en})=>{
     const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
-    return `<article class="infog ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 style="margin-top:6px">${esc(ev.titulo)}</h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><span class="ev-more">Detalles →</span></div></article>`;
+    return `<article class="infog ${esc(ti.cls)}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 style="margin-top:6px"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></article>`;
   }).join("");
 }
 function render(){
@@ -2877,6 +2875,7 @@ function render(){
     return;
   }
   const now=new Date();
+  LAST_EVENTS_STATE_SIG=computeEventsTemporalSignature(now);
   const parsed=EVENTS
     .map((ev,idx)=>({ev,idx,...eventBounds(ev)}))
     .filter(x=>!isNaN(x.s)&&!isNaN(x.en));
@@ -2909,7 +2908,7 @@ function render(){
   }
   $("evs").innerHTML=filtered.map(({ev,idx,s,en})=>{
     const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
-    return `<li class="ev ${esc(tStatus.key)} ${esc(ti.cls)}" role="button" tabindex="0" data-ev-idx="${esc(String(idx))}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><strong>${esc(ev.titulo)}</strong><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><span class="ev-more">Detalles →</span><span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div></li>`;
+    return `<li class="ev ${esc(tStatus.key)} ${esc(ti.cls)}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button><span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div></li>`;
   }).join("");
 }
 function tick(){
@@ -3986,4 +3985,4 @@ window.addEventListener("popstate",route);
 renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();
-setInterval(()=>{tick();render();news()},1000);
+setInterval(tickEventsLoop,1000);

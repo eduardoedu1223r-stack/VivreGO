@@ -107,10 +107,11 @@ function syncRankingSelector(selectedKey=null){
   const rfmt=$("rfmt");
   if(!rfmt)return;
   const target=selectedKey||rfmt.value||"super";
+  const isInactive=Boolean(LEAGUES[target]&&LEAGUES[target].isCup&&!LEAGUES[target].active);
   rfmt.innerHTML=buildGroupedLeagueOptionsHtml({
     useShortLabel:false,
-    includeInactive:true,
-    tempInactiveKey:null
+    includeInactive:false,
+    tempInactiveKey:isInactive?target:null
   });
   if(Array.from(rfmt.options).some(o=>o.value===target)){
     rfmt.value=target;
@@ -245,67 +246,20 @@ function rkDomEl(tag,props={},...children){
 }
 
 function renderRankingFormatHeader(lg){
-  const box=$("rk-format-header");
-  if(!box)return;
+  const note=$("rk-hist-note");
+  if(!note)return;
   const meta=getFormatMetadata(lg);
-  const badgeCls=meta.isHistorical?"tag gold":"tag ok";
-  const metaRow=rkDomEl("div",{className:"rk-meta-row"},
-    rkDomEl("span",{className:badgeCls,text:meta.statusLabel}),
-    rkDomEl("span",{className:"iv-chip"},"Tope: ",rkDomEl("strong",{text:meta.cpLabel})),
-    rkDomEl("span",{className:"iv-chip"},"Fuente: ",rkDomEl("strong",{text:meta.source})),
-    rkDomEl("span",{className:"iv-chip"},"Actualización: ",rkDomEl("strong",{text:meta.updatedAt})),
-    rkDomEl("span",{className:"iv-chip"},"Ref.: ",rkDomEl("strong",{text:meta.versionRef}))
-  );
-  const children=[metaRow];
   if(meta.isHistorical){
-    children.push(rkDomEl("div",{className:"warn",style:"margin:8px 0 0"},
-      "Formato histórico: esta copa no está activa actualmente en rotación."
-    ));
+    note.textContent="Formato histórico: esta copa no está activa actualmente en rotación.";
+    note.hidden=false;
+  }else{
+    note.textContent="";
+    note.hidden=true;
   }
-  children.push(rkDomEl("p",{className:"mu rk-comp-note",text:"Elegibilidad vs. competitividad: figurar en el listado de Pokémon elegibles no garantiza buen rendimiento; los puestos bajos suelen quedar rezagados frente al metajuego principal."}));
-  const cardEl=rkDomEl("div",{className:"box rk-format-head"},children);
-  box.replaceChildren(cardEl);
 }
 
-function renderRankingQuickNav(activeLg){
-  const nav=$("rk-quick-nav");
-  if(!nav)return;
-  const{main,activeCups,inactiveCups}=getGroupedLeagueKeys();
-  const makeGroup=(label,keys,emptyText)=>{
-    const wrap=rkDomEl("div",{className:"rk-quick-group"});
-    wrap.appendChild(rkDomEl("span",{className:"tm-lbl",text:label+":"}));
-    if(!keys.length){
-      wrap.appendChild(rkDomEl("span",{className:"mu",style:"margin:0;font-size:.82rem",text:emptyText}));
-      return wrap;
-    }
-    keys.forEach(k=>{
-      const info=LEAGUES[k]||{};
-      const isCur=k===activeLg;
-      const a=rkDomEl("a",{
-        href:resolveSiteHref("#ranking-"+k),
-        className:"rk-quick-btn"+(isCur?" is-current":""),
-        text:info.short||info.label||k
-      });
-      if(isCur)a.setAttribute("aria-current","true");
-      wrap.appendChild(a);
-    });
-    return wrap;
-  };
-  const nodes=[
-    makeGroup("Ligas principales",main,"Sin ligas"),
-    makeGroup("Copas activas",activeCups,"Ninguna copa activa")
-  ];
-  if(inactiveCups.length){
-    const histPreview=inactiveCups.includes(activeLg)&&!inactiveCups.slice(0,4).includes(activeLg)
-      ?[activeLg,...inactiveCups.slice(0,3)]
-      :inactiveCups.slice(0,4);
-    const histWrap=makeGroup("Formatos históricos",histPreview,"");
-    if(inactiveCups.length>histPreview.length){
-      histWrap.appendChild(rkDomEl("a",{href:resolveSiteHref("#copas"),className:"rk-quick-btn",text:`Ver todas (${inactiveCups.length}) →`}));
-    }
-    nodes.push(histWrap);
-  }
-  nav.replaceChildren(...nodes);
+function renderRankingQuickNav(){
+  return;
 }
 
 function card(p,rankNum,roleKey,leagueKey){
@@ -351,7 +305,6 @@ function grid(resetScroll=true){
   $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
-  renderRankingQuickNav(lg);
   if(LEAGUE_STATE[lg]==="loading"){
     const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
     if(!hasSsr){

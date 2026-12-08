@@ -111,6 +111,8 @@ function loadCalculatorFromSource() {
     globalThis.__IV_API__ = {
       F32, CPI, cpm, LV, calcCp, statProd, league, realStatsAt,
       buildIvShareUrl, applySharedIvSpec,
+      pick, renderDropdown, selectPokemon,
+      getAcList: () => AC_LIST,
       getSelId: () => SEL_ID,
       setSelId: (id) => { SEL_ID = id; },
       getLastLg: () => LAST_ACTIVE_IV_LG,
@@ -445,4 +447,65 @@ test("Pisos de intercambio (1/1/1, 2/2/2, 5/5/5): conteo exacto (16 - piso)^3 y 
     assert.equal(rBest.rank, 1);
     assert.equal(Math.round((rBest.me.p / rBest.best.p) * 100), 100);
   }
+});
+
+test("Evoluciones con restricciones de PC/evolución (Copa Chica 500 PC vs Super 1500 PC)", () => {
+  // Marill (pre-evolución: [89, 93, 172]) vs Azumarill ([112, 152, 225])
+  const marill = [89, 93, 172];
+  const azumarill = [112, 152, 225];
+  const rLittle = api.league(marill, 500, [0, 15, 15], 50, 0);
+  const rAzuLittle = api.league(azumarill, 500, [0, 15, 15], 50, 0);
+  assert.ok(rLittle && rLittle.best.cp <= 500);
+  assert.ok(rAzuLittle && rAzuLittle.best.cp <= 500);
+  assert.ok(rLittle.best.l > rAzuLittle.best.l, "La pre-evolución alcanza mayor nivel en 500 PC");
+
+  // En Liga Super (1500 PC), Marill al máximo (15/15/15 Nv. 50) no alcanza 1500 PC, mientras Azumarill sí lo supera
+  const marillMaxCp = api.calcCp(marill, [15, 15, 15], api.cpm(50));
+  const azuMaxCp = api.calcCp(azumarill, [15, 15, 15], api.cpm(50));
+  assert.ok(marillMaxCp < 1500, `Marill Nv.50 debe quedar por debajo de 1500 PC (fue ${marillMaxCp})`);
+  assert.ok(azuMaxCp > 1500, `Azumarill Nv.50 debe superar 1500 PC (fue ${azuMaxCp})`);
+});
+
+test("Contrastación independiente de statProd y calcCp en múltiples especies", () => {
+  const f = Math.fround;
+  const refCp = (s, iv, c) => {
+    const cf = f(c);
+    const num = f(f(f(s[0] + iv[0]) * f(Math.sqrt(f(s[1] + iv[1])))) * f(Math.sqrt(f(s[2] + iv[2]))));
+    return Math.max(10, Math.floor(f(f(num / f(10)) * f(cf * cf))));
+  };
+  const refProd = (s, iv, c) => {
+    const cf = f(c);
+    const a = f(f(s[0] + iv[0]) * cf);
+    const d = f(f(s[1] + iv[1]) * cf);
+    const h = Math.max(10, Math.floor(f(f(s[2] + iv[2]) * cf)));
+    return f(f(a * d) * f(h));
+  };
+
+  const cases = [
+    [[112, 152, 225], [0, 15, 15], 45.5],
+    [[121, 152, 155], [5, 15, 15], 50],
+    [[95, 285, 137], [4, 14, 15], 49.5],
+    [[275, 211, 205], [15, 15, 15], 51],
+  ];
+  for (const [s, iv, lvl] of cases) {
+    const c = api.cpm(lvl);
+    assert.equal(api.calcCp(s, iv, c), refCp(s, iv, c));
+    assert.equal(api.statProd(s[0] + iv[0], s[1] + iv[1], s[2] + iv[2], c), refProd(s, iv, c));
+  }
+});
+
+test("Interacción simulada con el campo de búsqueda y autocompletado", () => {
+  api.setSelId(null);
+  elements.dq.value = "azu";
+  api.renderDropdown("azu");
+  const list = api.getAcList();
+  assert.ok(list.length >= 1 && list[0][0] === "azumarill");
+  assert.equal(elements.dres.hidden, false);
+  assert.match(elements.dres.innerHTML, /Azumarill/);
+
+  api.selectPokemon(list[0]);
+  assert.equal(api.getSelId(), "azumarill");
+  assert.equal(elements.dq.value, "Azumarill");
+  assert.equal(elements.dres.hidden, true);
+  assert.match(elements.ivr.innerHTML, /Azumarill/);
 });
