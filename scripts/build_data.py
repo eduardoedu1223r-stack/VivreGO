@@ -993,6 +993,32 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
             if mapa_rol:
                 roles_por_especie[sid] = mapa_rol
 
+    # Respaldo moderno de PvPoke: directorios hermanos leads/, closers/, switches/, chargers/, attackers/, consistency/.
+    formato_dir = ruta_rk.parent.parent
+    nombre_rk = ruta_rk.name
+    for clave_pp, clave_es in ROLES_PVPOKE.items():
+        if clave_pp == "overall":
+            continue
+        ruta_rol_cat = formato_dir / clave_pp / nombre_rk
+        if not ruta_rol_cat.is_file():
+            continue
+        rol_lista = leer_json(ruta_rol_cat, reportar_error=False)
+        if not isinstance(rol_lista, list):
+            continue
+        for entrada_rol in rol_lista:
+            if not isinstance(entrada_rol, dict):
+                continue
+            sid = entrada_rol.get("speciesId")
+            raw_sc = entrada_rol.get("score")
+            if not sid or raw_sc is None or isinstance(raw_sc, bool):
+                continue
+            try:
+                val_rol = float(raw_sc)
+                if math.isfinite(val_rol):
+                    roles_por_especie.setdefault(sid, {})[clave_es] = round(val_rol, 1)
+            except (TypeError, ValueError):
+                continue
+
     resultado = []
     for item in datos:
         if not isinstance(item, dict):
