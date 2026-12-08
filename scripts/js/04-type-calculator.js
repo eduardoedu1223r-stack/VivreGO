@@ -328,7 +328,7 @@ function renderTypes(){
     typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px 16px"}},
       typeDomEl("div",{},
         typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Mejores Pokémon que resisten ${tn(combo)}`:"Mejores Pokémon con esta combinación en PvP"}),
-        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:`Top 5 del meta para ${tn(combo)}.`})
+        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:combo.length===1?`Top 5 del meta monotipo para ${tn(combo)} (solo Pokémon de un tipo).`:`Top 5 del meta para ${tn(combo)}.`})
       ),
       typeDomEl("div",{className:"cal-filters",style:{margin:"0"},role:"group","aria-label":"Liga para mejores Pokémon por tipo"},leagueBtns)
     ),

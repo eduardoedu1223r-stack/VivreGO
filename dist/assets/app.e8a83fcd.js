@@ -239,7 +239,8 @@ function saveToStorage(storageKey,data,relUrl=""){
 pruneStorage();
 
 function fetchJson(relUrl){
-  const url=DATA_BASE+relUrl;
+  const dexVer=relUrl==="data/dex.json"&&typeof __BOOT__.dexVer==="string"&&__BOOT__.dexVer?__BOOT__.dexVer:"";
+  const url=DATA_BASE+relUrl+(dexVer?"?v="+encodeURIComponent(dexVer):"");
   if(FETCH_CACHE.has(url))return FETCH_CACHE.get(url);
   const storageKey=`vivrego:${DATA_TS}:${relUrl}`;
   try{
@@ -257,7 +258,8 @@ function fetchJson(relUrl){
   }catch(_){
     try{localStorage.removeItem(storageKey)}catch(__){}
   }
-  const req=fetch(url)
+  const fetchOpts=relUrl==="data/dex.json"&&!dexVer?{cache:"no-cache"}:undefined;
+  const req=(fetchOpts?fetch(url,fetchOpts):fetch(url))
     .then(r=>{
       if(!r.ok)throw new Error("HTTP "+r.status);
       return r.json();
@@ -325,19 +327,28 @@ function retryLeague(lg){
 
 function ensureDex(){
   if(DEX_STATE==="ready")return Promise.resolve(DEX);
-  if(DEX_PROMISE)return DEX_PROMISE;
+  if(DEX_PROMISE){
+    if(!$("view-iv").hidden)ivcalc();
+    return DEX_PROMISE;
+  }
   DEX_STATE="loading";
   if(!$("view-iv").hidden)ivcalc();
   DEX_PROMISE=fetchJson("data/dex.json")
     .then(list=>{
       DEX=Array.isArray(list)?list:[];
       DEX_STATE="ready";
+      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
+        renderDropdown($("dq").value);
+      }
       if(!$("view-iv").hidden||$("dq").value.trim())ivcalc();
       return DEX;
     })
     .catch(err=>{
       DEX_STATE="error";
       DEX_PROMISE=null;
+      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
+        renderDropdown($("dq").value);
+      }
       if(!$("view-iv").hidden)ivcalc();
       throw err;
     });
@@ -773,7 +784,7 @@ function grid(resetScroll=true){
     let html=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
     if(!q&&!speciesFilter&&fullRanked.length>RANKING_VISIBLE_LIMIT){
       const nextStep=Math.min(fullRanked.length,RANKING_VISIBLE_LIMIT+RANKING_PAGE_SIZE);
-      html+=`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>${RANKING_VISIBLE_LIMIT}</strong> de <strong>${fullRanked.length}</strong> Pokémon clasificados.</span><button type="button" class="btn-sm" data-rk-more="1">Mostrar hasta #${nextStep}</button></div>`;
+      html+=`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>Top ${RANKING_VISIBLE_LIMIT}</strong> de <strong>${fullRanked.length}</strong> Pokémon clasificados.</span><button type="button" class="btn-sm" data-rk-more="1">Mostrar hasta #${nextStep}</button></div>`;
     }
     $("grid").innerHTML=html;
     if(resetScroll)$("grid").scrollTop=0;
@@ -2481,7 +2492,7 @@ function renderTypes(){
     typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px 16px"}},
       typeDomEl("div",{},
         typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Mejores Pokémon que resisten ${tn(combo)}`:"Mejores Pokémon con esta combinación en PvP"}),
-        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:`Top 5 del meta para ${tn(combo)}.`})
+        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:combo.length===1?`Top 5 del meta monotipo para ${tn(combo)} (solo Pokémon de un tipo).`:`Top 5 del meta para ${tn(combo)}.`})
       ),
       typeDomEl("div",{className:"cal-filters",style:{margin:"0"},role:"group","aria-label":"Liga para mejores Pokémon por tipo"},leagueBtns)
     ),
@@ -2553,16 +2564,22 @@ const f=d=>d.getDate()+" "+MESES[d.getMonth()];
 const fYr=(d,refYr)=>f(d)+(d.getFullYear()!==refYr?" "+d.getFullYear():"");
 const h12=d=>((d.getHours()%12)||12)+":"+String(d.getMinutes()).padStart(2,"0")+" "+(d.getHours()<12?"a. m.":"p. m.");
 function formatEventTime(ev){
-  const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin);
+  const fullDay=isFullDayEvent(ev);
+  const finDateOnly=!fullDay&&isDateOnlyStr(ev.fin);
+  const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin,{endOfDay:finDateOnly});
   const sameDay=s.getFullYear()===en.getFullYear()&&s.getMonth()===en.getMonth()&&s.getDate()===en.getDate();
-  if(isFullDayEvent(ev)){
+  if(fullDay){
     if(sameDay)return `${DIAS[s.getDay()]} ${f(s)} · Todo el día`;
     return `Del ${fYr(s,en.getFullYear())} al ${fYr(en,s.getFullYear())} · Todo el día`;
   }
   const isGlobal=hasExplicitTimezoneOffset(ev.inicio)||hasExplicitTimezoneOffset(ev.fin);
   const tzLabel=isGlobal?"Hora global (tu hora local)":"Hora local";
-  if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)} · ${tzLabel}`;
-  return `Del ${f(s)} (${h12(s)}) al ${f(en)} (${h12(en)}) · ${tzLabel}`;
+  if(sameDay){
+    if(finDateOnly)return `${DIAS[s.getDay()]} ${f(s)}, desde ${h12(s)} (fin del día) · ${tzLabel}`;
+    return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)} · ${tzLabel}`;
+  }
+  const finTxt=finDateOnly?`${f(en)} (fin del día)`:`${f(en)} (${h12(en)})`;
+  return `Del ${f(s)} (${h12(s)}) al ${finTxt} · ${tzLabel}`;
 }
 function formatRevisionDate(raw){
   if(typeof raw!=="string"||!raw.trim())return "";
@@ -3013,6 +3030,23 @@ function renderDropdown(q){
     closeDropdown();
     return;
   }
+  if(DEX_STATE==="loading"||DEX_STATE==="idle"){
+    if(typeof ensureDex==="function")ensureDex();
+    AC_LIST=[];
+    AC_IDX=-1;
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Cargando Pokédex...</div>';
+    box.hidden=false;
+    $("dq").setAttribute("aria-expanded","true");
+    return;
+  }
+  if(DEX_STATE==="error"){
+    AC_LIST=[];
+    AC_IDX=-1;
+    box.innerHTML='<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex.</div>';
+    box.hidden=false;
+    $("dq").setAttribute("aria-expanded","true");
+    return;
+  }
   const selectedPk=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
   const isExactSelectedText=Boolean(selectedPk&&norm(selectedPk[1])===norm(trimmed));
   AC_LIST=isExactSelectedText?DEX.slice(0,10):pick(trimmed);
@@ -3455,7 +3489,10 @@ function route(){
           .catch(()=>{});
       }
     }else if(DEX_STATE==="ready")ivcalc();
-    else ensureDex();
+    else{
+      ivcalc();
+      ensureDex().then(()=>{if(!$("view-iv").hidden)ivcalc();}).catch(()=>{});
+    }
   }else if(view==="inicio"){
     renderHomeRankings();
   }

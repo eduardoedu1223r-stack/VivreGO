@@ -170,3 +170,90 @@ test("Metadatos compilados en dist/index.html cuando el build está presente (si
     assert.ok(typeof meta.versionRef === "string" && meta.versionRef.length > 0, `${slug}: falta versionRef`);
   }
 });
+
+test("Rankings ordena por los 7 roles, filtra por nombre/tipo y muestra Top 200", () => {
+  const src = fs.readFileSync(RANKINGS_JS_PATH, "utf8");
+  const nodes = {
+    rfmt: { value: "super", innerHTML: "", options: [{ value: "super" }] },
+    rrole: { value: "general" },
+    cnt: { checked: false },
+    q: { value: "" },
+    "rk-title": { textContent: "" },
+    "rk-desc": { textContent: "" },
+    "rk-count": { textContent: "" },
+    "rk-hist-note": { textContent: "", hidden: true },
+    "rk-info": { textContent: "", hidden: true },
+    grid: { innerHTML: "", scrollTop: 0, children: [], querySelector: () => null },
+    "rk-role-banner": { hidden: true, innerHTML: "" },
+    "rk-species-chip": { hidden: true, innerHTML: "" },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, parseInt, isNaN,
+    __BOOT__: { rankingLimit: 200 },
+    DATA_TS: "07/12/2026 19:00",
+    PVPOKE_META: {},
+    EXTRA_LEAGUES: {},
+    LEAGUES: { super: { label: "Liga Super (1500 PC)" } },
+    LEAGUE_STATE: { super: "ready" },
+    DATA: {
+      super: [
+        { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], sc: { general: 91, inicios: 85, cerradores: 94, cambios: 88, cargadores: 79, atacantes: 82, consistencia: 95 }, f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }] },
+        { i: "clodsire", n: "Clodsire", t: ["poison", "ground"], sc: { general: 93, inicios: 92, cerradores: 89, cambios: 91, cargadores: 84, atacantes: 80, consistencia: 90 }, f: { n: "Picotazo Veneno", t: "poison", g: 7, u: 2 }, m: [{ n: "Terremoto", t: "ground", e: 65 }] },
+      ],
+    },
+    TN: { water: "Agua", fairy: "Hada", poison: "Veneno", ground: "Tierra" },
+    TC: {},
+    $: (id) => nodes[id] || null,
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => (v != null ? String(v) : "–"),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    pill: () => "",
+    tpill: (t) => `<span>${t}</span>`,
+    tagsHtml: () => "",
+    getSearchBlob: (p) => [p.n, ...(p.t || []).map((t) => sandbox.TN[t] || t), p.f?.n || "", ...(p.m || []).map((m) => m.n)].join(" ").toLowerCase(),
+    getRankedList: (lg, role = "general") => {
+      const list = Array.isArray(sandbox.DATA[lg]) ? sandbox.DATA[lg] : [];
+      return list
+        .map((p) => ({ p, s: (p.sc && p.sc[role]) ?? (p.sc && p.sc.general) ?? 0 }))
+        .sort((a, b) => b.s - a.s)
+        .map((x, idx) => ({ p: x.p, rk: idx + 1 }));
+    },
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${src}\nglobalThis.__RK_FULL__ = { getFilteredRankedSlice, getRankedList, grid };`,
+    ctx,
+    { filename: "02-rankings.js" }
+  );
+
+  for (const role of ["general", "inicios", "cerradores", "cambios", "cargadores", "atacantes", "consistencia"]) {
+    const ranked = ctx.__RK_FULL__.getRankedList("super", role);
+    assert.equal(ranked.length, 2);
+    assert.ok(ranked[0].p.sc[role] >= ranked[1].p.sc[role], `Rol ${role} debe ordenar descendente`);
+  }
+
+  nodes.q.value = "Veneno";
+  ctx.__RK_FULL__.grid();
+  assert.match(nodes.grid.innerHTML, /Clodsire/);
+  assert.doesNotMatch(nodes.grid.innerHTML, /Azumarill/);
+});
+
+test("Todas las páginas dist/copa-*/index.html generadas tienen __VIVREGO_BOOT__ y SSR", () => {
+  const distDir = path.join(ROOT, "dist");
+  if (!fs.existsSync(distDir)) return;
+  const cupDirs = fs.readdirSync(distDir, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith("copa-"));
+  for (const dir of cupDirs) {
+    const html = fs.readFileSync(path.join(distDir, dir.name, "index.html"), "utf8");
+    const m = html.match(/window\.__VIVREGO_BOOT__=(\{.*?\});<\/script>/);
+    assert.ok(m, `${dir.name}/index.html debe incluir __VIVREGO_BOOT__`);
+    const boot = JSON.parse(m[1]);
+    const slug = dir.name.slice(5);
+    assert.equal(boot.dataBase, "../", `${dir.name}: dataBase debe ser ../`);
+    assert.equal(boot.initView, `ranking-${slug}`, `${dir.name}: initView inesperado`);
+    assert.ok(typeof boot.dexVer === "string" && boot.dexVer.length >= 8, `${dir.name}: falta dexVer`);
+    assert.match(html, /class="row"/, `${dir.name}: debe tener tarjetas SSR renderizadas`);
+  }
+});

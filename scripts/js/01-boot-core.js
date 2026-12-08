@@ -239,7 +239,8 @@ function saveToStorage(storageKey,data,relUrl=""){
 pruneStorage();
 
 function fetchJson(relUrl){
-  const url=DATA_BASE+relUrl;
+  const dexVer=relUrl==="data/dex.json"&&typeof __BOOT__.dexVer==="string"&&__BOOT__.dexVer?__BOOT__.dexVer:"";
+  const url=DATA_BASE+relUrl+(dexVer?"?v="+encodeURIComponent(dexVer):"");
   if(FETCH_CACHE.has(url))return FETCH_CACHE.get(url);
   const storageKey=`vivrego:${DATA_TS}:${relUrl}`;
   try{
@@ -257,7 +258,8 @@ function fetchJson(relUrl){
   }catch(_){
     try{localStorage.removeItem(storageKey)}catch(__){}
   }
-  const req=fetch(url)
+  const fetchOpts=relUrl==="data/dex.json"&&!dexVer?{cache:"no-cache"}:undefined;
+  const req=(fetchOpts?fetch(url,fetchOpts):fetch(url))
     .then(r=>{
       if(!r.ok)throw new Error("HTTP "+r.status);
       return r.json();
@@ -325,19 +327,28 @@ function retryLeague(lg){
 
 function ensureDex(){
   if(DEX_STATE==="ready")return Promise.resolve(DEX);
-  if(DEX_PROMISE)return DEX_PROMISE;
+  if(DEX_PROMISE){
+    if(!$("view-iv").hidden)ivcalc();
+    return DEX_PROMISE;
+  }
   DEX_STATE="loading";
   if(!$("view-iv").hidden)ivcalc();
   DEX_PROMISE=fetchJson("data/dex.json")
     .then(list=>{
       DEX=Array.isArray(list)?list:[];
       DEX_STATE="ready";
+      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
+        renderDropdown($("dq").value);
+      }
       if(!$("view-iv").hidden||$("dq").value.trim())ivcalc();
       return DEX;
     })
     .catch(err=>{
       DEX_STATE="error";
       DEX_PROMISE=null;
+      if($("dq")&&$("dq").value.trim()&&!SEL_ID&&typeof renderDropdown==="function"&&!$("dres").hidden){
+        renderDropdown($("dq").value);
+      }
       if(!$("view-iv").hidden)ivcalc();
       throw err;
     });

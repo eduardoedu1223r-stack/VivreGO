@@ -1639,6 +1639,7 @@ def _escribir_pagina_copa(
     extra_leagues_meta,
     pvpoke_meta,
     site_url=DEFAULT_SITE_URL,
+    dex_ver="",
 ):
     """Genera dist/copa-<slug>/index.html preconfigurada para esa copa y con su ranking SSR."""
     carpeta_copa = dist_dir / f"copa-{slug_copa}"
@@ -1662,6 +1663,7 @@ def _escribir_pagina_copa(
         "dataBase": "../",
         "initView": f"ranking-{clave_liga}",
         "rankingLimit": ranking_limit,
+        "dexVer": dex_ver,
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -1732,6 +1734,7 @@ def _escribir_pagina_herramienta(
     extra_leagues_meta,
     pvpoke_meta,
     site_url=DEFAULT_SITE_URL,
+    dex_ver="",
 ):
     """Genera dist/<slug>/index.html para una herramienta principal con SEO propio y sin duplicar SSR de portada."""
     slug = tool_info["slug"]
@@ -1766,6 +1769,7 @@ def _escribir_pagina_herramienta(
         "dataBase": "../",
         "initView": tool_info["initView"],
         "rankingLimit": ranking_limit,
+        "dexVer": dex_ver,
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -2233,10 +2237,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
 
     # 3. Construir y guardar dex.json, eventos.json y meta_teams.json.
     dex = construir_dex(gamemaster)
-    (data_dir / "dex.json").write_text(
-        json.dumps(dex, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    dex_json_txt = json.dumps(dex, ensure_ascii=False, separators=(",", ":"))
+    dex_ver = hashlib.sha256(dex_json_txt.encode("utf-8")).hexdigest()[:8]
+    (data_dir / "dex.json").write_text(dex_json_txt, encoding="utf-8")
 
     ruta_eventos = Path(cfg_path).resolve().parent / "eventos.json"
     eventos_raw = leer_json(ruta_eventos, reportar_error=True) if ruta_eventos.exists() else []
@@ -2342,6 +2345,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         "dataBase": "",
         "initView": "inicio",
         "rankingLimit": ranking_limit,
+        "dexVer": dex_ver,
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -2396,6 +2400,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             extra_leagues_meta,
             pvpoke_meta,
             site_url=site_url,
+            dex_ver=dex_ver,
         )
 
     ruta_guias = Path(cfg_path).resolve().parent / "guias.json"
@@ -2420,6 +2425,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             extra_leagues_meta,
             pvpoke_meta,
             site_url=site_url,
+            dex_ver=dex_ver,
         )
 
     urls_sitemap = (

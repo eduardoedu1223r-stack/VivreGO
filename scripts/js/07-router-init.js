@@ -222,7 +222,10 @@ function route(){
           .catch(()=>{});
       }
     }else if(DEX_STATE==="ready")ivcalc();
-    else ensureDex();
+    else{
+      ivcalc();
+      ensureDex().then(()=>{if(!$("view-iv").hidden)ivcalc();}).catch(()=>{});
+    }
   }else if(view==="inicio"){
     renderHomeRankings();
   }

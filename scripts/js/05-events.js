@@ -59,16 +59,22 @@ const f=d=>d.getDate()+" "+MESES[d.getMonth()];
 const fYr=(d,refYr)=>f(d)+(d.getFullYear()!==refYr?" "+d.getFullYear():"");
 const h12=d=>((d.getHours()%12)||12)+":"+String(d.getMinutes()).padStart(2,"0")+" "+(d.getHours()<12?"a. m.":"p. m.");
 function formatEventTime(ev){
-  const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin);
+  const fullDay=isFullDayEvent(ev);
+  const finDateOnly=!fullDay&&isDateOnlyStr(ev.fin);
+  const s=parseIsoLocal(ev.inicio),en=parseIsoLocal(ev.fin,{endOfDay:finDateOnly});
   const sameDay=s.getFullYear()===en.getFullYear()&&s.getMonth()===en.getMonth()&&s.getDate()===en.getDate();
-  if(isFullDayEvent(ev)){
+  if(fullDay){
     if(sameDay)return `${DIAS[s.getDay()]} ${f(s)} · Todo el día`;
     return `Del ${fYr(s,en.getFullYear())} al ${fYr(en,s.getFullYear())} · Todo el día`;
   }
   const isGlobal=hasExplicitTimezoneOffset(ev.inicio)||hasExplicitTimezoneOffset(ev.fin);
   const tzLabel=isGlobal?"Hora global (tu hora local)":"Hora local";
-  if(sameDay)return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)} · ${tzLabel}`;
-  return `Del ${f(s)} (${h12(s)}) al ${f(en)} (${h12(en)}) · ${tzLabel}`;
+  if(sameDay){
+    if(finDateOnly)return `${DIAS[s.getDay()]} ${f(s)}, desde ${h12(s)} (fin del día) · ${tzLabel}`;
+    return `${DIAS[s.getDay()]} ${f(s)}, de ${h12(s)} a ${h12(en)} · ${tzLabel}`;
+  }
+  const finTxt=finDateOnly?`${f(en)} (fin del día)`:`${f(en)} (${h12(en)})`;
+  return `Del ${f(s)} (${h12(s)}) al ${finTxt} · ${tzLabel}`;
 }
 function formatRevisionDate(raw){
   if(typeof raw!=="string"||!raw.trim())return "";

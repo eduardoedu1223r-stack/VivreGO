@@ -87,6 +87,23 @@ function renderDropdown(q){
     closeDropdown();
     return;
   }
+  if(DEX_STATE==="loading"||DEX_STATE==="idle"){
+    if(typeof ensureDex==="function")ensureDex();
+    AC_LIST=[];
+    AC_IDX=-1;
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Cargando Pokédex...</div>';
+    box.hidden=false;
+    $("dq").setAttribute("aria-expanded","true");
+    return;
+  }
+  if(DEX_STATE==="error"){
+    AC_LIST=[];
+    AC_IDX=-1;
+    box.innerHTML='<div class="mu" style="padding:8px 12px">No se pudo cargar la Pokédex.</div>';
+    box.hidden=false;
+    $("dq").setAttribute("aria-expanded","true");
+    return;
+  }
   const selectedPk=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
   const isExactSelectedText=Boolean(selectedPk&&norm(selectedPk[1])===norm(trimmed));
   AC_LIST=isExactSelectedText?DEX.slice(0,10):pick(trimmed);

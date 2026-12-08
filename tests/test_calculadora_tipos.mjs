@@ -172,3 +172,86 @@ test("Comparador diferencial A vs. B muestra solo los tipos cuyo multiplicador c
   const sameCmp = api.compareTypeCombinations("def", ["water", "ground"], ["ground", "water"]);
   assert.equal(sameCmp.diffs.length, 0);
 });
+
+test("Todos los 18 tipos devuelven 18 relaciones en modo defensivo y ofensivo", () => {
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  for (const mode of ["def", "atk"]) {
+    for (const t of TY) {
+      const profile = api.evaluateTypeProfile(mode, t, "");
+      const total = profile.groups.reduce((acc, g) => acc + g.types.length, 0);
+      assert.equal(total, 18, `${mode}/${t} debe cubrir los 18 tipos`);
+    }
+  }
+});
+
+test("Combinaciones duales clave: steel/fairy, ghost/dark, bug/steel y rock/ground", () => {
+  const sf = api.evaluateTypeProfile("def", "steel", "fairy");
+  assert.deepEqual([...sf.groups.find((g) => g.key === "wk").types], ["fire", "ground"]);
+  assert.equal(sf.groups.find((g) => g.key === "trpRes").types.includes("dragon"), true);
+
+  const gd = api.evaluateTypeProfile("def", "ghost", "dark");
+  assert.deepEqual([...gd.groups.find((g) => g.key === "wk").types], ["fairy"]);
+  assert.equal(gd.groups.find((g) => g.key === "dblRes").types.includes("psychic"), true);
+
+  const bs = api.evaluateTypeProfile("def", "bug", "steel");
+  assert.deepEqual([...bs.groups.find((g) => g.key === "dblWk").types], ["fire"]);
+  assert.equal(bs.groups.find((g) => g.key === "wk").types.length, 0);
+
+  const rg = api.evaluateTypeProfile("def", "rock", "ground");
+  assert.deepEqual([...rg.groups.find((g) => g.key === "dblWk").types], ["water", "grass"]);
+});
+
+test("Modo defensivo de 1 tipo filtra únicamente Pokémon monotipo y lo aclara en el subtítulo", () => {
+  const src = fs.readFileSync(TYPES_JS_PATH, "utf8");
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  const TN = Object.fromEntries(TY.map((t) => [t, t]));
+  const CH = Object.fromEntries(TY.map((t) => [t, [[], [], []]]));
+  function makeEl(tag) {
+    return {
+      tagName: tag,
+      className: "",
+      style: {},
+      dataset: {},
+      children: [],
+      textContent: "",
+      setAttribute() {},
+      addEventListener() {},
+      appendChild(c) { this.children.push(c); return c; },
+      replaceChildren(...c) { this.children = c; },
+    };
+  }
+  function collectText(n) {
+    if (!n) return "";
+    return (n.textContent || "") + (Array.isArray(n.children) ? n.children.map(collectText).join(" ") : "");
+  }
+  const resEl = makeEl("div");
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map,
+    TY, TN, TC: {}, CH,
+    mx: () => 1,
+    tn: (a) => a.join(" / "),
+    $: (id) => (id === "types-res" ? resEl : id === "ty1" ? { value: "water" } : id === "ty2" ? { value: "", disabled: false } : null),
+    document: { createElement: makeEl, createTextNode: (t) => ({ textContent: String(t), children: [] }) },
+    LEAGUES: { super: { label: "Liga Super (1500 PC)" } },
+    TEAM_SEL: [null, null, null],
+    LEAGUE_STATE: { super: "ready" },
+    RANKING_PAGE_SIZE: 200,
+    getRankedList: () => [
+      { p: { i: "feraligatr", n: "Feraligatr", t: ["water"], sc: { general: 92 } }, rk: 1 },
+      { p: { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], sc: { general: 94 } }, rk: 2 },
+    ],
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${src}\nTYPES_MODE = "def";\nrenderTypes();`, ctx, { filename: "04-type-calculator.js" });
+  const text = collectText(resEl);
+  assert.match(text, /monotipo/);
+  assert.match(text, /Feraligatr/);
+  assert.doesNotMatch(text, /Azumarill/);
+});

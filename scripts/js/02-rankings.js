@@ -330,7 +330,7 @@ function grid(resetScroll=true){
     let html=filtered.map(({p,rk})=>card(p,rk,role,lg)).join("");
     if(!q&&!speciesFilter&&fullRanked.length>RANKING_VISIBLE_LIMIT){
       const nextStep=Math.min(fullRanked.length,RANKING_VISIBLE_LIMIT+RANKING_PAGE_SIZE);
-      html+=`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>${RANKING_VISIBLE_LIMIT}</strong> de <strong>${fullRanked.length}</strong> Pokémon clasificados.</span><button type="button" class="btn-sm" data-rk-more="1">Mostrar hasta #${nextStep}</button></div>`;
+      html+=`<div class="rk-more-bar"><span class="mu" style="margin:0">Mostrando <strong>Top ${RANKING_VISIBLE_LIMIT}</strong> de <strong>${fullRanked.length}</strong> Pokémon clasificados.</span><button type="button" class="btn-sm" data-rk-more="1">Mostrar hasta #${nextStep}</button></div>`;
     }
     $("grid").innerHTML=html;
     if(resetScroll)$("grid").scrollTop=0;

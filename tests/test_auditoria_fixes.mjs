@@ -253,3 +253,83 @@ test("Nivel Rango 1 (l) numérico en liga_super.json y exclusión en filtro Sin 
   assert.doesNotMatch(html, /Carbink/, "SUG_NO_XL debe excluir Carbink (l=49.5)");
   assert.match(html, /Altaria/, "SUG_NO_XL debe mantener Altaria (l=29)");
 });
+
+test("Carga diferida de dex.json con cache-busting ?v=dexVer y actualización automática de #iv", async () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const ivSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "06-iv-calculator.js"), "utf8");
+
+  const nodes = {
+    "view-iv": { hidden: false },
+    ivr: { innerHTML: "" },
+    dq: { value: "azu", setAttribute() {} },
+    dres: { innerHTML: "", hidden: false },
+    a: { value: "0" },
+    dd: { value: "15" },
+    p: { value: "15" },
+    miniv: { value: "0" },
+    xl: { checked: true },
+    bb: { checked: false },
+  };
+
+  let resolveFetch;
+  const fetchedUrls = [];
+  const bootCfg = { ts: "07/12/2026 23:00", dataBase: "", dexVer: "deadbeef", rankingLimit: 200 };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map, Promise, Error, JSON, RegExp, encodeURIComponent,
+    __VIVREGO_BOOT__: bootCfg,
+    window: { __VIVREGO_BOOT__: bootCfg, location: { protocol: "https:", hash: "#iv", search: "" } },
+    fetch: (url) => {
+      fetchedUrls.push(url);
+      return new Promise((res) => {
+        resolveFetch = res;
+      });
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { hidden: false, getElementById: (id) => nodes[id] || null },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${bootSrc}\n${ivSrc}\nglobalThis.__DEX_TEST__ = { ensureDex, renderDropdown, ivcalc, getState: () => ({ DEX_STATE, DEX_LEN: DEX.length }) };`,
+    ctx,
+    { filename: "boot+iv" }
+  );
+
+  const p = ctx.__DEX_TEST__.ensureDex();
+  assert.equal(fetchedUrls[0], "data/dex.json?v=deadbeef");
+  assert.equal(ctx.__DEX_TEST__.getState().DEX_STATE, "loading");
+  assert.match(nodes.ivr.innerHTML, /Cargando Pokédex/);
+
+  ctx.__DEX_TEST__.renderDropdown("azu");
+  assert.match(nodes.dres.innerHTML, /Cargando Pokédex/);
+  assert.doesNotMatch(nodes.dres.innerHTML, /Sin coincidencias/);
+
+  resolveFetch({
+    ok: true,
+    json: async () => [["azumarill", "Azumarill", 112, 152, 225, ["water", "fairy"]]],
+  });
+  await p;
+
+  assert.equal(ctx.__DEX_TEST__.getState().DEX_STATE, "ready");
+  assert.equal(ctx.__DEX_TEST__.getState().DEX_LEN, 1);
+  assert.match(nodes.dres.innerHTML, /Azumarill/);
+  assert.match(nodes.ivr.innerHTML, /Selecciona un Pokémon de la lista/);
+});
+
+test("formatEventTime no muestra 12:00 a. m. cuando ev.fin solo tiene fecha (YYYY-MM-DD) en evento con hora", () => {
+  const src = fs.readFileSync(EVENTS_JS_PATH, "utf8");
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, RegExp,
+    $: () => null,
+    document: { activeElement: null },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${src}\nglobalThis.__EV_TIME__ = formatEventTime;`, ctx, { filename: "05-events.js" });
+
+  const out = ctx.__EV_TIME__({
+    titulo: "Evento prueba",
+    inicio: "2026-06-14T10:00:00",
+    fin: "2026-06-15",
+  });
+  assert.match(out, /fin del día/);
+  assert.doesNotMatch(out, /12:00|00:00/);
+});
