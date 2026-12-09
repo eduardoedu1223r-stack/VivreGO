@@ -11,5 +11,8 @@
     "laic2027",
     "laic2027gbl"
   ],
-  "copas_activas": ["mega"]
+  "copas_activas": [
+    "mega_1500",
+    "mountain"
+  ]
 }
