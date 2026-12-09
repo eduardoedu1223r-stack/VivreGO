@@ -794,7 +794,12 @@ function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
   const info=LEAGUES[lg];
-  $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
+  const rkTitle=$("rk-title");
+  if(rkTitle)rkTitle.textContent="Ranking de "+(info?info.label:"PvP");
+  const pageH1=$("page-h1");
+  if(pageH1&&typeof ACTIVE_VIEW!=="undefined"&&ACTIVE_VIEW==="ranking"){
+    pageH1.textContent="Ranking de "+(info?info.label:"PvP");
+  }
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
   if(LEAGUE_STATE[lg]==="loading"){
@@ -3435,6 +3440,8 @@ function route(){
     const el=$("view-"+v);
     if(el)el.hidden=(v!==view);
   });
+  ACTIVE_VIEW=view;
+  syncPageHeading(view,leagueFromHash||ACTIVE_RANKING_LEAGUE);
   const navTarget=view==="copas"?"ranking":view;
   document.querySelectorAll("nav a[data-nav]").forEach(a=>{
     if(a.dataset.nav===navTarget)a.setAttribute("aria-current","page");
@@ -3600,6 +3607,26 @@ function applySharedTeamIds(lg,spIds,listArg=null){
   }
   const detailText=reasons.length?reasons.join(" y "):"uno o más Pokémon del enlace no son válidos en esta liga";
   $("res").innerHTML=`<div class="err-box"><p>No se pudo cargar el equipo completo del enlace porque ${detailText}. Puedes completar o ajustar el trío manualmente en los selectores de arriba.</p></div>`;
+}
+
+const VIEW_H1={
+  inicio:"Rankings PvP de Pokémon GO · VivreGO",
+  iv:"Calculadora de IV PvP de Pokémon GO (Rango 1)",
+  equipo:"Analizador de equipos PvP de Pokémon GO",
+  tipos:"Calculadora de tipos y efectividad · Pokémon GO",
+  calendario:"Calendario de eventos y horarios de Pokémon GO",
+  copas:"Clasificaciones en todas las Copas y Ligas"
+};
+let ACTIVE_VIEW="inicio";
+function syncPageHeading(view,lg){
+  const h1=$("page-h1");
+  if(!h1)return;
+  if(view==="ranking"){
+    const info=LEAGUES[lg||ACTIVE_RANKING_LEAGUE];
+    h1.textContent="Ranking de "+(info?info.label:"PvP");
+    return;
+  }
+  if(VIEW_H1[view])h1.textContent=VIEW_H1[view];
 }
 
 function resolveSiteHref(rawHref){

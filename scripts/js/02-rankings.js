@@ -302,7 +302,12 @@ function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
   const info=LEAGUES[lg];
-  $("rk-title").textContent="Ranking de "+(info?info.label:"PvP");
+  const rkTitle=$("rk-title");
+  if(rkTitle)rkTitle.textContent="Ranking de "+(info?info.label:"PvP");
+  const pageH1=$("page-h1");
+  if(pageH1&&typeof ACTIVE_VIEW!=="undefined"&&ACTIVE_VIEW==="ranking"){
+    pageH1.textContent="Ranking de "+(info?info.label:"PvP");
+  }
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
   if(LEAGUE_STATE[lg]==="loading"){

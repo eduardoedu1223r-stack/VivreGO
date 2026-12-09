@@ -1588,6 +1588,11 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DI
     (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
     (assets_dir / js_name).write_text(js_txt + "\n", encoding="utf-8")
 
+    og_src = Path(scripts_dir).parent / "assets" / "og-vivrego.png"
+    if not og_src.is_file() or og_src.stat().st_size == 0:
+        raise FileNotFoundError(f"No se encontró la imagen social en {og_src}")
+    shutil.copy2(og_src, assets_dir / "og-vivrego.png")
+
     shell = plantilla_html.replace(
         ASSET_CSS_MARKER,
         f'<link rel="stylesheet" href="__ASSETS_BASE__{css_name}">',
@@ -1646,7 +1651,9 @@ def _escribir_pagina_copa(
     carpeta_copa.mkdir(parents=True, exist_ok=True)
 
     page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
+    page_h1 = f"Ranking de {titulo_formato}"
     canonical_url = f"{site_url.rstrip('/')}/copa-{slug_copa}/"
+    og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     base_url = f"{site_url.rstrip('/')}/"
     ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
     json_ld_html = _json_ld_script({
@@ -1678,6 +1685,8 @@ def _escribir_pagina_copa(
         .replace("<!--__JSON_LD__-->", json_ld_html)
         .replace("__PAGE_TITLE__", h(page_title))
         .replace("__PAGE_DESC__", h(desc_formato))
+        .replace("__PAGE_H1__", h(page_h1))
+        .replace("__OG_IMAGE__", h(og_image_url))
         .replace("__CANONICAL_URL__", h(canonical_url))
         .replace("__SSR_GRID__", ssr_html)
     )
@@ -1690,6 +1699,7 @@ PAGINAS_HERRAMIENTAS = (
         "initView": "iv",
         "sectionId": "view-iv",
         "breadcrumb": "Calculadora de Rango IV",
+        "h1": "Calculadora de IV PvP de Pokémon GO (Rango 1)",
         "title": "Calculadora de Rango IV PvP para Pokémon GO — VivreGO",
         "desc": "Calcula el puesto exacto (#1 a #4096), nivel, PC y producto de estadísticas en Liga Súper, Ultra y Master para Pokémon GO.",
         "intro": "Herramienta especializada para calcular el rango IV (#1 a #4096) con precisión float32 oficial de Pokémon GO, incluyendo pisos de IV, Caramelos XL (nivel 50) y Mejor Compañero (nivel 51).",
@@ -1699,6 +1709,7 @@ PAGINAS_HERRAMIENTAS = (
         "initView": "equipo",
         "sectionId": "view-equipo",
         "breadcrumb": "Analizador de Equipos",
+        "h1": "Analizador de equipos PvP de Pokémon GO",
         "title": "Analizador de Equipos PvP para Pokémon GO — VivreGO",
         "desc": "Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo.",
         "intro": "Analiza la sinergia de tu trío en Liga Súper, Ultra, Master o Copas temáticas: ritmo de energía, amenazas sin respuesta y comparativa directa de cambios.",
@@ -1708,6 +1719,7 @@ PAGINAS_HERRAMIENTAS = (
         "initView": "tipos",
         "sectionId": "view-tipos",
         "breadcrumb": "Calculadora de Tipos",
+        "h1": "Calculadora de tipos y efectividad · Pokémon GO",
         "title": "Calculadora de Tipos y Debilidades en Pokémon GO — VivreGO",
         "desc": "Consulta multiplicadores defensivos y ofensivos exactos (×2,56, ×1,60, ×0,625, ×0,39, ×0,24) y compara combinaciones de tipos.",
         "intro": "Comprueba resistencias dobles e inmunidades convertidas en ×0,39 en Pokémon GO, evalúa cobertura ofensiva dual y compara combinaciones de tipos lado a lado.",
@@ -1717,6 +1729,7 @@ PAGINAS_HERRAMIENTAS = (
         "initView": "calendario",
         "sectionId": "view-calendario",
         "breadcrumb": "Calendario de Eventos",
+        "h1": "Calendario de eventos y horarios de Pokémon GO",
         "title": "Calendario de Eventos de Pokémon GO — VivreGO",
         "desc": "Consulta fechas, horarios locales o globales, bonificaciones, ataques destacados y exporta eventos .ics para Pokémon GO.",
         "intro": "Sigue los próximos Días de la Comunidad, Horas Destacadas, Combates Max e Incursiones con su estado de confirmación, fuente y descarga directa a tu calendario (.ics).",
@@ -1743,6 +1756,7 @@ def _escribir_pagina_herramienta(
 
     base_url = f"{site_url.rstrip('/')}/"
     canonical_url = f"{base_url}{slug}/"
+    og_image_url = f"{base_url}assets/og-vivrego.png"
     json_ld_html = _json_ld_script({
         "@context": "https://schema.org",
         "@graph": [
@@ -1784,6 +1798,8 @@ def _escribir_pagina_herramienta(
         .replace("<!--__JSON_LD__-->", json_ld_html)
         .replace("__PAGE_TITLE__", h(tool_info["title"]))
         .replace("__PAGE_DESC__", h(tool_info["desc"]))
+        .replace("__PAGE_H1__", h(tool_info["h1"]))
+        .replace("__OG_IMAGE__", h(og_image_url))
         .replace("__CANONICAL_URL__", h(canonical_url))
         .replace("__SSR_GRID__", '<p class="mu">Selecciona una liga para cargar el ranking.</p>')
     )
@@ -1809,9 +1825,11 @@ def _render_editorial_shell(
     body_html,
     ts,
     licencia,
+    site_url=DEFAULT_SITE_URL,
 ):
     """Plantilla editorial ligera para /guias/ sin paneles SPA ocultos ni window.__VIVREGO_BOOT__."""
     json_ld_html = _json_ld_script(json_ld_dict)
+    og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     raw_html = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1824,9 +1842,13 @@ def _render_editorial_shell(
 <meta property="og:description" content="{h(desc)}">
 <meta property="og:url" content="{h(canonical_url)}">
 <meta property="og:type" content="article">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{h(og_image_url)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{h(title)}">
 <meta name="twitter:description" content="{h(desc)}">
+<meta name="twitter:image" content="{h(og_image_url)}">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
 <title>{h(title)}</title>
 <script>
@@ -1962,6 +1984,7 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             body_html=index_body,
             ts=ts,
             licencia=licencia,
+            site_url=site_url,
         ),
         encoding="utf-8",
     )
@@ -2024,6 +2047,7 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
                 body_html=art_body,
                 ts=ts,
                 licencia=licencia,
+                site_url=site_url,
             ),
             encoding="utf-8",
         )
@@ -2359,8 +2383,10 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
 
     super_cap_txt = "para 1500 PC con su mejor IV"
     home_title = "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO"
+    home_h1 = "Rankings PvP de Pokémon GO · VivreGO"
     home_desc = "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings."
     home_url = f"{site_url}/"
+    home_og_image = f"{site_url}/assets/og-vivrego.png"
     home_json_ld = _json_ld_script({
         "@context": "https://schema.org",
         "@graph": [
@@ -2390,6 +2416,8 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         .replace("<!--__JSON_LD__-->", home_json_ld)
         .replace("__PAGE_TITLE__", home_title)
         .replace("__PAGE_DESC__", home_desc)
+        .replace("__PAGE_H1__", home_h1)
+        .replace("__OG_IMAGE__", h(home_og_image))
         .replace("__CANONICAL_URL__", h(home_url))
         .replace("__SSR_GRID__", _render_ssr_grid(ligas_construidas.get("super", []), "super", super_cap_txt))
     )

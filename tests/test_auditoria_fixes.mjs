@@ -420,3 +420,48 @@ test("Resolución de data/dex.json desde /calculadora-iv(/), /analizador-equipos
   assert.equal(teamCalls > prevTeamCalls, true);
   assert.match(nodes.ivr.innerHTML, /Escribe el nombre de un Pokémon/);
 });
+
+test("Auditoría SEO en dist/: title único, un único <h1> específico, og:image/twitter:image y dist/assets/og-vivrego.png", () => {
+  const distDir = path.join(ROOT, "dist");
+  if (!fs.existsSync(distDir)) return;
+
+  const ogPngPath = path.join(distDir, "assets", "og-vivrego.png");
+  assert.equal(fs.existsSync(ogPngPath), true, "Falta dist/assets/og-vivrego.png");
+  assert.ok(fs.statSync(ogPngPath).size > 0, "dist/assets/og-vivrego.png está vacío");
+
+  const htmlFiles = [];
+  function walk(dir) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile() && ent.name === "index.html") htmlFiles.push(full);
+    }
+  }
+  walk(distDir);
+  assert.ok(htmlFiles.length >= 10, "Deben existir páginas index.html compiladas en dist/");
+
+  const seenTitles = new Set();
+  for (const file of htmlFiles) {
+    const rel = path.relative(distDir, file).replace(/\\/g, "/");
+    const html = fs.readFileSync(file, "utf8");
+
+    const titleMatch = html.match(/<title>(.*?)<\/title>/is);
+    assert.ok(titleMatch && titleMatch[1].trim(), `${rel}: falta <title> no vacío`);
+    const titleTxt = titleMatch[1].trim();
+    assert.equal(seenTitles.has(titleTxt), false, `${rel}: <title> duplicado (${titleTxt})`);
+    seenTitles.add(titleTxt);
+
+    const h1Matches = [...html.matchAll(/<h1(?:\s[^>]*)?>(.*?)<\/h1>/gis)];
+    assert.equal(h1Matches.length, 1, `${rel}: debe tener exactamente 1 <h1> (tiene ${h1Matches.length})`);
+    const h1Text = h1Matches[0][1].replace(/<[^>]+>/g, "").trim();
+    assert.ok(h1Text.length > 0, `${rel}: <h1> vacío`);
+    assert.doesNotMatch(h1Text, /Pokémon GO en español: eventos, IV y rankings\./, `${rel}: conserva <h1> genérico`);
+
+    const ogImg = html.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']*)["']/i);
+    const twCard = html.match(/<meta\s+name=["']twitter:card["']\s+content=["']([^"']*)["']/i);
+    const twImg = html.match(/<meta\s+name=["']twitter:image["']\s+content=["']([^"']*)["']/i);
+    assert.ok(ogImg && /^https:\/\/.+\/assets\/og-vivrego\.png$/.test(ogImg[1]), `${rel}: og:image inválido`);
+    assert.ok(twCard && twCard[1] === "summary_large_image", `${rel}: twitter:card debe ser summary_large_image`);
+    assert.ok(twImg && /^https:\/\/.+\/assets\/og-vivrego\.png$/.test(twImg[1]), `${rel}: twitter:image inválido`);
+  }
+});

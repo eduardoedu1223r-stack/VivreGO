@@ -10,9 +10,13 @@
 <meta property="og:description" content="__PAGE_DESC__">
 <meta property="og:url" content="__CANONICAL_URL__">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="__OG_IMAGE__">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="__PAGE_TITLE__">
 <meta name="twitter:description" content="__PAGE_DESC__">
+<meta name="twitter:image" content="__OG_IMAGE__">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23eef3ef' stroke='%2314213d' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3Cpath d='M12 12L19 5' stroke='%23c8323b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%2314213d'/%3E%3C/svg%3E">
 <title>__PAGE_TITLE__</title>
 <script>
@@ -55,11 +59,11 @@
 
 <main class="wrap">
   <div id="pvpoke-warn-banner" class="pvpoke-warn" role="status" hidden></div>
+  <h1 id="page-h1">__PAGE_H1__</h1>
 
   <!-- VISTA INICIO -->
   <section id="view-inicio" class="view">
     <p class="kick">Noticias y acceso rápido</p>
-    <h1>Pokémon GO en español: eventos, IV y rankings.</h1>
     <div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
     <p class="mu" id="cdnote"></p>
     <div class="news" id="news"></div>
@@ -95,7 +99,6 @@
   <!-- VISTA CALENDARIO -->
   <section id="view-calendario" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <h2>Calendario de eventos</h2>
     <p class="sub">Eventos vigentes y próximos. Las horas son las de tu dispositivo. Toca un evento para ver los detalles.</p>
     <div class="cal-toolbar">
       <div class="cal-filters" id="cal-filters" role="group" aria-label="Filtrar eventos por categoría">
@@ -115,7 +118,6 @@
   <!-- VISTA CALCULADORA IV -->
   <section id="view-iv" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <h2>Calculadora de rango PvP</h2>
     <p class="sub">Elige un Pokémon e ingresa sus IV (0 a 15). Verás tu puesto y estadísticas en Liga Super, Liga Ultra y Liga Master según el IV mínimo y el tope de nivel elegido.</p>
     <div class="ctl">
       <div class="ac-wrap">
@@ -158,7 +160,6 @@
   <!-- VISTA ANALIZADOR DE EQUIPO -->
   <section id="view-equipo" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <h2>Analizador de equipo</h2>
     <p class="sub">Elige la liga y tres Pokémon distintos. Se evalúan su cobertura ofensiva, debilidades defensivas, roles, amenazas del meta y coste de construcción.</p>
     <div class="ctl"><label class="fld">Liga <select id="tleague" aria-label="Liga del equipo"></select></label></div>
     <div class="team">
@@ -199,7 +200,6 @@
   <!-- VISTA CALCULADORA DE TIPOS -->
   <section id="view-tipos" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <h2>Calculadora de tipos</h2>
     <p class="sub">Evalúa multiplicadores defensivos u ofensivos en Pokémon GO, revisa inmunidades convertidas en resistencia doble y descubre qué Pokémon destacan en PvP.</p>
     <div class="ctl">
       <div class="cal-filters" role="group" aria-label="Modo de la calculadora de tipos" style="margin:0">
@@ -223,7 +223,6 @@
   <!-- VISTA RANKING MULTILIGA -->
   <section id="view-ranking" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <h2 id="rk-title">Ranking PvP</h2>
     <p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
     <p id="rk-hist-note" class="warn" style="margin:6px 0 10px" hidden></p>
     <div class="ctl">
@@ -248,8 +247,7 @@
 
   <!-- VISTA DIRECTORIO DE TODAS LAS COPAS Y LIGAS -->
   <section id="view-copas" class="view" hidden>
-    <a href="#ranking" class="back">← Volver al ranking</a>
-    <h2>Clasificaciones en todas las Copas y Ligas</h2>
+    <a href="#ranking" class="back">← Volver al inicio</a>
     <p class="sub">Explora los formatos activos de la temporada y el archivo de copas temáticas o históricas. Pulsa cualquiera para ver su ranking completo.</p>
     <div class="ctl">
       <input type="search" id="cup-q" placeholder="Filtrar copa o liga por nombre o PC (ej. Captura, Mega, 1500)..." aria-label="Filtrar copas y ligas">

@@ -108,6 +108,8 @@ JS_SUBDIR = "js"
 MARCADORES_PLANTILLA_REQUERIDOS = (
     "__PAGE_TITLE__",
     "__PAGE_DESC__",
+    "__PAGE_H1__",
+    "__OG_IMAGE__",
     "__CANONICAL_URL__",
     "__DATA_BASE__",
     "__INIT_VIEW__",

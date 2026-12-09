@@ -930,8 +930,30 @@ def _validar_seo_urls_html(html_txt, etiqueta, errs):
             canonical_url = url
 
     m_tw = re.search(r'<meta\s+name=["\']twitter:card["\']\s+content=["\']([^"\']*)["\']', html_txt, re.I)
-    if not m_tw or m_tw.group(1).strip() not in ("summary", "summary_large_image"):
-        errs.append(f"{etiqueta}: falta meta twitter:card válida ('summary' o 'summary_large_image').")
+    if not m_tw or m_tw.group(1).strip() != "summary_large_image":
+        errs.append(f"{etiqueta}: falta meta twitter:card='summary_large_image'.")
+
+    for pat, nombre in (
+        (r'<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']*)["\']', "og:image"),
+        (r'<meta\s+name=["\']twitter:image["\']\s+content=["\']([^"\']*)["\']', "twitter:image"),
+    ):
+        m_img = re.search(pat, html_txt, re.I)
+        if not m_img:
+            errs.append(f"{etiqueta}: falta etiqueta {nombre}.")
+            continue
+        img_url = m_img.group(1).strip()
+        if not img_url.startswith("https://") or not img_url.endswith("/assets/og-vivrego.png"):
+            errs.append(f"{etiqueta}: {nombre} debe apuntar a https://.../assets/og-vivrego.png (recibido: {img_url!r}).")
+
+    m_title = re.search(r"<title>(.*?)</title>", html_txt, re.S | re.I)
+    if not m_title or not m_title.group(1).strip():
+        errs.append(f"{etiqueta}: falta <title> no vacío.")
+
+    h1_matches = re.findall(r"<h1(?:\s[^>]*)?>(.*?)</h1>", html_txt, re.S | re.I)
+    if len(h1_matches) != 1 or not re.sub(r"<[^>]+>", "", h1_matches[0]).strip():
+        errs.append(f"{etiqueta}: debe contener exactamente un <h1> no vacío (encontrados: {len(h1_matches)}).")
+    elif "Pokémon GO en español: eventos, IV y rankings." in h1_matches[0]:
+        errs.append(f"{etiqueta}: conserva el <h1> genérico antiguo.")
 
     jsonld_blocks = re.findall(
         r'<script\s+type=["\']application/ld\+json["\']\s*>(.*?)</script>',
@@ -1053,6 +1075,9 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         errs.append("dist/assets/: falta archivo no vacío app.<hash>.css.")
     if not js_assets:
         errs.append("dist/assets/: falta archivo no vacío app.<hash>.js.")
+    og_dist = assets_dir / "og-vivrego.png"
+    if not og_dist.is_file() or og_dist.stat().st_size == 0:
+        errs.append("dist/assets/og-vivrego.png: no existe o está vacío.")
 
     eventos_dist_path = data_dir / "eventos.json"
     if not eventos_dist_path.is_file():
