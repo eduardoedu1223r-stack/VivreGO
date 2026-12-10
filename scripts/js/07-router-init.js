@@ -574,6 +574,13 @@ bindEl("res","onclick",e=>{
     }
     return;
   }
+  const cmpTeamBtn=e.target.closest("[data-compare-team-b]");
+  if(cmpTeamBtn){
+    const inp=$("team-b-input");
+    TEAM_B_INPUT=inp?inp.value.trim():"";
+    team();
+    return;
+  }
   const cmpBtn=e.target.closest("[data-compare-slot]");
   if(cmpBtn){
     const slot=Number(cmpBtn.dataset.compareSlot);
@@ -845,6 +852,52 @@ bindEl("miniv","onchange",ivcalc);
 bindEl("xl","onchange",ivcalc);
 bindEl("bb","onchange",ivcalc);
 bindEl("ivr","onclick",e=>{
+  const openModalBtn=e.target.closest("[data-open-iv-modal]");
+  if(openModalBtn){
+    openIvSettingsModal();
+    return;
+  }
+  const toggleSumBtn=e.target.closest("[data-toggle-iv-summary]");
+  if(toggleSumBtn){
+    IV_SUMMARY_OPEN=!IV_SUMMARY_OPEN;
+    ivcalc();
+    return;
+  }
+  const qLvlBtn=e.target.closest("[data-iv-quick-lvl]");
+  if(qLvlBtn){
+    IV_CUR_LVL=Number(qLvlBtn.dataset.ivQuickLvl)||20;
+    ivcalc();
+    return;
+  }
+  const topBtn=e.target.closest("[data-iv-top]");
+  if(topBtn){
+    IV_TOP_N=Number(topBtn.dataset.ivTop)||10;
+    ivcalc();
+    return;
+  }
+  const tabBtn=e.target.closest("[data-iv-tab]");
+  if(tabBtn){
+    const safeLg=normalizeIvLeague(tabBtn.dataset.ivTab);
+    if(safeLg){LAST_ACTIVE_IV_LG=safeLg;ivcalc();}
+    return;
+  }
+  const sortBtn=e.target.closest("[data-iv-sort]");
+  if(sortBtn){
+    const col=sortBtn.dataset.ivSort;
+    if(IV_SORT.col===col)IV_SORT.dir=(IV_SORT.dir==="asc"?"desc":"asc");
+    else{IV_SORT.col=col;IV_SORT.dir=(col==="pct"||col==="cp"||col==="lvl")?"desc":"asc";}
+    ivcalc();
+    return;
+  }
+  const pickRow=e.target.closest("tr[data-pick-iv]");
+  if(pickRow){
+    const parts=String(pickRow.dataset.pickIv||"").split(",").map(n=>parseInt(n,10));
+    if(parts.length===3&&parts.every(n=>Number.isInteger(n)&&n>=0&&n<=15)){
+      ["a","dd","p"].forEach((id,i)=>{if($(id))$(id).value=String(parts[i])});
+      ivcalc();
+    }
+    return;
+  }
   const copyIvBtn=e.target.closest("[data-copy-iv]");
   if(copyIvBtn){
     const rawTarget=copyIvBtn.dataset.copyIv;
@@ -857,6 +910,42 @@ bindEl("ivr","onclick",e=>{
     highlightIvLeagueCard(cardEl.dataset.ivLg,false);
   }
 });
+bindEl("ivr","oninput",e=>{
+  const t=e.target;
+  if(!t)return;
+  if(t.id==="iv-cur-lvl"){
+    IV_CUR_LVL=Math.min(50,Math.max(1,Number(t.value)||20));
+    ivcalc();
+    return;
+  }
+  if(t.dataset&&t.dataset.cmpIv){
+    const kind=t.dataset.cmpIv[0],idx=Number(t.dataset.cmpIv[1]);
+    const val=Math.min(15,Math.max(0,Math.round(Number(t.value)||0)));
+    if(kind==="a"){
+      if(!IV_CMP_A)IV_CMP_A=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+      IV_CMP_A[idx]=val;
+    }else if(kind==="b"){
+      if(!IV_CMP_B)IV_CMP_B=[0,15,15];
+      IV_CMP_B[idx]=val;
+    }
+    ivcalc();
+  }
+});
+const ivModal=$("iv-settings-modal");
+if(ivModal){
+  ivModal.addEventListener("click",e=>{
+    if(e.target===ivModal){closeIvSettingsModal();return;}
+    if(e.target.closest("#iv-settings-close,#iv-settings-x")){closeIvSettingsModal();return;}
+    const minBtn=e.target.closest("[data-iv-min]");
+    if(minBtn&&$("miniv")){$("miniv").value=minBtn.dataset.ivMin;ivcalc();return;}
+    const xlBtn=e.target.closest("[data-iv-xl]");
+    if(xlBtn&&$("xl")){$("xl").checked=(xlBtn.dataset.ivXl==="1");ivcalc();return;}
+    const bbBtn=e.target.closest("[data-iv-bb]");
+    if(bbBtn&&$("bb")){$("bb").checked=!$("bb").checked;ivcalc();return;}
+    const modBtn=e.target.closest("[data-iv-mod]");
+    if(modBtn){IV_MODIFIER=modBtn.dataset.ivMod||"normal";ivcalc();return;}
+  });
+}
 function handleEventActivate(e){
   const icsBtn=e.target.closest("[data-ics-idx]");
   if(icsBtn){

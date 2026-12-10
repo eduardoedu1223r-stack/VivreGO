@@ -6,6 +6,7 @@ let SUG_NO_SHADOW=false;
 let SUG_STRATEGY="abc";
 let SUG_REPLACE_SLOT=null;
 let SUG_COMPARE=null;
+let TEAM_B_INPUT="";
 
 function domEl(tag,props={},...children){
   const node=document.createElement(tag);
@@ -1109,7 +1110,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
       const tradeoff=isCompleteTrio?evaluateReplacementTradeoff(T,targetSlot,candWithRk,threats1v1):null;
       const reasonTxt=tradeoff?tradeoff.justification:(c.perks.length?c.perks.join(" · "):"Aporta consistencia general y equilibrio al equipo.");
       const btnsHtml=isCompleteTrio
-        ?`<div class="sug-actions"><button type="button" class="btn-sm" data-compare-slot="${targetSlot}" data-compare-idx="${c.idx}">Comparar cambio (Actual vs. Propuesto)</button><button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Probar cambio</button></div>`
+        ?`<div class="sug-actions"><button type="button" class="btn-sm" data-compare-slot="${targetSlot}" data-compare-idx="${c.idx}">Comparar cambio (Actual vs. Propuesto)</button><button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Aplicar cambio</button></div>`
         :`<button type="button" class="btn-sm" data-add-idx="${c.idx}">Añadir al equipo</button>`;
       return `<div class="sug-item"><div class="sug-info"><div class="pills"><span class="tm-rk">#${c.rk}</span><strong>${esc(c.cand.n)}</strong>${tagsHtml(c.cand)}${c.cand.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">${esc(reasonTxt)}</p></div>${btnsHtml}</div>`;
     }).join("")}</div>`
@@ -1218,6 +1219,103 @@ function getTeamMonWithMoves(mon,slot){
   return Object.assign({},mon,{f:fast,m:charged});
 }
 
+function calcFastMovesSequence(gain,cost,turns,throws=2){
+  const g=Number(gain),e=Number(cost),u=Math.max(1,Number(turns)||1);
+  if(!Number.isFinite(g)||g<=0||!Number.isFinite(e)||e<=0)return[];
+  let energy=0;
+  const out=[];
+  for(let k=0;k<throws;k++){
+    let hits=0;
+    while(energy<e){
+      energy=Math.min(100,energy+g);
+      hits++;
+    }
+    energy-=e;
+    out.push({basicos:hits,turnos:hits*u});
+  }
+  return out;
+}
+
+function resolveMoveStats(mv){
+  if(!mv||typeof mv!=="object")return{n:"",g:0,u:1,e:0};
+  const metaMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  let meta=null;
+  if(mv.id&&metaMap[mv.id])meta=metaMap[mv.id];
+  else if(mv.n){
+    meta=Object.values(metaMap).find(x=>x&&x.n===mv.n)||null;
+  }
+  return{
+    n:mv.n||(meta&&meta.n)||"",
+    g:Number(mv.g!=null?mv.g:(meta&&meta.g))||0,
+    u:Number(mv.u!=null?mv.u:(meta&&meta.u))||1,
+    e:Number(mv.e!=null?mv.e:(meta&&meta.e))||0
+  };
+}
+
+function renderTeamEnergyPanel(T){
+  let fastestMon=null,fastestTurns=Infinity;
+  const rows=T.map(p=>{
+    const fSt=resolveMoveStats(p.f);
+    const mvList=(Array.isArray(p.m)?p.m:[]).map(cm=>{
+      const cSt=resolveMoveStats(cm);
+      const seq=calcFastMovesSequence(fSt.g,cSt.e,fSt.u,2);
+      if(seq.length&&seq[0].turnos<fastestTurns){
+        fastestTurns=seq[0].turnos;
+        fastestMon=p.n;
+      }
+      const seqTxt=seq.length?`1.º: ${seq[0].basicos} (${seq[0].turnos}t) · 2.º: ${seq[1].basicos} (${seq[1].turnos}t)`:"sin dato";
+      return `<span><strong>${esc(cSt.n)}</strong> (${cSt.e}E): ${seqTxt}</span>`;
+    }).join(" · ");
+    return `<li><strong>${esc(p.n)}</strong> — ${esc(fSt.n)} (+${fSt.g}E / ${fSt.u}t): ${mvList||"sin cargados"}</li>`;
+  }).join("");
+  const pressureNote=fastestMon?`<p class="mu" style="margin:6px 0 0"><strong>Mayor presión temprana de escudos:</strong> ${esc(fastestMon)} (primer cargado en ${fastestTurns} turnos / ${(fastestTurns*0.5).toFixed(1).replace(".",",")} s).</p>`:"";
+  return `<section class="box" style="margin-top:12px"><h3>Ritmo de energía y conteo de básicos del trío</h3><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:4px">${rows}</ul>${pressureNote}</section>`;
+}
+
+function pickDeterministicSafeSwap(T){
+  if(!Array.isArray(T)||!T.length)return null;
+  const ranked=T.map(p=>{
+    const swScore=p.sc&&p.sc.cambios!=null&&Number.isFinite(Number(p.sc.cambios))
+      ?Number(p.sc.cambios)
+      :(p.sc&&p.sc.switches!=null&&Number.isFinite(Number(p.sc.switches))?Number(p.sc.switches):0);
+    const wkCount=TY.filter(a=>mx(a,p.t)>1).length;
+    const fSt=resolveMoveStats(p.f);
+    const ept=fSt.u>0?(fSt.g/fSt.u):0;
+    return{p,swScore,wkCount,ept};
+  }).sort((a,b)=>(b.swScore-a.swScore)||(a.wkCount-b.wkCount)||(b.ept-a.ept));
+  return ranked[0];
+}
+
+function parseTeamBSlugs(rawInput){
+  const raw=String(rawInput||"").trim();
+  if(!raw)return[];
+  let slugPart=raw;
+  const qIdx=raw.indexOf("team=");
+  if(qIdx>=0){
+    slugPart=raw.slice(qIdx+5).split("&")[0].split("#")[0];
+  }
+  return decodeURIComponent(slugPart).split(",").map(s=>s.trim().toLowerCase().replace(/-/g,"_")).filter(Boolean).slice(0,3);
+}
+
+function compareTeamsSideBySide(lg,teamA,rawBInput,list){
+  const slugsB=parseTeamBSlugs(rawBInput);
+  if(slugsB.length<3)return{valid:false,msg:"Introduce 3 slugs separados por coma o una URL con ?team=slug1,slug2,slug3."};
+  const teamB=slugsB.map(s=>list.find(p=>p&&String(p.i||"").toLowerCase().replace(/-/g,"_")===s)).filter(Boolean);
+  if(teamB.length<3)return{valid:false,msg:"Uno o más Pokémon del Trío B no se encontraron en este formato."};
+  const statsOf=team=>{
+    const cov=TY.filter(t=>team.flatMap(p=>p.m||[]).some(m=>mx(m.t,[t])>1)).length;
+    const wkList=TY.filter(a=>team.filter(p=>mx(a,p.t)>1).length>=2);
+    const dust=team.reduce((s,p)=>s+(p.c||0),0);
+    const xl=team.filter(p=>p.l>40).length;
+    const avgRole=k=>{
+      const vals=team.map(p=>p.sc&&p.sc[k]!=null?Number(p.sc[k]):null).filter(n=>n!=null&&Number.isFinite(n));
+      return vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1).replace(".",","):"–";
+    };
+    return{cov,wkCount:wkList.length,wkNames:wkList.map(t=>TN[t]||t).join(", ")||"Ninguna",dust,xl,lead:avgRole("inicios"),sw:avgRole("cambios"),cl:avgRole("cerradores")};
+  };
+  return{valid:true,teamB,a:statsOf(teamA),b:statsOf(teamB)};
+}
+
 function team(){
   const lg=$("tleague").value,o=$("res");
   if(LEAGUE_STATE[lg]==="loading"){
@@ -1324,6 +1422,8 @@ function team(){
     }
   }
 
+  const safeSwapBest=pickDeterministicSafeSwap(T);
+  const safeSwapNote=safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"";
   const cost=T.reduce((s,p)=>s+(p.c||0),0);
   const noCost=T.some(p=>p.c==null);
   const xlList=T.filter(p=>p.l>40);
@@ -1332,7 +1432,7 @@ function team(){
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
     <div class="box"><h3>Cobertura ofensiva diferenciada</h3><p><strong>Ataques rápidos</strong> (presión sin escudos): <strong>${covFast.length} de 18 tipos</strong> (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados</strong> (cierre y respuesta): <strong>${covCharged.length} de 18 tipos</strong> (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos puros que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
     <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas</strong> (riesgo de barrido): ${wk.length?"<strong>"+L(wk)+"</strong>.":"ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p><strong>Resistencias compartidas</strong> (núcleo defensivo): ${resDef.length?"<strong>"+L(resDef)+"</strong>.":"ningún tipo es resistido por 2 o más miembros."}</p></div>
-    <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
+    <div class="box"><h3>Roles del equipo</h3>${rolesBody}${safeSwapNote}</div>
     <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
   </div>`;
 
@@ -1358,7 +1458,21 @@ function team(){
 
   const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
-  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${matrixHtml}`;
+  const energyPanelHtml=renderTeamEnergyPanel(T);
+  const cmpBRes=TEAM_B_INPUT?compareTeamsSideBySide(lg,T,TEAM_B_INPUT,list):null;
+  let cmpBBody='<p class="mu">Pega 3 slugs (ej. <code>azumarill,stunfisk_galarian,altaria</code>) o una URL con <code>?team=...</code> para comparar.</p>';
+  if(cmpBRes){
+    if(!cmpBRes.valid)cmpBBody=`<p class="warn">${esc(cmpBRes.msg)}</p>`;
+    else cmpBBody=`<div class="tw"><table><thead><tr><th>Métrica</th><th>Trío A (${T.map(p=>esc(p.n)).join(" / ")})</th><th>Trío B (${cmpBRes.teamB.map(p=>esc(p.n)).join(" / ")})</th></tr></thead><tbody>
+      <tr><td>Tipos ofensivos cubiertos</td><td><strong>${cmpBRes.a.cov}/18</strong></td><td><strong>${cmpBRes.b.cov}/18</strong></td></tr>
+      <tr><td>Debilidades compartidas</td><td>${cmpBRes.a.wkCount} (${esc(cmpBRes.a.wkNames)})</td><td>${cmpBRes.b.wkCount} (${esc(cmpBRes.b.wkNames)})</td></tr>
+      <tr><td>Coste Polvos / XL</td><td>${fmt(cmpBRes.a.dust)} · ${cmpBRes.a.xl}/3 XL</td><td>${fmt(cmpBRes.b.dust)} · ${cmpBRes.b.xl}/3 XL</td></tr>
+      <tr><td>Media Inicio / Cambio / Cerrador</td><td>${cmpBRes.a.lead} / ${cmpBRes.a.sw} / ${cmpBRes.a.cl}</td><td>${cmpBRes.b.lead} / ${cmpBRes.b.sw} / ${cmpBRes.b.cl}</td></tr>
+    </tbody></table></div>`;
+  }
+  const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
+
+  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${energyPanelHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){

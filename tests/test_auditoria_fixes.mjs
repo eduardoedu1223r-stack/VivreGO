@@ -580,3 +580,148 @@ test("Fase 3: búsqueda bilingüe (Hydro Cannon), filtros de Meta Accesible y ?t
   assert.equal(nodes["rk-accessible-note"].hidden, false);
   assert.match(nodes["rk-accessible-note"].textContent, /Meta Accesible/);
 });
+
+test("Bloque 2 Analizador de Equipos: ritmo de energía (tope 100), cambio seguro determinista, Aplicar cambio y Trío B", () => {
+  const teamSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "03-team-analyzer.js"), "utf8");
+  const nodes = {
+    tleague: { value: "super", innerHTML: "" },
+    t0: { value: "" },
+    t1: { value: "" },
+    t2: { value: "" },
+    res: { innerHTML: "", querySelectorAll: () => [] },
+    "team-live-status": { textContent: "" },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, WeakMap, Promise, Error, JSON, RegExp, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    location: { href: "https://vivrego.test/analizador-equipos/", pathname: "/analizador-equipos/", search: "", hash: "" },
+    history: { replaceState() {}, pushState() {} },
+    $: (id) => nodes[id] || null,
+    document: {
+      getElementById: (id) => nodes[id] || null,
+      querySelectorAll: () => [],
+    },
+    TN: { water: "Agua", ground: "Tierra", fairy: "Hada", steel: "Acero", fighting: "Lucha", ghost: "Fantasma", dark: "Siniestro", flying: "Volador" },
+    TC: {},
+    TY: ["water", "ground", "fairy", "steel", "fighting", "ghost", "dark", "flying"],
+    TYPES: ["water", "ground", "fairy", "steel", "fighting", "ghost", "dark", "flying"],
+    EFF: {
+      water: { ground: 1.6 },
+      ground: { steel: 1.6 },
+      fighting: { steel: 1.6, dark: 1.6, fairy: 0.625, ghost: 0.390625 },
+      fairy: { fighting: 1.6, dark: 1.6, steel: 0.625 },
+      ghost: { ghost: 1.6, dark: 0.625 },
+      dark: { ghost: 1.6, fighting: 0.625, fairy: 0.625 },
+      steel: { fairy: 1.6, water: 0.625, steel: 0.625 },
+      flying: { fighting: 1.6, steel: 0.625 },
+    },
+    mx: (a, def) => {
+      if (def.includes("dark") && def.includes("ghost") && a === "fairy") return 1.6;
+      if (def.includes("steel") && def.includes("flying") && (a === "fire" || a === "electric")) return 1.6;
+      return 1;
+    },
+    LEAGUES: { super: { cpLimit: 1500, name: "Liga Super" } },
+    DATA: {
+      super: [
+        {
+          i: "swampert", n: "Swampert", t: ["water", "ground"], l: 19,
+          f: { id: "MUD_SHOT", n: "Disparo Lodo", t: "ground", g: 9, u: 2 },
+          m: [{ id: "HYDRO_CANNON", n: "Hidrocañón", t: "water", e: 40 }, { id: "EARTHQUAKE", n: "Terremoto", t: "ground", e: 65 }],
+          sc: { general: 91, switches: 84, leads: 90, closers: 89 },
+        },
+        {
+          i: "sableye", n: "Sableye", t: ["dark", "ghost"], l: 49.5,
+          f: { id: "SHADOW_CLAW", n: "Garra Umbría", t: "ghost", g: 8, u: 2 },
+          m: [{ id: "FOUL_PLAY", n: "Juego Sucio", t: "dark", e: 45 }, { id: "RETURN", n: "Retribución", t: "normal", e: 70 }],
+          sc: { general: 90, switches: 95, leads: 86, closers: 88 },
+        },
+        {
+          i: "skarmory", n: "Skarmory", t: ["steel", "flying"], l: 27,
+          f: { id: "STEEL_WING", n: "Ala de Acero", t: "steel", g: 7, u: 2 },
+          m: [{ id: "SKY_ATTACK", n: "Ataque Aéreo", t: "flying", e: 55 }, { id: "BRAVE_BIRD", n: "Pájaro Osado", t: "flying", e: 55 }],
+          sc: { general: 89, switches: 80, leads: 85, closers: 92 },
+        },
+        {
+          i: "azumarill", n: "Azumarill", t: ["water", "fairy"], l: 45.5,
+          f: { id: "BUBBLE", n: "Burbuja", t: "water", g: 11, u: 3 },
+          m: [{ id: "ICE_BEAM", n: "Rayo Hielo", t: "ice", e: 55 }, { id: "PLAY_ROUGH", n: "Carantoña", t: "fairy", e: 60 }],
+          sc: { general: 94, switches: 89, leads: 91, closers: 95 },
+        },
+      ],
+    },
+    DEX: [
+      ["swampert", "Swampert", 208, 175, 225, [["MUD_SHOT"], ["HYDRO_CANNON", "EARTHQUAKE"]], ["water", "ground"], "Swampert"],
+      ["sableye", "Sableye", 141, 136, 137, [["SHADOW_CLAW"], ["FOUL_PLAY", "RETURN"]], ["dark", "ghost"], "Sableye"],
+      ["skarmory", "Skarmory", 148, 226, 163, [["STEEL_WING"], ["SKY_ATTACK", "BRAVE_BIRD"]], ["steel", "flying"], "Skarmory"],
+      ["azumarill", "Azumarill", 112, 152, 225, [["BUBBLE"], ["ICE_BEAM", "PLAY_ROUGH"]], ["water", "fairy"], "Azumarill"],
+    ],
+    DEX_STATE: "ready",
+    LEAGUE_STATE: { super: "ready" },
+    META_TEAMS: {},
+    ensureMetaTeams: () => Promise.resolve(),
+    MOVES_META: {
+      MUD_SHOT: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 },
+      HYDRO_CANNON: { n: "Hidrocañón", t: "water", e: 40 },
+      SHADOW_CLAW: { n: "Garra Umbría", t: "ghost", g: 8, u: 2 },
+      FOUL_PLAY: { n: "Juego Sucio", t: "dark", e: 45 },
+      STEEL_WING: { n: "Ala de Acero", t: "steel", g: 7, u: 2 },
+      SKY_ATTACK: { n: "Ataque Aéreo", t: "flying", e: 55 },
+    },
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: () => Promise.resolve(),
+    ensureMovesMeta: () => Promise.resolve(),
+    resolveSiteHref: (h) => h,
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    mclr: () => "#999",
+    badge: (t) => `<span>${t}</span>`,
+    weak: (t) => {
+      const out = {};
+      if (t.includes("dark") && t.includes("ghost")) out.fairy = 1.6;
+      if (t.includes("steel") && t.includes("flying")) { out.fire = 1.6; out.electric = 1.6; }
+      return out;
+    },
+    score: (p) => (p.sc && p.sc.general) || 0,
+    xlTag: (p) => (p.l > 40 ? "XL" : ""),
+    tagsHtml: () => "",
+    rankRowMeta: () => "",
+    isDoubleWeak: () => false,
+  };
+
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${teamSrc}\nTEAM_SEL = [0, 1, 2];\nglobalThis.__B2__ = { calcFastMovesSequence, pickDeterministicSafeSwap, compareTeamsSideBySide, team, renderTeamEnergyPanel, setTeamBInput: (v) => { TEAM_B_INPUT = v; } };`,
+    ctx,
+    { filename: "03-team-analyzer-b2.js" }
+  );
+
+  // 1. calcFastMovesSequence con tope de 100 de energía y acarreo
+  const seq = ctx.__B2__.calcFastMovesSequence(9, 40, 2, 3);
+  assert.equal(seq[0].basicos, 5); // 5 * 9 = 45 >= 40 (sobra 5)
+  assert.equal(seq[1].basicos, 4); // 5 + 4 * 9 = 41 >= 40 (sobra 1)
+  assert.equal(seq[2].basicos, 5); // 1 + 5 * 9 = 46 >= 40
+
+  // 2. pickDeterministicSafeSwap elige Sableye (switches: 95, 1 debilidad)
+  const list = sandbox.DATA.super;
+  const T = [list[0], list[1], list[2]];
+  const safe = ctx.__B2__.pickDeterministicSafeSwap(T);
+  assert.equal(safe.p.i, "sableye");
+
+  // 3. compareTeamsSideBySide con URL ?team=... y slugs
+  const cmp = ctx.__B2__.compareTeamsSideBySide("super", T, "https://vivrego.es/analizador-equipos/?team=azumarill,swampert,skarmory", list);
+  assert.equal(cmp.valid, true);
+  assert.equal(cmp.teamB.length, 3);
+
+  // 4. team() renderiza ritmo de energía, cambio seguro, Aplicar cambio y Trío B
+  ctx.__B2__.setTeamBInput("azumarill,swampert,skarmory");
+  ctx.__B2__.team();
+  assert.match(nodes.res.innerHTML, /Ritmo de energía y conteo de básicos del trío/);
+  assert.match(nodes.res.innerHTML, /Cambio seguro recomendado/);
+  assert.match(nodes.res.innerHTML, /Comparar contra otro equipo \(Trío B\)/);
+  assert.match(nodes.res.innerHTML, /Aplicar cambio/);
+});

@@ -86,6 +86,8 @@ function loadCalculatorFromSource() {
     isNaN,
     requestAnimationFrame: (fn) => fn(),
     location: { href: "https://vivrego.test/#iv" },
+    resolveSiteHref: (h) => h,
+    document: { querySelectorAll: () => [] },
     $: (id) => elements[id] || null,
     esc: (s) => String(s ?? ""),
     safeNum: (v) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? String(Number(v)) : "–"),
@@ -110,12 +112,32 @@ function loadCalculatorFromSource() {
     ${calcSource}
     globalThis.__IV_API__ = {
       F32, CPI, cpm, LV, calcCp, statProd, league, realStatsAt,
+      calcPowerUpCost, sortIvRows, ivcalc,
       buildIvShareUrl, applySharedIvSpec,
       pick, renderDropdown, selectPokemon,
       getAcList: () => AC_LIST,
       getSelId: () => SEL_ID,
       setSelId: (id) => { SEL_ID = id; },
       getLastLg: () => LAST_ACTIVE_IV_LG,
+      getState: () => ({
+        IV_MODIFIER,
+        IV_CUR_LVL,
+        IV_SUMMARY_OPEN,
+        IV_TOP_N,
+        IV_SORT,
+        IV_CMP_A,
+        IV_CMP_B,
+        LAST_ACTIVE_IV_LG,
+      }),
+      setState: (patch) => {
+        if (patch.IV_MODIFIER !== undefined) IV_MODIFIER = patch.IV_MODIFIER;
+        if (patch.IV_CUR_LVL !== undefined) IV_CUR_LVL = patch.IV_CUR_LVL;
+        if (patch.IV_TOP_N !== undefined) IV_TOP_N = patch.IV_TOP_N;
+        if (patch.IV_SORT !== undefined) IV_SORT = patch.IV_SORT;
+        if (patch.IV_CMP_A !== undefined) IV_CMP_A = patch.IV_CMP_A;
+        if (patch.IV_CMP_B !== undefined) IV_CMP_B = patch.IV_CMP_B;
+        if (patch.LAST_ACTIVE_IV_LG !== undefined) LAST_ACTIVE_IV_LG = patch.LAST_ACTIVE_IV_LG;
+      },
     };
   `;
 
@@ -508,4 +530,107 @@ test("Interacción simulada con el campo de búsqueda y autocompletado", () => {
   assert.equal(elements.dq.value, "Azumarill");
   assert.equal(elements.dres.hidden, true);
   assert.match(elements.ivr.innerHTML, /Azumarill/);
+});
+
+test("Rediseño IV: 5 columnas, sin pestaña Custom, sin <img> y contador dinámico 4096 vs 216", () => {
+  api.setSelId("azumarill");
+  elements.miniv.value = "0";
+  elements.xl.checked = true;
+  elements.bb.checked = false;
+  elements.a.value = "0";
+  elements.dd.value = "15";
+  elements.p.value = "15";
+  api.ivcalc();
+
+  const html0 = elements.ivr.innerHTML;
+  assert.doesNotMatch(html0, /<img\b/i, "No debe renderizar imágenes en #ivr");
+  assert.doesNotMatch(html0, /Custom/i, "No debe existir pestaña Custom");
+  assert.match(html0, /de 4096|de 4\.096/, "Con miniv=0 el total de combinaciones debe ser 4096");
+  assert.match(html0, /Puesto/);
+  assert.match(html0, /IVs/);
+  assert.match(html0, /PC/);
+  assert.match(html0, /Nv\./);
+  assert.match(html0, /%/);
+
+  elements.miniv.value = "10";
+  api.ivcalc();
+  const html10 = elements.ivr.innerHTML;
+  assert.match(html10, /de 216/, "Con miniv=10 el total de combinaciones debe ser 216");
+  elements.miniv.value = "0";
+});
+
+test("calcPowerUpCost calcula Polvos, Caramelos y XL para normal, shadow (+20%) y purified (-10%)", () => {
+  const norm = api.calcPowerUpCost(20, 40, "normal");
+  const shad = api.calcPowerUpCost(20, 40, "shadow");
+  const puri = api.calcPowerUpCost(20, 40, "purified");
+
+  assert.equal(norm.dust, 225000);
+  assert.equal(norm.candy, 248);
+  assert.equal(norm.xl, 0);
+  assert.equal(shad.dust, 270000);
+  assert.equal(shad.candy, 312);
+  assert.equal(puri.dust, 202500);
+  assert.equal(puri.candy, 238);
+
+  const xlCost = api.calcPowerUpCost(40, 50, "normal");
+  assert.equal(xlCost.xl, 296);
+  assert.equal(xlCost.candy, 0);
+
+  const zeroCost = api.calcPowerUpCost(25, 20, "normal");
+  assert.deepEqual({ ...zeroCost }, { dust: 0, candy: 0, xl: 0 });
+});
+
+test("Roundtrip de slider de nivel y enlace compartido #iv=...", () => {
+  api.setSelId("azumarill");
+  api.setState({ IV_CUR_LVL: 15, IV_MODIFIER: "purified", LAST_ACTIVE_IV_LG: "super" });
+  elements.a.value = "0";
+  elements.dd.value = "15";
+  elements.p.value = "15";
+  elements.miniv.value = "10";
+  elements.xl.checked = false;
+  elements.bb.checked = true;
+
+  const url = api.buildIvShareUrl("super");
+  assert.match(url, /#iv=super:azumarill:0-15-15\?min=10&xl=0&bb=1/);
+
+  // Reset and re-apply via applySharedIvSpec
+  api.setSelId(null);
+  elements.miniv.value = "0";
+  elements.xl.checked = true;
+  elements.bb.checked = false;
+  api.applySharedIvSpec({ lg: "super", sid: "azumarill", ivs: [0, 15, 15] }, { min: "10", xl: "0", bb: "1" });
+  assert.equal(api.getSelId(), "azumarill");
+  assert.equal(elements.miniv.value, "10");
+  assert.equal(elements.xl.checked, false);
+  assert.equal(elements.bb.checked, true);
+  assert.equal(api.getState().IV_CUR_LVL, 15);
+  elements.miniv.value = "0";
+  elements.xl.checked = true;
+  elements.bb.checked = false;
+});
+
+test("sortIvRows ordena numéricamente por iv (a*256+d*16+h), brechas #1/#N-1 y comparador A vs B", () => {
+  const sample = [
+    { rank: 3, a: 2, d: 15, h: 15, cp: 1495, l: 45, p: 2000 },
+    { rank: 1, a: 0, d: 15, h: 15, cp: 1499, l: 45.5, p: 2100 },
+    { rank: 2, a: 10, d: 15, h: 15, cp: 1490, l: 43, p: 2050 },
+  ];
+  const byIvAsc = api.sortIvRows(sample, "iv", "asc", 2100);
+  // a=0 -> 255, a=2 -> 767, a=10 -> 2815
+  assert.deepEqual(byIvAsc.map((r) => r.a), [0, 2, 10]);
+
+  const byRankDesc = api.sortIvRows(sample, "rank", "desc", 2100);
+  assert.deepEqual(byRankDesc.map((r) => r.rank), [3, 2, 1]);
+
+  // Gap & comparator check
+  api.setSelId("azumarill");
+  api.setState({ IV_CMP_A: [0, 15, 15], IV_CMP_B: [15, 15, 15], LAST_ACTIVE_IV_LG: "super" });
+  elements.a.value = "0";
+  elements.dd.value = "14";
+  elements.p.value = "15";
+  api.ivcalc();
+  const html = elements.ivr.innerHTML;
+  assert.match(html, /#1/, "Debe mostrar brecha frente al Rango #1");
+  assert.match(html, /Comparar dos combinaciones de IV \(A vs\. B\)/);
+  assert.match(html, /CMP/, "Debe mostrar ganador CMP en el comparador");
 });

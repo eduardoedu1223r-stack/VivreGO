@@ -960,6 +960,7 @@ let SUG_NO_SHADOW=false;
 let SUG_STRATEGY="abc";
 let SUG_REPLACE_SLOT=null;
 let SUG_COMPARE=null;
+let TEAM_B_INPUT="";
 
 function domEl(tag,props={},...children){
   const node=document.createElement(tag);
@@ -2063,7 +2064,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
       const tradeoff=isCompleteTrio?evaluateReplacementTradeoff(T,targetSlot,candWithRk,threats1v1):null;
       const reasonTxt=tradeoff?tradeoff.justification:(c.perks.length?c.perks.join(" · "):"Aporta consistencia general y equilibrio al equipo.");
       const btnsHtml=isCompleteTrio
-        ?`<div class="sug-actions"><button type="button" class="btn-sm" data-compare-slot="${targetSlot}" data-compare-idx="${c.idx}">Comparar cambio (Actual vs. Propuesto)</button><button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Probar cambio</button></div>`
+        ?`<div class="sug-actions"><button type="button" class="btn-sm" data-compare-slot="${targetSlot}" data-compare-idx="${c.idx}">Comparar cambio (Actual vs. Propuesto)</button><button type="button" class="btn-sm" data-replace-slot="${targetSlot}" data-replace-idx="${c.idx}">Aplicar cambio</button></div>`
         :`<button type="button" class="btn-sm" data-add-idx="${c.idx}">Añadir al equipo</button>`;
       return `<div class="sug-item"><div class="sug-info"><div class="pills"><span class="tm-rk">#${c.rk}</span><strong>${esc(c.cand.n)}</strong>${tagsHtml(c.cand)}${c.cand.t.map(tpill).join("")}</div><p class="mu" style="margin-top:4px">${esc(reasonTxt)}</p></div>${btnsHtml}</div>`;
     }).join("")}</div>`
@@ -2172,6 +2173,103 @@ function getTeamMonWithMoves(mon,slot){
   return Object.assign({},mon,{f:fast,m:charged});
 }
 
+function calcFastMovesSequence(gain,cost,turns,throws=2){
+  const g=Number(gain),e=Number(cost),u=Math.max(1,Number(turns)||1);
+  if(!Number.isFinite(g)||g<=0||!Number.isFinite(e)||e<=0)return[];
+  let energy=0;
+  const out=[];
+  for(let k=0;k<throws;k++){
+    let hits=0;
+    while(energy<e){
+      energy=Math.min(100,energy+g);
+      hits++;
+    }
+    energy-=e;
+    out.push({basicos:hits,turnos:hits*u});
+  }
+  return out;
+}
+
+function resolveMoveStats(mv){
+  if(!mv||typeof mv!=="object")return{n:"",g:0,u:1,e:0};
+  const metaMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  let meta=null;
+  if(mv.id&&metaMap[mv.id])meta=metaMap[mv.id];
+  else if(mv.n){
+    meta=Object.values(metaMap).find(x=>x&&x.n===mv.n)||null;
+  }
+  return{
+    n:mv.n||(meta&&meta.n)||"",
+    g:Number(mv.g!=null?mv.g:(meta&&meta.g))||0,
+    u:Number(mv.u!=null?mv.u:(meta&&meta.u))||1,
+    e:Number(mv.e!=null?mv.e:(meta&&meta.e))||0
+  };
+}
+
+function renderTeamEnergyPanel(T){
+  let fastestMon=null,fastestTurns=Infinity;
+  const rows=T.map(p=>{
+    const fSt=resolveMoveStats(p.f);
+    const mvList=(Array.isArray(p.m)?p.m:[]).map(cm=>{
+      const cSt=resolveMoveStats(cm);
+      const seq=calcFastMovesSequence(fSt.g,cSt.e,fSt.u,2);
+      if(seq.length&&seq[0].turnos<fastestTurns){
+        fastestTurns=seq[0].turnos;
+        fastestMon=p.n;
+      }
+      const seqTxt=seq.length?`1.º: ${seq[0].basicos} (${seq[0].turnos}t) · 2.º: ${seq[1].basicos} (${seq[1].turnos}t)`:"sin dato";
+      return `<span><strong>${esc(cSt.n)}</strong> (${cSt.e}E): ${seqTxt}</span>`;
+    }).join(" · ");
+    return `<li><strong>${esc(p.n)}</strong> — ${esc(fSt.n)} (+${fSt.g}E / ${fSt.u}t): ${mvList||"sin cargados"}</li>`;
+  }).join("");
+  const pressureNote=fastestMon?`<p class="mu" style="margin:6px 0 0"><strong>Mayor presión temprana de escudos:</strong> ${esc(fastestMon)} (primer cargado en ${fastestTurns} turnos / ${(fastestTurns*0.5).toFixed(1).replace(".",",")} s).</p>`:"";
+  return `<section class="box" style="margin-top:12px"><h3>Ritmo de energía y conteo de básicos del trío</h3><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:4px">${rows}</ul>${pressureNote}</section>`;
+}
+
+function pickDeterministicSafeSwap(T){
+  if(!Array.isArray(T)||!T.length)return null;
+  const ranked=T.map(p=>{
+    const swScore=p.sc&&p.sc.cambios!=null&&Number.isFinite(Number(p.sc.cambios))
+      ?Number(p.sc.cambios)
+      :(p.sc&&p.sc.switches!=null&&Number.isFinite(Number(p.sc.switches))?Number(p.sc.switches):0);
+    const wkCount=TY.filter(a=>mx(a,p.t)>1).length;
+    const fSt=resolveMoveStats(p.f);
+    const ept=fSt.u>0?(fSt.g/fSt.u):0;
+    return{p,swScore,wkCount,ept};
+  }).sort((a,b)=>(b.swScore-a.swScore)||(a.wkCount-b.wkCount)||(b.ept-a.ept));
+  return ranked[0];
+}
+
+function parseTeamBSlugs(rawInput){
+  const raw=String(rawInput||"").trim();
+  if(!raw)return[];
+  let slugPart=raw;
+  const qIdx=raw.indexOf("team=");
+  if(qIdx>=0){
+    slugPart=raw.slice(qIdx+5).split("&")[0].split("#")[0];
+  }
+  return decodeURIComponent(slugPart).split(",").map(s=>s.trim().toLowerCase().replace(/-/g,"_")).filter(Boolean).slice(0,3);
+}
+
+function compareTeamsSideBySide(lg,teamA,rawBInput,list){
+  const slugsB=parseTeamBSlugs(rawBInput);
+  if(slugsB.length<3)return{valid:false,msg:"Introduce 3 slugs separados por coma o una URL con ?team=slug1,slug2,slug3."};
+  const teamB=slugsB.map(s=>list.find(p=>p&&String(p.i||"").toLowerCase().replace(/-/g,"_")===s)).filter(Boolean);
+  if(teamB.length<3)return{valid:false,msg:"Uno o más Pokémon del Trío B no se encontraron en este formato."};
+  const statsOf=team=>{
+    const cov=TY.filter(t=>team.flatMap(p=>p.m||[]).some(m=>mx(m.t,[t])>1)).length;
+    const wkList=TY.filter(a=>team.filter(p=>mx(a,p.t)>1).length>=2);
+    const dust=team.reduce((s,p)=>s+(p.c||0),0);
+    const xl=team.filter(p=>p.l>40).length;
+    const avgRole=k=>{
+      const vals=team.map(p=>p.sc&&p.sc[k]!=null?Number(p.sc[k]):null).filter(n=>n!=null&&Number.isFinite(n));
+      return vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1).replace(".",","):"–";
+    };
+    return{cov,wkCount:wkList.length,wkNames:wkList.map(t=>TN[t]||t).join(", ")||"Ninguna",dust,xl,lead:avgRole("inicios"),sw:avgRole("cambios"),cl:avgRole("cerradores")};
+  };
+  return{valid:true,teamB,a:statsOf(teamA),b:statsOf(teamB)};
+}
+
 function team(){
   const lg=$("tleague").value,o=$("res");
   if(LEAGUE_STATE[lg]==="loading"){
@@ -2278,6 +2376,8 @@ function team(){
     }
   }
 
+  const safeSwapBest=pickDeterministicSafeSwap(T);
+  const safeSwapNote=safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"";
   const cost=T.reduce((s,p)=>s+(p.c||0),0);
   const noCost=T.some(p=>p.c==null);
   const xlList=T.filter(p=>p.l>40);
@@ -2286,7 +2386,7 @@ function team(){
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
     <div class="box"><h3>Cobertura ofensiva diferenciada</h3><p><strong>Ataques rápidos</strong> (presión sin escudos): <strong>${covFast.length} de 18 tipos</strong> (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados</strong> (cierre y respuesta): <strong>${covCharged.length} de 18 tipos</strong> (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos puros que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
     <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas</strong> (riesgo de barrido): ${wk.length?"<strong>"+L(wk)+"</strong>.":"ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p><strong>Resistencias compartidas</strong> (núcleo defensivo): ${resDef.length?"<strong>"+L(resDef)+"</strong>.":"ningún tipo es resistido por 2 o más miembros."}</p></div>
-    <div class="box"><h3>Roles del equipo</h3>${rolesBody}</div>
+    <div class="box"><h3>Roles del equipo</h3>${rolesBody}${safeSwapNote}</div>
     <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
   </div>`;
 
@@ -2312,7 +2412,21 @@ function team(){
 
   const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
-  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${matrixHtml}`;
+  const energyPanelHtml=renderTeamEnergyPanel(T);
+  const cmpBRes=TEAM_B_INPUT?compareTeamsSideBySide(lg,T,TEAM_B_INPUT,list):null;
+  let cmpBBody='<p class="mu">Pega 3 slugs (ej. <code>azumarill,stunfisk_galarian,altaria</code>) o una URL con <code>?team=...</code> para comparar.</p>';
+  if(cmpBRes){
+    if(!cmpBRes.valid)cmpBBody=`<p class="warn">${esc(cmpBRes.msg)}</p>`;
+    else cmpBBody=`<div class="tw"><table><thead><tr><th>Métrica</th><th>Trío A (${T.map(p=>esc(p.n)).join(" / ")})</th><th>Trío B (${cmpBRes.teamB.map(p=>esc(p.n)).join(" / ")})</th></tr></thead><tbody>
+      <tr><td>Tipos ofensivos cubiertos</td><td><strong>${cmpBRes.a.cov}/18</strong></td><td><strong>${cmpBRes.b.cov}/18</strong></td></tr>
+      <tr><td>Debilidades compartidas</td><td>${cmpBRes.a.wkCount} (${esc(cmpBRes.a.wkNames)})</td><td>${cmpBRes.b.wkCount} (${esc(cmpBRes.b.wkNames)})</td></tr>
+      <tr><td>Coste Polvos / XL</td><td>${fmt(cmpBRes.a.dust)} · ${cmpBRes.a.xl}/3 XL</td><td>${fmt(cmpBRes.b.dust)} · ${cmpBRes.b.xl}/3 XL</td></tr>
+      <tr><td>Media Inicio / Cambio / Cerrador</td><td>${cmpBRes.a.lead} / ${cmpBRes.a.sw} / ${cmpBRes.a.cl}</td><td>${cmpBRes.b.lead} / ${cmpBRes.b.sw} / ${cmpBRes.b.cl}</td></tr>
+    </tbody></table></div>`;
+  }
+  const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
+
+  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${energyPanelHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){
@@ -3176,15 +3290,63 @@ function league(s,cap,v,top=50,miniv=0){
   }
   if(!R.length)return null;
   R.sort((x,y)=>y.p-x.p||y.cp-x.cp||y.a-x.a);
+  let curRank=1;
+  R.forEach((row,idx)=>{
+    if(idx>0&&row.p<R[idx-1].p)curRank=idx+1;
+    row.rank=curRank;
+  });
   const i=R.findIndex(r=>r.a===v[0]&&r.d===v[1]&&r.h===v[2]);
-  return{n:R.length,rank:i<0?0:R.filter(r=>r.p>R[i].p).length+1,me:R[i],best:R[0],top:R.slice(0,10)};
+  return{n:R.length,rank:i<0?0:R[i].rank,me:R[i],best:R[0],top:R.slice(0,10),all:R};
 }
+
+const POWERUP_BRACKETS=[
+  [1,2.5,200,1,0],[3,4.5,400,1,0],[5,6.5,600,1,0],[7,8.5,800,1,0],[9,10.5,1000,1,0],
+  [11,12.5,1300,2,0],[13,14.5,1600,2,0],[15,16.5,1900,2,0],[17,18.5,2200,2,0],[19,20.5,2500,2,0],
+  [21,22.5,3000,3,0],[23,24.5,3500,3,0],[25,25.5,4000,3,0],[26,26.5,4000,4,0],[27,28.5,4500,4,0],
+  [29,30.5,5000,4,0],[31,32.5,6000,6,0],[33,34.5,7000,8,0],[35,36.5,8000,10,0],[37,38.5,9000,12,0],
+  [39,39.5,10000,15,0],[40,41.5,10000,0,10],[42,43.5,11000,0,12],[44,45.5,12000,0,15],
+  [46,47.5,13000,0,17],[48,49.5,14000,0,20]
+];
+function calcPowerUpCost(fromLvl,toLvl,modifier="normal"){
+  const start=Math.max(1,Math.min(50,Number(fromLvl)||1));
+  const end=Math.min(50,Number(toLvl)||1);
+  if(end<=start)return{dust:0,candy:0,xl:0};
+  const mult=modifier==="shadow"?1.2:modifier==="purified"?0.9:1;
+  let dust=0,candy=0,xl=0;
+  for(let l=start;l<end;l+=0.5){
+    const br=POWERUP_BRACKETS.find(b=>l>=b[0]&&l<=b[1]);
+    if(!br)continue;
+    dust+=Math.ceil(br[2]*mult);
+    candy+=Math.ceil(br[3]*mult);
+    xl+=Math.ceil(br[4]*mult);
+  }
+  return{dust,candy,xl};
+}
+
 const lv=l=>String(l).replace(".",","),pc=(x,y)=>(x/y*100).toFixed(2).replace(".",",");
 const fmt1=n=>n.toFixed(1).replace(".",",");
 const fmtProdK=p=>(p/1000).toFixed(1).replace(".",",")+" K";
 const fmtD=n=>Math.abs(n)<0.05?"0,0":(n>0?"+":"−")+Math.abs(n).toFixed(1).replace(".",",");
 const fmtI=n=>n===0?"0":(n>0?"+":"−")+Math.abs(n);
 let SEL_ID=null,AC_LIST=[],AC_IDX=-1;
+let IV_MODIFIER="normal",IV_CUR_LVL=20,IV_SUMMARY_OPEN=true,IV_TOP_N=10;
+let IV_SORT={col:"rank",dir:"asc"};
+let IV_CMP_A=null,IV_CMP_B=null;
+let LAST_ACTIVE_IV_LG="super";
+const VALID_IV_LGS=["little","super","ultra","master"];
+const IV_LEAGUE_DEFS=[
+  {key:"super",label:"Liga Super",cap:1500},
+  {key:"ultra",label:"Liga Ultra",cap:2500},
+  {key:"master",label:"Liga Master",cap:Infinity},
+  {key:"little",label:"Copa Chica",cap:500}
+];
+
+function normalizeIvLeague(lg){
+  if(!lg)return null;
+  const low=String(lg).trim().toLowerCase();
+  return VALID_IV_LGS.includes(low)?low:null;
+}
+
 function pick(q){
   q=norm(q.trim());
   if(!q)return[];
@@ -3195,12 +3357,14 @@ function pick(q){
   return starts.concat(contains).slice(0,10);
 }
 function closeDropdown(){
-  $("dres").hidden=true;
-  $("dq").setAttribute("aria-expanded","false");
+  if($("dres"))$("dres").hidden=true;
+  if($("dq"))$("dq").setAttribute("aria-expanded","false");
   AC_IDX=-1;
 }
 function highlightAc(idx){
-  const items=$("dres").querySelectorAll(".ac-item");
+  const box=$("dres");
+  if(!box)return;
+  const items=box.querySelectorAll(".ac-item");
   if(!items.length)return;
   AC_IDX=(idx+items.length)%items.length;
   items.forEach((el,i)=>{
@@ -3220,6 +3384,7 @@ function selectPokemon(pk){
 }
 function renderDropdown(q){
   const box=$("dres");
+  if(!box)return;
   const trimmed=q.trim();
   if(!trimmed){
     AC_LIST=[];
@@ -3258,9 +3423,7 @@ function renderDropdown(q){
   box.hidden=false;
   $("dq").setAttribute("aria-expanded","true");
 }
-function topTableHtml(rows,refProd,extraHtml=""){
-  return `<details><summary>Ver las 10 mejores combinaciones</summary>${extraHtml}<div class="tw"><table><thead><tr><th>#</th><th>IV</th><th>Nivel</th><th>PC</th><th>%</th></tr></thead><tbody>${rows.map((y,i)=>`<tr><td>${i+1}</td><td>${y.a}/${y.d}/${y.h}</td><td>${lv(y.l)}</td><td>${fmt(y.cp)}</td><td>${pc(y.p,refProd)}</td></tr>`).join("")}</tbody></table></div></details>`;
-}
+
 const realStatsAt=(s,ivArr,c)=>{
   const cf=F32(c);
   return{
@@ -3270,32 +3433,90 @@ const realStatsAt=(s,ivArr,c)=>{
     p:statProd(s[0]+ivArr[0],s[1]+ivArr[1],s[2]+ivArr[2],cf)
   };
 };
-function masterBox(s,v,top,miniv){
-  const r=league(s,Infinity,v,top,miniv);
-  const cp40=calcCp(s,v,cpm(40)),cp50=calcCp(s,v,cpm(50)),cp51=calcCp(s,v,cpm(51));
-  const cTop=cpm(top),cpActive=calcCp(s,v,cTop);
-  const hundoEntry=r&&r.me&&r.me.a===15&&r.me.d===15&&r.me.h===15?r.me:null;
-  const pStats=hundoEntry?{a:F32(F32(s[0]+15)*cTop),d:F32(F32(s[1]+15)*cTop),h:Math.max(10,Math.floor(F32(F32(s[2]+15)*cTop))),p:hundoEntry.p}:realStatsAt(s,[15,15,15],cTop);
-  const mStats=r&&r.me?{a:F32(F32(s[0]+r.me.a)*cTop),d:F32(F32(s[1]+r.me.d)*cTop),h:Math.max(10,Math.floor(F32(F32(s[2]+r.me.h)*cTop))),p:r.me.p}:realStatsAt(s,v,cTop);
-  const dA=mStats.a-pStats.a,dD=mStats.d-pStats.d,dH=mStats.h-pStats.h;
-  const pctNum=Math.min(100,Math.max(0,mStats.p/pStats.p*100));
-  const isTop=pctNum>=99;
-  const fHundo=Math.abs(dA)<0.05&&Math.abs(dD)<0.05&&dH===0?" (100 % funcional)":"";
-  const explainText=r&&r.me
-    ?(r.rank===1
-      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
-      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pc(mStats.p,pStats.p)} % mide cuánto se acerca al máximo posible (15/15/15).`)
-    :"";
-  const rankBlock=r&&r.me
-    ?`<div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pc(mStats.p,pStats.p)} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainText}</p>`
-    :`<p class="mu" style="margin-bottom:10px">No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).</p>`;
-  const statsTrio=`<div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mStats.a)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mStats.d)}</b></div><div class="stat-cell"><span>PS</span><b>${mStats.h}</b></div></div>`;
-  const pcBreakdown=`<p class="lg-meta" style="margin-top:8px">PC por nivel: nv. 40: <strong>${fmt(cp40)}</strong> · nv. 50: <strong>${fmt(cp50)}</strong> · nv. 51: <strong>${fmt(cp51)}</strong></p>`;
-  const topRows=r&&r.top?r.top:[];
-  return `<div class="box" data-iv-lg="master"><div class="lg-head"><h3>Liga Master</h3><span class="lg-cap">Nv. ${lv(top)} · ${fmt(cpActive)} PC</span></div>${rankBlock}${statsTrio}<p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(mStats.p)}</strong> (15/15/15: ${fmtProdK(pStats.p)})</p><p class="lg-meta">Vs. 15/15/15: ${fmtD(dA)} Atq · ${fmtD(dD)} Def · ${fmtI(dH)} PS${fHundo}.</p>${topTableHtml(topRows,pStats.p,pcBreakdown)}</div>`;
+
+function syncIvModalFromControls(){
+  const modal=$("iv-settings-modal");
+  if(!modal||typeof modal.querySelectorAll!=="function")return;
+  const miniv=String($("miniv")?$("miniv").value:"0");
+  const xlOn=Boolean($("xl")&&$("xl").checked);
+  const bbOn=Boolean($("bb")&&$("bb").checked);
+  modal.querySelectorAll("[data-iv-min]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ivMin===miniv?"true":"false"));
+  modal.querySelectorAll("[data-iv-xl]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.ivXl==="1")===xlOn?"true":"false"));
+  modal.querySelectorAll("[data-iv-bb]").forEach(b=>b.setAttribute("aria-pressed",bbOn?"true":"false"));
+  modal.querySelectorAll("[data-iv-mod]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ivMod===IV_MODIFIER?"true":"false"));
 }
+
+function openIvSettingsModal(){
+  const modal=$("iv-settings-modal");
+  if(!modal)return;
+  syncIvModalFromControls();
+  if(typeof modal.showModal==="function"){
+    if(!modal.open)modal.showModal();
+  }else{
+    modal.setAttribute("open","");
+  }
+}
+function closeIvSettingsModal(){
+  const modal=$("iv-settings-modal");
+  if(!modal)return;
+  if(typeof modal.close==="function"&&modal.open)modal.close();
+  else modal.removeAttribute("open");
+}
+
+function sortIvRows(rows,col,dir,refProd){
+  const sign=dir==="desc"?-1:1;
+  return rows.slice().sort((x,y)=>{
+    let diff=0;
+    if(col==="rank")diff=x.rank-y.rank||y.p-x.p;
+    else if(col==="iv")diff=(x.a*256+x.d*16+x.h)-(y.a*256+y.d*16+y.h);
+    else if(col==="cp")diff=x.cp-y.cp;
+    else if(col==="lvl")diff=x.l-y.l;
+    else if(col==="pct")diff=(x.p/refProd)-(y.p/refProd);
+    if(diff===0)diff=x.rank-y.rank;
+    return diff*sign;
+  });
+}
+
+function renderIvComparator(s,r,refProd){
+  const curV=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+  const aIv=IV_CMP_A||curV;
+  const bIv=IV_CMP_B||(r&&r.best?[r.best.a,r.best.d,r.best.h]:[0,15,15]);
+  const findRow=iv=>{
+    if(!r||!r.all)return null;
+    return r.all.find(x=>x.a===iv[0]&&x.d===iv[1]&&x.h===iv[2])||null;
+  };
+  const rA=findRow(aIv),rB=findRow(bIv);
+  const stA=rA?realStatsAt(s,[rA.a,rA.d,rA.h],cpm(rA.l)):null;
+  const stB=rB?realStatsAt(s,[rB.a,rB.d,rB.h],cpm(rB.l)):null;
+  let body="";
+  if(rA&&rB&&stA&&stB){
+    const cmpWinner=Math.abs(stA.a-stB.a)<0.001
+      ?"Empate de CMP (mismo Ataque real)"
+      :stA.a>stB.a?"Gana IV A (mayor Ataque real)":"Gana IV B (mayor Ataque real)";
+    const diffPct=((rA.p-rB.p)/rB.p*100);
+    const diffTxt=(diffPct>=0?"+":"")+diffPct.toFixed(2).replace(".",",")+" %";
+    body=`<div class="tw"><table><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
+      <tr><td>Puesto PvP</td><td>#${fmt(rA.rank)}</td><td>#${fmt(rB.rank)}</td></tr>
+      <tr><td>PC final</td><td>${fmt(rA.cp)}</td><td>${fmt(rB.cp)}</td></tr>
+      <tr><td>Nivel</td><td>Nv. ${lv(rA.l)}</td><td>Nv. ${lv(rB.l)}</td></tr>
+      <tr><td>Ataque real (CMP)</td><td><strong>${fmt1(stA.a)}</strong></td><td><strong>${fmt1(stB.a)}</strong></td></tr>
+      <tr><td>Defensa real</td><td>${fmt1(stA.d)}</td><td>${fmt1(stB.d)}</td></tr>
+      <tr><td>PS reales</td><td>${stA.h}</td><td>${stB.h}</td></tr>
+      <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} % (Δ ${diffTxt})</td></tr>
+    </tbody></table></div><p class="mu"><strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
+  }else{
+    body='<p class="mu">Alguna de las combinaciones ingresadas no cumple el piso de IV o supera el límite de PC.</p>';
+  }
+  return `<details class="box" id="iv-cmp-details"><summary><strong>Comparar dos combinaciones de IV (A vs. B)</strong></summary>
+    <div class="iv-cmp-inputs">
+      <div class="iv-cmp-group"><strong>IV A:</strong><input type="number" min="0" max="15" value="${aIv[0]}" data-cmp-iv="a0" aria-label="IV A Ataque"><input type="number" min="0" max="15" value="${aIv[1]}" data-cmp-iv="a1" aria-label="IV A Defensa"><input type="number" min="0" max="15" value="${aIv[2]}" data-cmp-iv="a2" aria-label="IV A PS"></div>
+      <div class="iv-cmp-group"><strong>IV B:</strong><input type="number" min="0" max="15" value="${bIv[0]}" data-cmp-iv="b0" aria-label="IV B Ataque"><input type="number" min="0" max="15" value="${bIv[1]}" data-cmp-iv="b1" aria-label="IV B Defensa"><input type="number" min="0" max="15" value="${bIv[2]}" data-cmp-iv="b2" aria-label="IV B PS"></div>
+    </div>${body}</details>`;
+}
+
 function ivcalc(){
-  const o=$("ivr"),rawQ=$("dq").value;
+  const o=$("ivr"),rawQ=$("dq")?$("dq").value:"";
+  if(!o)return;
   if(DEX_STATE==="loading"){
     closeDropdown();
     o.innerHTML='<p class="mu" style="margin-top:0">Cargando Pokédex...</p>';
@@ -3312,38 +3533,123 @@ function ivcalc(){
     o.innerHTML='<p class="mu" style="margin-top:0">'+(rawQ.trim()?(AC_LIST.length?"Selecciona un Pokémon de la lista o pulsa Enter.":"Ningún Pokémon coincide con tu búsqueda."):"Escribe el nombre de un Pokémon (basta con una parte).")+"</p>";
     return;
   }
-  const x=confirmed,v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0))),s=[x[2],x[3],x[4]],raw=Math.round((v[0]+v[1]+v[2])/45*100);
+  syncIvModalFromControls();
+  const x=confirmed,v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0))),s=[x[2],x[3],x[4]];
   const miniv=Math.min(15,Math.max(0,+$("miniv").value||0));
   const top=($("xl").checked?50:40)+($("bb").checked?1:0);
+  const totalCombos=(16-miniv)**3;
+  const modLabel=IV_MODIFIER==="shadow"?" · Oscuro (+20 % coste)":IV_MODIFIER==="purified"?" · Purificado (-10 % coste)":"";
   const belowFloor=v.some(n=>n<miniv);
   const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
+
+  const headerHtml=`<div class="iv-top-bar">
+    <div><span class="iv-pk-kicker">Pokémon seleccionado:</span><span class="iv-pk-title">${esc(x[1])}</span><p class="mu" style="margin:2px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p></div>
+  </div>
+  <div class="iv-cfg-bar"><span>⚙ Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
+
+  const resultsByLg={};
+  IV_LEAGUE_DEFS.forEach(def=>{
+    resultsByLg[def.key]=league(s,def.cap,v,top,miniv);
+  });
+
+  const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+  const curCp=calcCp(s,v,cpm(IV_CUR_LVL));
   const evalHref=typeof resolveSiteHref==="function"?resolveSiteHref(`/analizador-equipos/?add=${encodeURIComponent(x[0])}`):`/analizador-equipos/?add=${encodeURIComponent(x[0])}`;
-  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${esc(x[1])}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${safeNum(x[2])} / ${safeNum(x[3])} / ${safeNum(x[4])}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span><button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button><a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a></div></div>`;
-  const box=(t,cap,lgKey)=>{
-    const r=league(s,cap,v,top,miniv);
-    if(!r)return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3></div><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>`;
-    const b=r.best;
-    if(!r.me){
-      const msg=belowFloor?`No cumple el piso mínimo de IV (${miniv}/${miniv}/${miniv}).`:"Con esos IV supera el límite de PC incluso a nivel 1.";
-      const bestLine=belowFloor?`<p class="lg-meta">#1 (mín. ${miniv}): <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC</p>${topTableHtml(r.top,b.p)}`:"";
-      return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3></div><p class="mu">${msg}</p>${bestLine}</div>`;
+
+  const stripHtml=IV_LEAGUE_DEFS.map(def=>{
+    const r=resultsByLg[def.key];
+    const isAct=def.key===activeLg;
+    if(!r||!r.me){
+      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}"><strong>${esc(def.label)}</strong><div class="iv-strip-rank">No apto</div><small class="mu">${r?"Fuera de rango/límite":"No elegible"}</small></div>`;
     }
-    const m=r.me;
-    const cm=cpm(m.l),mA=F32(F32(s[0]+m.a)*cm),mD=F32(F32(s[1]+m.d)*cm),mH=Math.max(10,Math.floor(F32(F32(s[2]+m.h)*cm)));
-    const cb=cpm(b.l),bA=F32(F32(s[0]+b.a)*cb),bD=F32(F32(s[1]+b.d)*cb),bH=Math.max(10,Math.floor(F32(F32(s[2]+b.h)*cb)));
+    const m=r.me,b=r.best;
     const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
-    const isTop=pctNum>=99;
-    const lvlExtra=m.l>50?" · MC":m.l>40?" · XL":"";
-    const pctTxt=pc(m.p,b.p);
-    const explainLine=r.rank===1
-      ?`Rango #1 de ${fmt(r.n)} combinaciones: mejor producto de estadísticas posible bajo este criterio (100 % del óptimo).`
-      :`Rango #${fmt(r.rank)} de ${fmt(r.n)}: existen ${fmt(r.rank-1)} combinaciones con mayor producto de estadísticas. Tu ${pctTxt} % mide cuánto se acerca al óptimo (#1).`;
-    const diffLine=r.rank===1
-      ?`Mejor combinación posible${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> (Nv. ${lv(b.l)}, ${fmt(b.cp)} PC).`
-      :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
-    return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pctTxt} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainLine}</p><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
-  };
-  o.innerHTML=`${summaryHtml}${warnHtml}<div class="two">${box("Copa Chica (500 PC)",500,"little")}${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+    const cost=calcPowerUpCost(IV_CUR_LVL,m.l,IV_MODIFIER);
+    const costParts=[`${fmt(cost.dust)} polvos`,`${cost.candy} car.`];
+    if(cost.xl>0)costParts.push(`${cost.xl} XL`);
+    return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><strong>${esc(def.label)}</strong><span class="iv-strip-rank">PUESTO #${fmt(r.rank)}</span></div>
+      <div class="mu" style="margin:2px 0 4px">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
+      <div class="iv-bar" aria-hidden="true" style="margin-bottom:6px"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
+      <div class="mu" style="font-size:.78rem;margin:0">Subida: ${costParts.join(" · ")}</div>
+    </div>`;
+  }).join("");
+
+  const rAct=resultsByLg[activeLg];
+  let detailPanelHtml="";
+  if(rAct&&rAct.me){
+    const m=rAct.me,b=rAct.best;
+    const mSt=realStatsAt(s,[m.a,m.d,m.h],cpm(m.l));
+    const bSt=realStatsAt(s,[b.a,b.d,b.h],cpm(b.l));
+    const pctNum=(m.p/b.p*100);
+    const prevRow=rAct.rank>1?rAct.all.find(row=>row.rank===rAct.rank-1)||rAct.all[Math.max(0,rAct.all.indexOf(m)-1)]:null;
+    const prevCmp=prevRow?realStatsAt(s,[prevRow.a,prevRow.d,prevRow.h],cpm(prevRow.l)):null;
+    const cmpVs1=Math.abs(mSt.a-bSt.a)<0.05?"empata CMP":mSt.a>bSt.a?"gana CMP":"pierde CMP";
+    const gap1=`Frente a #1 (${b.a}/${b.d}/${b.h}): ${(pctNum-100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-bSt.a)} Atq (${cmpVs1}) · ${fmtD(mSt.d-bSt.d)} Def · ${fmtI(mSt.h-bSt.h)} PS.`;
+    const gapPrev=prevRow&&prevCmp
+      ?` Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-prevCmp.a)} Atq · ${fmtD(mSt.d-prevCmp.d)} Def · ${fmtI(mSt.h-prevCmp.h)} PS.`
+      :"";
+    detailPanelHtml=`<div class="box" style="background:var(--bg);margin-top:8px">
+      <p style="margin:0 0 4px"><strong>Ataque:</strong> ${fmt1(mSt.a)} · <strong>Defensa:</strong> ${fmt1(mSt.d)} · <strong>PS:</strong> ${mSt.h} · <strong>Prod.:</strong> ${fmtProdK(mSt.p)} (${pc(m.p,b.p)} %)</p>
+      <p class="mu" style="margin:0">${gap1}${gapPrev}</p>
+    </div>`;
+  }
+
+  const summaryBox=`<div class="box">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px">
+      <strong>Resumen</strong>
+      <div class="pills" style="margin:0">
+        <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
+        <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
+        <button type="button" class="btn-sm" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
+      </div>
+    </div>
+    ${IV_SUMMARY_OPEN?`
+      <div class="iv-slider-row">
+        <label class="fld" for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong> · PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></label>
+        <input type="range" id="iv-cur-lvl" min="1" max="50" step="0.5" value="${IV_CUR_LVL}" aria-label="Nivel actual del Pokémon">
+        ${[1,15,20,25].map(nl=>`<button type="button" class="flt-btn" data-iv-quick-lvl="${nl}" aria-pressed="${IV_CUR_LVL===nl?"true":"false"}">Nv. ${nl}</button>`).join("")}
+      </div>
+      <div class="iv-strip">${stripHtml}</div>
+      ${detailPanelHtml}
+    `:""}
+  </div>`;
+
+  const topBtns=[10,25,50,100].map(n=>`<button type="button" class="flt-btn" data-iv-top="${n}" aria-pressed="${IV_TOP_N===n?"true":"false"}">${n}</button>`).join("");
+  const leagueTabs=IV_LEAGUE_DEFS.map(def=>{
+    const r=resultsByLg[def.key];
+    const rkTxt=r&&r.me?`Puesto #${fmt(r.rank)} de ${fmt(r.n)}`:`No apto (de ${fmt(totalCombos)})`;
+    return `<button type="button" class="flt-btn" data-iv-tab="${def.key}" aria-pressed="${def.key===activeLg?"true":"false"}">${esc(def.label)} (${rkTxt})</button>`;
+  }).join("");
+
+  let tableHtml="";
+  if(rAct){
+    const refProd=rAct.best.p;
+    const sortedTop=sortIvRows(rAct.all.slice(0,IV_TOP_N),IV_SORT.col,IV_SORT.dir,refProd);
+    const sortArrow=col=>IV_SORT.col===col?(IV_SORT.dir==="asc"?" ▲":" ▼"):"";
+    const userRowHtml=rAct.me
+      ?`<tr class="iv-user-row"><td>Tu Pokémon: #${fmt(rAct.rank)} de ${fmt(rAct.n)}</td><td>${rAct.me.a}/${rAct.me.d}/${rAct.me.h}</td><td>${fmt(rAct.me.cp)}</td><td>${lv(rAct.me.l)}</td><td>${pc(rAct.me.p,refProd)} %</td></tr>`
+      :`<tr class="iv-user-row"><td colspan="5">Tu Pokémon (${v.join("/")}) ${belowFloor?`no cumple el piso mínimo (${miniv})`:`supera el límite de PC`}</td></tr>`;
+    const rowsHtml=sortedTop.map(row=>`<tr data-pick-iv="${row.a},${row.d},${row.h}"><td>#${fmt(row.rank)}</td><td>${row.a}/${row.d}/${row.h}</td><td>${fmt(row.cp)}</td><td>${lv(row.l)}</td><td>${pc(row.p,refProd)} %</td></tr>`).join("");
+    tableHtml=`<div class="box">
+      <div class="iv-tabs-bar">
+        <div class="cal-filters" style="margin:0" role="group" aria-label="Cantidad Top a mostrar"><span class="tm-lbl" style="align-self:center">Top:</span>${topBtns}</div>
+        <div class="cal-filters" style="margin:0" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
+      </div>
+      <div class="tw"><table class="iv-table"><thead><tr>
+        <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
+        <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
+        <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>
+        <th><button type="button" class="iv-sort-btn" data-iv-sort="lvl">Nv.${sortArrow("lvl")}</button></th>
+        <th><button type="button" class="iv-sort-btn" data-iv-sort="pct">%${sortArrow("pct")}</button></th>
+      </tr></thead><tbody>${userRowHtml}${rowsHtml}</tbody></table></div>
+    </div>`;
+  }else{
+    tableHtml='<div class="box"><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>';
+  }
+
+  const cmpHtml=renderIvComparator(s,rAct,rAct?rAct.best.p:1);
+  o.innerHTML=`${headerHtml}${warnHtml}${summaryBox}${tableHtml}${cmpHtml}`;
   if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
     const guide=document.createElement("details");
     guide.className="box iv-guide";
@@ -3351,7 +3657,7 @@ function ivcalc(){
     sum.textContent="¿Cómo interpretar el Rango IV y la diferencia frente al Meta?";
     const p1=document.createElement("p");
     p1.className="mu";
-    p1.textContent="En ligas con tope de PC (1500 o 2500), el Ataque pesa más en la fórmula del PC que la Defensa o los PS. Por eso un 15/15/15 alcanza el tope en menos niveles y suele quedar con menos aguante total que un Pokémon con Ataque bajo y Defensa/PS altos.";
+    p1.textContent="En ligas con tope de PC (500, 1500 o 2500), el Ataque pesa más en la fórmula del PC que la Defensa o los PS. Por eso un 15/15/15 alcanza el tope en menos niveles y suele quedar con menos aguante total que un Pokémon con Ataque bajo y Defensa/PS altos.";
     const p2=document.createElement("p");
     p2.className="mu";
     p2.textContent="El Rango IV solo compara combinaciones dentro de la misma especie, no su fuerza competitiva real (estadísticas base, tipos y ataques). Un #1 de una especie débil seguirá rindiendo por debajo de un Pokémon top del metajuego.";
@@ -3360,8 +3666,7 @@ function ivcalc(){
     const rkLink=document.createElement("a");
     rkLink.id="iv-guide-ranking-link";
     rkLink.className="btn-sm";
-    const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
-    rkLink.href=`#ranking-${activeLg}?species=${encodeURIComponent(x[0])}`;
+    rkLink.href=`#ranking-${activeLg==="little"?"super":activeLg}?species=${encodeURIComponent(x[0])}`;
     rkLink.textContent=`Ver ${x[1]} en Rankings →`;
     act.appendChild(rkLink);
     guide.appendChild(sum);
@@ -3370,15 +3675,8 @@ function ivcalc(){
     guide.appendChild(act);
     o.appendChild(guide);
   }
-  highlightIvLeagueCard(LAST_ACTIVE_IV_LG,false);
 }
-let LAST_ACTIVE_IV_LG="super";
-const VALID_IV_LGS=["little","super","ultra","master"];
-function normalizeIvLeague(lg){
-  if(!lg)return null;
-  const low=String(lg).trim().toLowerCase();
-  return VALID_IV_LGS.includes(low)?low:null;
-}
+
 function buildIvShareUrl(targetLg=null){
   if(!SEL_ID)return"";
   const v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
@@ -3398,25 +3696,9 @@ function highlightIvLeagueCard(lgKey,shouldScroll=false){
   const safeLg=normalizeIvLeague(lgKey);
   if(!safeLg)return;
   LAST_ACTIVE_IV_LG=safeLg;
-  const gridEl=$("ivr")&&$("ivr").querySelector(".three");
-  if(!gridEl)return;
-  const cards=Array.from(gridEl.querySelectorAll("[data-iv-lg]"));
-  const targetCard=cards.find(el=>el.dataset.ivLg===safeLg);
-  if(!targetCard)return;
-  if(gridEl.firstElementChild!==targetCard){
-    gridEl.prepend(targetCard);
-  }
-  cards.forEach(el=>{
-    const isSel=el===targetCard;
-    el.style.borderColor=isSel?"var(--blue)":"";
-    el.style.boxShadow=isSel?"0 0 0 1px var(--blue)":"";
-  });
-  if(shouldScroll){
-    requestAnimationFrame(()=>targetCard.scrollIntoView({behavior:"smooth",block:"nearest"}));
-  }
-  const rkLink=$("iv-guide-ranking-link");
-  if(rkLink&&SEL_ID){
-    rkLink.href=`#ranking-${safeLg}?species=${encodeURIComponent(SEL_ID)}`;
+  ivcalc();
+  if(shouldScroll&&$("ivr")&&typeof $("ivr").scrollIntoView==="function"){
+    requestAnimationFrame(()=>$("ivr").scrollIntoView({behavior:"smooth",block:"nearest"}));
   }
 }
 function applySharedIvSpec(spec,queryParams){
@@ -3436,7 +3718,7 @@ function applySharedIvSpec(spec,queryParams){
   if(spec.lg&&!normalizedLg){
     SEL_ID=null;
     $("dq").value="";
-    $("ivr").innerHTML=`<div class="err-box"><p>La liga <code>${esc(spec.lg)}</code> no es compatible con la Calculadora IV (usa <code>super</code>, <code>ultra</code> o <code>master</code>).</p></div>`;
+    $("ivr").innerHTML=`<div class="err-box"><p>La liga <code>${esc(spec.lg)}</code> no es compatible con la Calculadora IV (usa <code>little</code>, <code>super</code>, <code>ultra</code> o <code>master</code>).</p></div>`;
     return;
   }
   const found=DEX.find(x=>Array.isArray(x)&&String(x[0]||"").toLowerCase()===spec.sid.trim().toLowerCase());
@@ -3461,7 +3743,6 @@ function applySharedIvSpec(spec,queryParams){
   if(queryParams&&queryParams.bb!=null)$("bb").checked=(queryParams.bb==="1"||queryParams.bb==="true");
   LAST_ACTIVE_IV_LG=normalizedLg||"super";
   ivcalc();
-  highlightIvLeagueCard(LAST_ACTIVE_IV_LG,Boolean(spec.lg));
 }
 
 /* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
@@ -4040,6 +4321,13 @@ bindEl("res","onclick",e=>{
     }
     return;
   }
+  const cmpTeamBtn=e.target.closest("[data-compare-team-b]");
+  if(cmpTeamBtn){
+    const inp=$("team-b-input");
+    TEAM_B_INPUT=inp?inp.value.trim():"";
+    team();
+    return;
+  }
   const cmpBtn=e.target.closest("[data-compare-slot]");
   if(cmpBtn){
     const slot=Number(cmpBtn.dataset.compareSlot);
@@ -4311,6 +4599,52 @@ bindEl("miniv","onchange",ivcalc);
 bindEl("xl","onchange",ivcalc);
 bindEl("bb","onchange",ivcalc);
 bindEl("ivr","onclick",e=>{
+  const openModalBtn=e.target.closest("[data-open-iv-modal]");
+  if(openModalBtn){
+    openIvSettingsModal();
+    return;
+  }
+  const toggleSumBtn=e.target.closest("[data-toggle-iv-summary]");
+  if(toggleSumBtn){
+    IV_SUMMARY_OPEN=!IV_SUMMARY_OPEN;
+    ivcalc();
+    return;
+  }
+  const qLvlBtn=e.target.closest("[data-iv-quick-lvl]");
+  if(qLvlBtn){
+    IV_CUR_LVL=Number(qLvlBtn.dataset.ivQuickLvl)||20;
+    ivcalc();
+    return;
+  }
+  const topBtn=e.target.closest("[data-iv-top]");
+  if(topBtn){
+    IV_TOP_N=Number(topBtn.dataset.ivTop)||10;
+    ivcalc();
+    return;
+  }
+  const tabBtn=e.target.closest("[data-iv-tab]");
+  if(tabBtn){
+    const safeLg=normalizeIvLeague(tabBtn.dataset.ivTab);
+    if(safeLg){LAST_ACTIVE_IV_LG=safeLg;ivcalc();}
+    return;
+  }
+  const sortBtn=e.target.closest("[data-iv-sort]");
+  if(sortBtn){
+    const col=sortBtn.dataset.ivSort;
+    if(IV_SORT.col===col)IV_SORT.dir=(IV_SORT.dir==="asc"?"desc":"asc");
+    else{IV_SORT.col=col;IV_SORT.dir=(col==="pct"||col==="cp"||col==="lvl")?"desc":"asc";}
+    ivcalc();
+    return;
+  }
+  const pickRow=e.target.closest("tr[data-pick-iv]");
+  if(pickRow){
+    const parts=String(pickRow.dataset.pickIv||"").split(",").map(n=>parseInt(n,10));
+    if(parts.length===3&&parts.every(n=>Number.isInteger(n)&&n>=0&&n<=15)){
+      ["a","dd","p"].forEach((id,i)=>{if($(id))$(id).value=String(parts[i])});
+      ivcalc();
+    }
+    return;
+  }
   const copyIvBtn=e.target.closest("[data-copy-iv]");
   if(copyIvBtn){
     const rawTarget=copyIvBtn.dataset.copyIv;
@@ -4323,6 +4657,42 @@ bindEl("ivr","onclick",e=>{
     highlightIvLeagueCard(cardEl.dataset.ivLg,false);
   }
 });
+bindEl("ivr","oninput",e=>{
+  const t=e.target;
+  if(!t)return;
+  if(t.id==="iv-cur-lvl"){
+    IV_CUR_LVL=Math.min(50,Math.max(1,Number(t.value)||20));
+    ivcalc();
+    return;
+  }
+  if(t.dataset&&t.dataset.cmpIv){
+    const kind=t.dataset.cmpIv[0],idx=Number(t.dataset.cmpIv[1]);
+    const val=Math.min(15,Math.max(0,Math.round(Number(t.value)||0)));
+    if(kind==="a"){
+      if(!IV_CMP_A)IV_CMP_A=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+      IV_CMP_A[idx]=val;
+    }else if(kind==="b"){
+      if(!IV_CMP_B)IV_CMP_B=[0,15,15];
+      IV_CMP_B[idx]=val;
+    }
+    ivcalc();
+  }
+});
+const ivModal=$("iv-settings-modal");
+if(ivModal){
+  ivModal.addEventListener("click",e=>{
+    if(e.target===ivModal){closeIvSettingsModal();return;}
+    if(e.target.closest("#iv-settings-close,#iv-settings-x")){closeIvSettingsModal();return;}
+    const minBtn=e.target.closest("[data-iv-min]");
+    if(minBtn&&$("miniv")){$("miniv").value=minBtn.dataset.ivMin;ivcalc();return;}
+    const xlBtn=e.target.closest("[data-iv-xl]");
+    if(xlBtn&&$("xl")){$("xl").checked=(xlBtn.dataset.ivXl==="1");ivcalc();return;}
+    const bbBtn=e.target.closest("[data-iv-bb]");
+    if(bbBtn&&$("bb")){$("bb").checked=!$("bb").checked;ivcalc();return;}
+    const modBtn=e.target.closest("[data-iv-mod]");
+    if(modBtn){IV_MODIFIER=modBtn.dataset.ivMod||"normal";ivcalc();return;}
+  });
+}
 function handleEventActivate(e){
   const icsBtn=e.target.closest("[data-ics-idx]");
   if(icsBtn){

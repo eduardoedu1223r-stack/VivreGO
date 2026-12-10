@@ -126,7 +126,7 @@
         <div id="dres" class="ac-list" role="listbox" hidden></div>
       </div>
     </div>
-    <div class="box iv-cfg">
+    <div class="box iv-cfg" hidden>
       <div class="ctl">
         <label class="fld">Cambiar el IV mínimo
           <select id="miniv" aria-label="Cambiar el IV mínimo">
@@ -141,8 +141,45 @@
         <label><input type="checkbox" id="bb"> Mejor Compañero (+1 nivel)</label>
       </div>
     </div>
-    <div class="ivs"><label>Ataque<input type="number" id="a" min="0" max="15" value="15" inputmode="numeric"></label><label>Defensa<input type="number" id="dd" min="0" max="15" value="15" inputmode="numeric"></label><label>PS<input type="number" id="p" min="0" max="15" value="15" inputmode="numeric"></label></div>
+    <div class="ivs"><label>IV Ataque<input type="number" id="a" min="0" max="15" value="15" inputmode="numeric"></label><label>IV Defensa<input type="number" id="dd" min="0" max="15" value="15" inputmode="numeric"></label><label>IV PS<input type="number" id="p" min="0" max="15" value="15" inputmode="numeric"></label></div>
     <div id="ivr" class="scroll-pane" style="margin-top:12px"></div>
+    <dialog id="iv-settings-modal" class="ev-modal" aria-labelledby="iv-modal-title">
+      <div class="evm-body">
+        <div class="evm-head">
+          <h3 id="iv-modal-title">Configuración de cálculo IV</h3>
+          <button type="button" class="evm-close" id="iv-settings-x" aria-label="Cerrar configuración">×</button>
+        </div>
+        <div class="evm-sec">
+          <span class="tm-lbl">Cambiar IV mínimo</span>
+          <div class="iv-modal-grid" role="group" aria-label="Cambiar IV mínimo">
+            <button type="button" class="iv-opt-card" data-iv-min="0" aria-pressed="true"><strong>Captura salvaje</strong><small>Mín. IV: 0</small></button>
+            <button type="button" class="iv-opt-card" data-iv-min="2" aria-pressed="false"><strong>Purificado</strong><small>Mín. IV: 2</small></button>
+            <button type="button" class="iv-opt-card" data-iv-min="6" aria-pressed="false"><strong>Legendario Oscuro</strong><small>Mín. IV: 6</small></button>
+            <button type="button" class="iv-opt-card" data-iv-min="10" aria-pressed="false"><strong>Incursión / Huevo / Tarea</strong><small>Mín. IV: 10</small></button>
+            <button type="button" class="iv-opt-card" data-iv-min="12" aria-pressed="false"><strong>Intercambio con suerte</strong><small>Mín. IV: 12</small></button>
+          </div>
+        </div>
+        <div class="evm-sec">
+          <span class="tm-lbl">Cambiar nivel máximo</span>
+          <div class="iv-modal-grid" role="group" aria-label="Nivel máximo y Mejor Compañero">
+            <button type="button" class="iv-opt-card" data-iv-xl="1" aria-pressed="true"><strong>Incluir Caramelos XL</strong><small>Tope: Nv. 50</small></button>
+            <button type="button" class="iv-opt-card" data-iv-xl="0" aria-pressed="false"><strong>Sin Caramelos XL</strong><small>Tope: Nv. 40</small></button>
+            <button type="button" class="iv-opt-card" data-iv-bb="1" aria-pressed="false"><strong>Mejor Compañero</strong><small>+1 nivel, hasta Nv. 51</small></button>
+          </div>
+        </div>
+        <div class="evm-sec">
+          <span class="tm-lbl">Modificador de subida</span>
+          <div class="iv-modal-grid" role="group" aria-label="Modificador de subida">
+            <button type="button" class="iv-opt-card" data-iv-mod="normal" aria-pressed="true"><strong>Normal</strong><small>Coste estándar</small></button>
+            <button type="button" class="iv-opt-card" data-iv-mod="shadow" aria-pressed="false"><strong>Oscuro</strong><small>+20 % coste</small></button>
+            <button type="button" class="iv-opt-card" data-iv-mod="purified" aria-pressed="false"><strong>Purificado</strong><small>-10 % coste</small></button>
+          </div>
+        </div>
+        <div class="evm-actions">
+          <button type="button" class="btn-sm" id="iv-settings-close">Cerrar</button>
+        </div>
+      </div>
+    </dialog>
     <details class="box about-rk">
       <summary><strong>Preguntas frecuentes sobre los IV para PvP</strong></summary>
       <ul>
