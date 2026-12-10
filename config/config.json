@@ -19,6 +19,14 @@
         "mega_1500",
         "mountain"
       ]
+    },
+    {
+      "inicio": "2026-12-15T13:00:00-08:00",
+      "fin": "2026-12-22T13:00:00-08:00",
+      "copas": [
+        "ID_REAL_COPA_1",
+        "ID_REAL_COPA_2"
+      ]
     }
   ],
   "copas_activas": []
