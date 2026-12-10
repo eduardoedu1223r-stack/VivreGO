@@ -18,6 +18,7 @@ Semántica y limitaciones del parseo estático (sin ejecutar PHP):
   extrae `rules`, `include`, `exclude`, `meta`, `allowShadows`, `allowMegas` y `levelCap` cuando
   están definidos como literales o arrays PHP estáticos.
 """
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 
@@ -863,16 +864,59 @@ def parsear_formats_php_con_avisos(contenido_php):
     }
 
 
-def _extraer_copas_respaldo(cfg, ignorar_norm):
-    raw = cfg.get("copas_activas")
-    if not isinstance(raw, list):
-        return [], False
+def resolver_copas_por_rotacion(cfg, ahora_utc=None):
+    """Resuelve copas activas desde `copas_activas` (si no está vacía) o `rotacion_copas`."""
+    if not isinstance(cfg, dict):
+        return []
+    manual = cfg.get("copas_activas")
+    if isinstance(manual, list) and any(isinstance(x, str) and x.strip() for x in manual):
+        return [normalizar_slug_copa(x) for x in manual if isinstance(x, str) and normalizar_slug_copa(x)]
+
+    rotacion = cfg.get("rotacion_copas")
+    if not isinstance(rotacion, list) or not rotacion:
+        return []
+
+    if ahora_utc is None:
+        ahora_utc = datetime.now(timezone.utc)
+    elif ahora_utc.tzinfo is None:
+        ahora_utc = ahora_utc.replace(tzinfo=timezone.utc)
+    else:
+        ahora_utc = ahora_utc.astimezone(timezone.utc)
+
+    activas = []
+    vistas = set()
+    for tramo in rotacion:
+        if not isinstance(tramo, dict):
+            continue
+        ini_raw = str(tramo.get("inicio") or "").strip()
+        fin_raw = str(tramo.get("fin") or "").strip()
+        if not ini_raw or not fin_raw:
+            continue
+        try:
+            ini_dt = datetime.fromisoformat(ini_raw.replace("Z", "+00:00"))
+            fin_dt = datetime.fromisoformat(fin_raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if ini_dt.tzinfo is None:
+            ini_dt = ini_dt.replace(tzinfo=timezone.utc)
+        if fin_dt.tzinfo is None:
+            fin_dt = fin_dt.replace(tzinfo=timezone.utc)
+        if ini_dt.astimezone(timezone.utc) <= ahora_utc < fin_dt.astimezone(timezone.utc):
+            for c in (tramo.get("copas") or []):
+                if not isinstance(c, str):
+                    continue
+                slug = normalizar_slug_copa(c)
+                if slug and slug not in vistas:
+                    vistas.add(slug)
+                    activas.append(slug)
+    return activas
+
+
+def _extraer_copas_respaldo(cfg, ignorar_norm, ahora_utc=None):
+    raw = resolver_copas_por_rotacion(cfg, ahora_utc=ahora_utc)
     res = []
     vistas = set()
-    for item in raw:
-        if not isinstance(item, str):
-            continue
-        slug = normalizar_slug_copa(item)
+    for slug in raw:
         if not slug or slug in _LIGAS_PRINCIPALES or slug in ignorar_norm or slug in vistas:
             continue
         vistas.add(slug)

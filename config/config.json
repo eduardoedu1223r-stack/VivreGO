@@ -11,8 +11,15 @@
     "laic2027",
     "laic2027gbl"
   ],
-  "copas_activas": [
-    "mega_1500",
-    "mountain"
-  ]
+  "rotacion_copas": [
+    {
+      "inicio": "2026-12-08T13:00:00-08:00",
+      "fin": "2026-12-15T13:00:00-08:00",
+      "copas": [
+        "mega_1500",
+        "mountain"
+      ]
+    }
+  ],
+  "copas_activas": []
 }

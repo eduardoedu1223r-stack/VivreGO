@@ -991,7 +991,7 @@ def _validar_seo_urls_html(html_txt, etiqueta, errs):
         for req_type in ("Article", "BreadcrumbList"):
             if req_type not in tipos_encontrados:
                 errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
-    elif etiqueta.startswith("dist/copa-"):
+    elif etiqueta.startswith(("dist/copa-", "dist/liga-", "dist/pokemon/", "dist/cambios-temporada/")):
         if "BreadcrumbList" not in tipos_encontrados:
             errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo 'BreadcrumbList'.")
     elif etiqueta.startswith("dist/") and etiqueta.endswith("/index.html"):
@@ -999,6 +999,33 @@ def _validar_seo_urls_html(html_txt, etiqueta, errs):
             if req_type not in tipos_encontrados:
                 errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
     return canonical_url
+
+
+def _validar_enlaces_profundidad2(html_txt, etiqueta, page_dir, dist_dir, errs):
+    """Comprueba que todos los href/src internos en rutas de profundidad 2 existan en dist/."""
+    for attr_val in re.findall(r'(?:href|src)=["\']([^"\']+)["\']', html_txt, re.I):
+        val = attr_val.strip()
+        if not val or val.startswith(("#", "http://", "https://", "mailto:", "data:", "javascript:")):
+            continue
+        clean = val.split("#", 1)[0].split("?", 1)[0]
+        if not clean:
+            continue
+        if clean.startswith("/"):
+            rel = clean.lstrip("/")
+            if not rel:
+                target = dist_dir / "index.html"
+            elif rel.endswith("/"):
+                target = dist_dir / rel / "index.html"
+            else:
+                target = dist_dir / rel
+                if not target.is_file():
+                    target = dist_dir / rel / "index.html"
+            if not target.is_file():
+                errs.append(f"{etiqueta}: enlace interno roto ({val!r}).")
+        else:
+            target = (page_dir / clean).resolve()
+            if not target.is_file():
+                errs.append(f"{etiqueta}: recurso relativo inexistente ({val!r}).")
 
 
 def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
@@ -1066,7 +1093,6 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                         f"dist/data/{f_liga.name} entrada #{idx_mon} ({mon.get('i') if isinstance(mon, dict) else '?'}): "
                         f"«l» debe ser numérico entre 1 y 51 (recibido: {lvl_val!r})."
                     )
-                    break
 
     assets_dir = dist_dir / "assets"
     css_assets = [p for p in assets_dir.glob("app.*.css") if p.is_file() and p.stat().st_size > 0] if assets_dir.is_dir() else []
@@ -1196,6 +1222,21 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         elif not parser.inner_html.strip():
             errs.append(f'dist/{copa_dir.name}/index.html: el contenedor <div id="grid"></div> está vacío (sin SSR).')
 
+    for lg_main in ("super", "ultra", "master"):
+        lg_path = dist_dir / f"liga-{lg_main}" / "index.html"
+        et_lg = f"dist/liga-{lg_main}/index.html"
+        if not lg_path.is_file():
+            errs.append(f"{et_lg}: falta página estática de liga principal.")
+            continue
+        lg_html = lg_path.read_text(encoding="utf-8")
+        _validar_assets_html(lg_html, et_lg, "../assets/", dist_dir, errs)
+        c_url = _validar_seo_urls_html(lg_html, et_lg, errs)
+        if c_url:
+            if c_url in canonicals_vistos:
+                errs.append(f"{et_lg}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+            else:
+                canonicals_vistos[c_url] = et_lg
+
     for tool_slug in ("calculadora-iv", "analizador-equipos", "calculadora-tipos", "calendario-eventos"):
         tool_path = dist_dir / tool_slug / "index.html"
         et_tool = f"dist/{tool_slug}/index.html"
@@ -1241,12 +1282,44 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         art_html = art_path.read_text(encoding="utf-8")
         if "window.__VIVREGO_BOOT__" in art_html or '<section id="view-iv"' in art_html:
             errs.append(f"{et_art}: debe usar plantilla ligera sin paneles SPA ni __VIVREGO_BOOT__.")
+        _validar_enlaces_profundidad2(art_html, et_art, art_path.parent, dist_dir, errs)
         c_url = _validar_seo_urls_html(art_html, et_art, errs)
         if c_url:
             if c_url in canonicals_vistos:
                 errs.append(f"{et_art}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
             else:
                 canonicals_vistos[c_url] = et_art
+
+    pk_dir = dist_dir / "pokemon"
+    if not pk_dir.is_dir():
+        errs.append("dist/pokemon/: no existe la carpeta de fichas estáticas de Pokémon.")
+    else:
+        pk_pages = sorted(pk_dir.glob("*/index.html"))
+        if not pk_pages:
+            errs.append("dist/pokemon/: no se generó ninguna ficha estática.")
+        for pk_page in pk_pages:
+            et_pk = f"dist/pokemon/{pk_page.parent.name}/index.html"
+            if pk_page.parent.name.endswith(("_shadow", "-shadow")):
+                errs.append(f"{et_pk}: variante Oscura no debe tener URL separada.")
+            pk_html = pk_page.read_text(encoding="utf-8")
+            _validar_enlaces_profundidad2(pk_html, et_pk, pk_page.parent, dist_dir, errs)
+            c_url = _validar_seo_urls_html(pk_html, et_pk, errs)
+            if c_url:
+                if c_url in canonicals_vistos:
+                    errs.append(f"{et_pk}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+                else:
+                    canonicals_vistos[c_url] = et_pk
+
+    cambios_path = dist_dir / "cambios-temporada" / "index.html"
+    if not cambios_path.is_file():
+        errs.append("dist/cambios-temporada/index.html: falta página estática de cambios de temporada.")
+    else:
+        c_url = _validar_seo_urls_html(cambios_path.read_text(encoding="utf-8"), "dist/cambios-temporada/index.html", errs)
+        if c_url:
+            if c_url in canonicals_vistos:
+                errs.append(f"dist/cambios-temporada/index.html: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+            else:
+                canonicals_vistos[c_url] = "dist/cambios-temporada/index.html"
 
     sitemap_path = dist_dir / "sitemap.xml"
     if not sitemap_path.is_file():

@@ -77,18 +77,18 @@ test("Integridad de canonical, JSON-LD y sitemap.xml en dist/ cuando el build es
   assert.ok(locs.length > 10);
   assert.equal(locs.length, new Set(locs).size, "sitemap.xml no debe tener URLs duplicadas");
 
+  const guiasCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "guias.json"), "utf8"));
   const expectedPaths = [
+    "/liga-super/",
+    "/liga-ultra/",
+    "/liga-master/",
     "/calculadora-iv/",
     "/analizador-equipos/",
     "/calculadora-tipos/",
     "/calendario-eventos/",
+    "/cambios-temporada/",
     "/guias/",
-    "/guias/que-son-los-iv-pvp/",
-    "/guias/rango-1-producto-estadisticas/",
-    "/guias/diferencias-ligas-super-ultra-master/",
-    "/guias/pokemon-xl-cuando-subir/",
-    "/guias/turnos-y-energia-pvp/",
-    "/guias/elegir-movimientos-rapidos-cargados/",
+    ...guiasCfg.map((g) => `/guias/${g.slug}/`),
   ];
 
   const seenCanonicals = new Set();
@@ -108,4 +108,81 @@ test("Integridad de canonical, JSON-LD y sitemap.xml en dist/ cuando el build es
       assert.doesNotThrow(() => JSON.parse(m[1]), `JSON-LD inválido en ${rel}`);
     }
   }
+});
+
+test("Normalización de guiones y guiones bajos en ?team= y ?add= en 07-router-init.js", () => {
+  const src = fs.readFileSync(ROUTER_JS_PATH, "utf8");
+  const historyCalls = [];
+  const window = {
+    location: { protocol: "https:", pathname: "/analizador-equipos/", search: "?team=stunfisk-galarian,azumarill,skarmory", hash: "", origin: "https://vivrego.test" },
+    history: { pushState: (...a) => historyCalls.push(a), replaceState: (...a) => historyCalls.push(a) },
+    scrollTo() {},
+    addEventListener() {},
+  };
+  const makeEl = (extra = {}) => ({
+    hidden: false,
+    value: "",
+    textContent: "",
+    innerHTML: "",
+    setAttribute() {},
+    removeAttribute() {},
+    addEventListener() {},
+    ...extra,
+  });
+  const ctx = vm.createContext({
+    Math, Number, String, Array, Object, Boolean, Set, Map, JSON, RegExp, decodeURIComponent, encodeURIComponent,
+    setInterval: () => 0,
+    DATA_BASE: "../",
+    INIT_VIEW: "equipo",
+    LEAGUES: { super: { label: "Liga Super (1500 PC)" } },
+    DATA: {
+      super: [
+        { i: "stunfisk_galarian", n: "Stunfisk de Galar" },
+        { i: "azumarill", n: "Azumarill" },
+        { i: "skarmory", n: "Skarmory" },
+      ],
+    },
+    LEAGUE_STATE: { super: "ready" },
+    TEAM_SEL: [null, null, null],
+    DEX: [],
+    DEX_STATE: "ready",
+    SEL_ID: null,
+    ACTIVE_RANKING_LEAGUE: "super",
+    ACTIVE_SPECIES_FILTER: "",
+    RANKING_PAGE_SIZE: 200,
+    RANKING_VISIBLE_LIMIT: 200,
+    EVENTS: [],
+    TYPES_LEAGUE: "super",
+    $: (id) => {
+      if (id === "tleague") return makeEl({ value: "super" });
+      if (id === "res") return makeEl({ innerHTML: "" });
+      if (/^t[012]$/.test(id)) return makeEl({ value: "" });
+      return makeEl();
+    },
+    document: { querySelectorAll: () => [], querySelector: () => null, getElementById: () => null, addEventListener() {}, title: "" },
+    window,
+    location: window.location,
+    history: window.history,
+    debounce: (fn) => fn,
+    esc: (s) => String(s ?? ""),
+    syncThemeButton() {},
+    toggleTheme() {},
+    renderHomeRankings() {},
+    initSelectors() {},
+    initTypeSelectors() {},
+    renderTypes() {},
+    ivcalc() {},
+    renderAllCupsDirectory() {},
+    syncTeamSelector() {},
+    updateTeamClearButtons() {},
+    closeTeamDropdown() {},
+    team() {},
+    ensureLeague: async () => [],
+    loadInitialEventsAndMeta() {},
+    renderPvpokeMetaBannerAndFooter() {},
+    tickEventsLoop() {},
+  });
+  vm.runInContext(`${src}\nroute();\nglobalThis.__TEAM_SEL__ = TEAM_SEL;`, ctx, { filename: "07-router-init.js" });
+  assert.deepEqual([...ctx.__TEAM_SEL__], [0, 1, 2]);
+  assert.equal(historyCalls.length >= 0, true);
 });

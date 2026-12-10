@@ -762,7 +762,11 @@ def _traducir_reglas_texto_en(rules):
             frases.append("No permite Legendarios ni Singulares.")
         elif m := re.search(r"only\s+(.+?)-type\s+pok[eé]mon\s+are\s+eligible", low):
             raw_types = re.split(r",|\band\b", m.group(1))
-            tipos_es = [TIPOS_ES.get(t.strip(), t.strip().capitalize()) for t in raw_types if t.strip()]
+            tipos_es = []
+            for t in raw_types:
+                t_clean = re.sub(r"^-+|-+$", "", t.strip())
+                if t_clean:
+                    tipos_es.append(TIPOS_ES.get(t_clean, t_clean.capitalize()))
             if tipos_es:
                 frases.append(f"Solo se permiten Pokémon de tipo {_unir_lista_es(tipos_es)}.")
     return frases
@@ -867,6 +871,92 @@ def _cpm_f32(level):
 _LV_F32 = tuple((1.0 + 0.5 * k, _cpm_f32(1.0 + 0.5 * k)) for k in range(101))
 _LV_C2_F32 = tuple((l, c, _f32(c * c)) for l, c in _LV_F32)
 _RANGO1_LVL_CACHE = {}
+_RANGO1_FULL_CACHE = {}
+
+
+def _calcular_rango1_completo(base_stats, cap, top=50, min_iv=0):
+    """Calcula {a, d, h, l, cp} óptimos Rango 1 con precisión float32 idéntica a 06-iv-calculator.js."""
+    key = (int(base_stats[0]), int(base_stats[1]), int(base_stats[2]), int(cap or 10000), int(top), int(min_iv))
+    if key in _RANGO1_FULL_CACHE:
+        return _RANGO1_FULL_CACHE[key]
+
+    pack = struct.Struct("<f").pack
+    unpack = struct.Struct("<f").unpack
+    def f32(x):
+        return unpack(pack(x))[0]
+
+    ba, bd, bh = int(base_stats[0]), int(base_stats[1]), int(base_stats[2])
+    if cap is None or cap >= 10000:
+        max_k = min(len(_LV_C2_F32) - 1, round((top - 1) * 2))
+        lvl, _, c2 = _LV_C2_F32[max_k]
+        factor = f32(f32(f32(ba + 15) * f32(math.sqrt(f32(bd + 15)))) * f32(math.sqrt(f32(bh + 15))) / f32(10.0))
+        cp = max(10, math.floor(f32(factor * c2)))
+        res = {"a": 15, "d": 15, "h": 15, "l": int(lvl) if float(lvl).is_integer() else float(lvl), "cp": cp}
+        _RANGO1_FULL_CACHE[key] = res
+        return res
+
+    max_k = min(len(_LV_C2_F32) - 1, round((top - 1) * 2))
+    ivs = range(min_iv, 16)
+    atk_arr = [(a, f32(ba + a)) for a in ivs]
+    sq_d_arr = [(d, f32(math.sqrt(f32(bd + d)))) for d in ivs]
+    sq_h_arr = [(h_iv, f32(math.sqrt(f32(bh + h_iv)))) for h_iv in ivs]
+    ten = f32(10.0)
+
+    best_tuple = None
+    for a, atk in atk_arr:
+        a_tot = ba + a
+        k_a = max_k
+        for d, sq_d in sq_d_arr:
+            d_tot = bd + d
+            atk_sqd = f32(atk * sq_d)
+            k = k_a
+            for h_iv, sq_h in sq_h_arr:
+                factor = f32(f32(atk_sqd * sq_h) / ten)
+                while k >= 0:
+                    cp = max(10, math.floor(f32(factor * _LV_C2_F32[k][2])))
+                    if cp <= cap:
+                        break
+                    k -= 1
+                if k < 0:
+                    break
+                if h_iv == min_iv:
+                    k_a = k
+                lvl, c_val, _ = _LV_C2_F32[k]
+                prod = _stat_prod_f32(a_tot, d_tot, bh + h_iv, c_val)
+                cand = (prod, cp, a, d, h_iv, lvl)
+                if best_tuple is None or cand > best_tuple:
+                    best_tuple = cand
+
+    if best_tuple is None:
+        res = None
+    else:
+        _, cp_b, a_b, d_b, h_b, lvl_b = best_tuple
+        res = {
+            "a": a_b,
+            "d": d_b,
+            "h": h_b,
+            "l": int(lvl_b) if float(lvl_b).is_integer() else float(lvl_b),
+            "cp": cp_b,
+        }
+    _RANGO1_FULL_CACHE[key] = res
+    return res
+
+
+def calcular_conteo_basicos(energy_gain, energy_cost, turns_per_fast, throws=3):
+    """Calcula básicos exactos para el 1.º, 2.º y 3.º lanzamiento con tope de 100 de energía."""
+    if not energy_gain or energy_gain <= 0 or not energy_cost or energy_cost <= 0:
+        return []
+    turns = int(turns_per_fast) if turns_per_fast and turns_per_fast > 0 else 1
+    energia = 0
+    resultados = []
+    for _ in range(throws):
+        basicos = 0
+        while energia < energy_cost:
+            energia = min(100, energia + energy_gain)
+            basicos += 1
+        energia -= energy_cost
+        resultados.append({"basicos": basicos, "turnos": basicos * turns})
+    return resultados
 
 
 def _calc_cp_f32(base_stats, ivs, c):
@@ -1168,12 +1258,24 @@ def construir_dex(gamemaster):
             continue
 
         vistos.add(sid)
+        fast_pool = [m for m in (pk.get("fastMoves") or []) if isinstance(m, str) and m.strip()]
+        charged_pool = [m for m in (pk.get("chargedMoves") or []) if isinstance(m, str) and m.strip()]
+        tipos_norm = [
+            t.strip().lower()
+            for t in tipos_pk
+            if isinstance(t, str) and t.strip() and t.strip().lower() != "none"
+        ]
+        nombre_en = str(pk.get("speciesName") or sid).strip()
+        nombre_es = nombre_especie(sid, nombre_en)
         dex.append([
             sid,
-            nombre_especie(sid, pk.get("speciesName") or sid),
+            nombre_es,
             int(atk),
             int(defense),
             int(sta),
+            [fast_pool, charged_pool],
+            tipos_norm,
+            nombre_en,
         ])
 
     dex.sort(key=lambda x: x[1].lower())
@@ -1629,6 +1731,295 @@ def _compactar_html(html_txt):
     return "\n".join(part for part in out if part) + "\n"
 
 
+def _escribir_pagina_liga(
+    shell_html,
+    dist_dir,
+    clave_liga,
+    titulo_formato,
+    desc_formato,
+    ts,
+    licencia,
+    ranking_limit,
+    entradas_liga,
+    cap_txt,
+    extra_leagues_meta,
+    pvpoke_meta,
+    site_url=DEFAULT_SITE_URL,
+    dex_ver="",
+    build_hash="",
+    rotacion_copas=None,
+    copas_activas=None,
+):
+    """Genera dist/liga-<super|ultra|master>/index.html preconfigurada y con ranking SSR."""
+    carpeta_liga = dist_dir / f"liga-{clave_liga}"
+    carpeta_liga.mkdir(parents=True, exist_ok=True)
+
+    page_title = f"{titulo_formato} — Ranking PvP · VivreGO"
+    page_h1 = f"Ranking de {titulo_formato}"
+    canonical_url = f"{site_url.rstrip('/')}/liga-{clave_liga}/"
+    base_url = f"{site_url.rstrip('/')}/"
+    og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
+    ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
+    json_ld_html = _json_ld_script({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+            {"@type": "ListItem", "position": 2, "name": "Rankings PvP", "item": f"{base_url}#ranking"},
+            {"@type": "ListItem", "position": 3, "name": titulo_formato, "item": canonical_url},
+        ],
+    })
+    boot_json = _serializar_boot_json({
+        "ts": ts,
+        "buildHash": build_hash,
+        "dataBase": "../",
+        "initView": f"ranking-{clave_liga}",
+        "rankingLimit": ranking_limit,
+        "dexVer": dex_ver,
+        "rotacionCopas": rotacion_copas or [],
+        "copasActivas": copas_activas or [],
+        "extraLeagues": extra_leagues_meta,
+        "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
+        "pvpokeMeta": pvpoke_meta,
+    })
+
+    html_liga = _compactar_html(
+        shell_html
+        .replace("__TS__", h(ts))
+        .replace("__LIC__", h(licencia))
+        .replace("__ASSETS_BASE__", "../assets/")
+        .replace("__BOOT_JSON__", boot_json)
+        .replace("<!--__JSON_LD__-->", json_ld_html)
+        .replace("__PAGE_TITLE__", h(page_title))
+        .replace("__PAGE_DESC__", h(desc_formato))
+        .replace("__PAGE_H1__", h(page_h1))
+        .replace("__OG_IMAGE__", h(og_image_url))
+        .replace("__CANONICAL_URL__", h(canonical_url))
+        .replace("__SSR_GRID__", ssr_html)
+    )
+    (carpeta_liga / "index.html").write_text(html_liga, encoding="utf-8")
+
+
+def _escribir_paginas_pokemon(
+    dist_dir,
+    gamemaster,
+    ligas_construidas,
+    moves_idx,
+    css_name,
+    ts,
+    licencia,
+    extra_leagues_meta,
+    site_url=DEFAULT_SITE_URL,
+    rotacion_copas=None,
+    copas_activas=None,
+):
+    """Genera dist/pokemon/<slug>/index.html (Top 120 principales o copas en rotación, consolidando Oscuros)."""
+    pokemon_dir = dist_dir / "pokemon"
+    if pokemon_dir.exists():
+        shutil.rmtree(pokemon_dir)
+    pokemon_dir.mkdir(parents=True, exist_ok=True)
+
+    copas_programadas = set()
+    for c in (copas_activas or []):
+        if isinstance(c, str) and c.strip():
+            copas_programadas.add(_normalizar_slug_copa(c))
+    for tramo in (rotacion_copas or []):
+        if isinstance(tramo, dict):
+            for c in (tramo.get("copas") or []):
+                if isinstance(c, str) and c.strip():
+                    copas_programadas.add(_normalizar_slug_copa(c))
+
+    # Indexar apariciones por especie base (consolidando variantes _shadow / -shadow)
+    apariciones_base = {}
+    apariciones_shadow = {}
+    for lg_key, entries in ligas_construidas.items():
+        if not isinstance(entries, list):
+            continue
+        es_principal = lg_key in LIGAS_PRINCIPALES
+        lg_norm = _normalizar_slug_copa(lg_key)
+        meta_lg = extra_leagues_meta.get(lg_key) or {}
+        es_copa_programada = (
+            lg_norm in copas_programadas
+            or bool(meta_lg.get("active"))
+        )
+        if not es_principal and not es_copa_programada:
+            continue
+
+        limite_rk = 120 if es_principal else len(entries)
+        for rk, item in enumerate(entries[:limite_rk], 1):
+            if not isinstance(item, dict) or not item.get("i"):
+                continue
+            sid = str(item["i"])
+            base_sid = re.sub(r"(?:_shadow|-shadow)$", "", sid)
+            if base_sid != sid:
+                apariciones_shadow.setdefault(base_sid, []).append((sid, lg_key, rk, item))
+                apariciones_base.setdefault(base_sid, [])
+            else:
+                apariciones_base.setdefault(base_sid, []).append((lg_key, rk, item))
+
+    gm_by_id = {}
+    for pk in (gamemaster.get("pokemon") if isinstance(gamemaster, dict) else []) or []:
+        if isinstance(pk, dict) and pk.get("speciesId") and pk["speciesId"] not in gm_by_id:
+            gm_by_id[pk["speciesId"]] = pk
+
+    base_url = f"{site_url.rstrip('/')}/"
+    slugs_generados = []
+
+    for sid, ap_list in sorted(apariciones_base.items()):
+        pk_gm = gm_by_id.get(sid)
+        if not pk_gm:
+            continue
+        base_stats_dict = pk_gm.get("baseStats") or {}
+        ba = int(base_stats_dict.get("atk") or 0)
+        bd = int(base_stats_dict.get("def") or 0)
+        bh = int(base_stats_dict.get("hp") or 0)
+        if not (ba > 0 and bd > 0 and bh > 0):
+            continue
+
+        nombre_es = nombre_especie(sid, pk_gm.get("speciesName") or sid)
+        tipos_pk = [t.strip().lower() for t in (pk_gm.get("types") or []) if isinstance(t, str) and t.strip() and t.strip().lower() != "none"]
+        coste_2 = pk_gm.get("thirdMoveCost")
+        coste_txt = f"{int(coste_2):,} de polvo estelar".replace(",", ".") if isinstance(coste_2, (int, float)) else "No disponible"
+
+        tipos_pills = "".join(
+            f'<span class="pill"><i style="background:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))}</span>'
+            for t in tipos_pk
+        )
+
+        # Tabla IV Rango #1 para 500, 1500, 2500 y Master
+        iv_rows = []
+        for cap_lbl, cap_val in (("Copa Chica (500 PC)", 500), ("Liga Súper (1500 PC)", 1500), ("Liga Ultra (2500 PC)", 2500), ("Liga Master (Nv. 50)", 10000)):
+            r1 = _calcular_rango1_completo((ba, bd, bh), cap_val, top=50, min_iv=0)
+            if not r1:
+                iv_rows.append(f"<tr><td>{h(cap_lbl)}</td><td colspan='3'>Supera límite de PC a nv. 1</td></tr>")
+            else:
+                iv_rows.append(
+                    f"<tr><td>{h(cap_lbl)}</td><td><strong>{r1['a']}/{r1['d']}/{r1['h']}</strong></td><td>Nv. {r1['l']}</td><td>{r1['cp']} PC</td></tr>"
+                )
+
+        # Ataques recomendados por liga (forma normal + variante Oscura consolidada)
+        lg_rows = []
+        for lg_key, rk, item in sorted(ap_list, key=lambda x: (x[1], x[0]))[:8]:
+            lg_label = FORMATOS_ES.get(lg_key) or (extra_leagues_meta.get(lg_key, {}).get("label")) or lg_key
+            f_mv = item.get("f") or {}
+            f_leg = ' <span class="pill-legacy">Legacy</span>' if f_mv.get("x") else ""
+            m_list = item.get("m") or []
+            c_txt = ", ".join(
+                f"{h(m.get('n', ''))}{' <span class=\"pill-legacy\">Legacy</span>' if m.get('x') else ''}"
+                for m in m_list
+            )
+            sc_gen = (item.get("sc") or {}).get("general", "–")
+            lg_rows.append(
+                f"<tr><td>{h(lg_label)}</td><td>#{rk} ({h(str(sc_gen))})</td><td>{h(f_mv.get('n', ''))}{f_leg}</td><td>{c_txt}</td></tr>"
+            )
+
+        shadow_list = apariciones_shadow.get(sid, [])
+        shadow_html = ""
+        if shadow_list:
+            sh_sid = shadow_list[0][0]
+            sh_rows = []
+            for _, lg_key, rk, item in sorted(shadow_list, key=lambda x: (x[2], x[1]))[:6]:
+                lg_label = FORMATOS_ES.get(lg_key) or (extra_leagues_meta.get(lg_key, {}).get("label")) or lg_key
+                f_mv = item.get("f") or {}
+                m_list = item.get("m") or []
+                c_txt = ", ".join(h(m.get("n", "")) for m in m_list)
+                sc_gen = (item.get("sc") or {}).get("general", "–")
+                sh_rows.append(
+                    f"<tr><td>{h(lg_label)}</td><td>#{rk} ({h(str(sc_gen))})</td><td>{h(f_mv.get('n', ''))}</td><td>{c_txt}</td></tr>"
+                )
+            shadow_html = (
+                '<section class="box" style="margin-top:14px"><h2>Variante Oscura (Shadow)</h2>'
+                '<p class="mu">Consolidada en esta ficha canónica (+20 % daño y −20 % defensa efectiva, +20 % coste de polvos).</p>'
+                '<div class="pills" style="margin-bottom:10px">'
+                f'<a href="/calculadora-iv/?pokemon={h(sh_sid)}" class="btn-sm" style="text-decoration:none">Calcular IV Oscuro →</a>'
+                f'<a href="/analizador-equipos/?add={h(sh_sid)}" class="btn-sm" style="text-decoration:none">Añadir Oscuro al Analizador →</a>'
+                '</div>'
+                '<div class="tw"><table><thead><tr><th>Formato</th><th>Puesto Oscuro</th><th>Rápido</th><th>Cargados</th></tr></thead>'
+                f'<tbody>{"".join(sh_rows)}</tbody></table></div></section>'
+            )
+
+        # Tabla determinista de Conteo de Básicos (1.º, 2.º y 3.º lanzamiento)
+        fast_pool = [moves_idx[m] for m in (pk_gm.get("fastMoves") or []) if m in moves_idx]
+        charged_pool = [moves_idx[m] for m in (pk_gm.get("chargedMoves") or []) if m in moves_idx]
+        count_rows = []
+        for fm in fast_pool[:4]:
+            g = fm.get("energyGain") or 0
+            cd = fm.get("cooldown")
+            u = max(1, round(float(cd) / 500.0)) if isinstance(cd, (int, float)) and cd > 0 else 1
+            fm_nom = limpiar_nombre_ataque(fm.get("name") or fm.get("moveId") or "")
+            for cm in charged_pool[:5]:
+                e = cm.get("energy") or 0
+                cm_nom = limpiar_nombre_ataque(cm.get("name") or cm.get("moveId") or "")
+                throws = calcular_conteo_basicos(g, e, u, throws=3)
+                if not throws:
+                    continue
+                t_cells = "".join(f"<td>{t['basicos']} ({t['turnos']}t)</td>" for t in throws)
+                count_rows.append(
+                    f"<tr><td>{h(fm_nom)} (+{g}E, {u}t)</td><td>{h(cm_nom)} ({e}E)</td>{t_cells}</tr>"
+                )
+
+        art_dir = pokemon_dir / sid
+        art_dir.mkdir(parents=True, exist_ok=True)
+        canonical_url = f"{base_url}pokemon/{sid}/"
+        desc_pk = f"Ficha PvP de {nombre_es} en Pokémon GO: IV óptimos Rango 1, mejores ataques por liga y conteo exacto de básicos."
+        body_html = (
+            '<article class="view">'
+            '<a href="/liga-super/" class="back">← Volver a Rankings</a>'
+            f'<h1>{h(nombre_es)} — Ficha PvP Pokémon GO</h1>'
+            f'<div class="pills" style="margin-bottom:10px">{tipos_pills}</div>'
+            '<div class="pills" style="margin-bottom:14px">'
+            f'<a href="/calculadora-iv/?pokemon={h(sid)}" class="btn-sm" style="text-decoration:none">Calcular IV en Calculadora →</a>'
+            f'<a href="/analizador-equipos/?add={h(sid)}" class="btn-sm" style="text-decoration:none">Añadir al Analizador de Equipos →</a>'
+            '</div>'
+            '<section class="box"><h2>Estadísticas base y coste</h2>'
+            f'<p>Ataque base: <strong>{ba}</strong> · Defensa base: <strong>{bd}</strong> · PS base: <strong>{bh}</strong></p>'
+            f'<p class="mu">Desbloquear 2.º ataque cargado: <strong>{h(coste_txt)}</strong>.</p></section>'
+            '<section class="box" style="margin-top:14px"><h2>IV óptimos Rango #1 por liga</h2>'
+            '<div class="tw"><table><thead><tr><th>Liga</th><th>IV #1</th><th>Nivel</th><th>PC</th></tr></thead>'
+            f'<tbody>{"".join(iv_rows)}</tbody></table></div></section>'
+            '<section class="box" style="margin-top:14px"><h2>Ataques recomendados por formato</h2>'
+            + (
+                '<div class="tw"><table><thead><tr><th>Formato</th><th>Puesto</th><th>Rápido</th><th>Cargados</th></tr></thead>'
+                f'<tbody>{"".join(lg_rows)}</tbody></table></div></section>'
+                if lg_rows else '<p class="mu">Destaca principalmente en su variante Oscura (ver sección inferior).</p></section>'
+            )
+            + shadow_html
+            + (
+                '<section class="box" style="margin-top:14px"><h2>Conteo de básicos (tope 100 de energía)</h2>'
+                '<p class="mu">Básicos necesarios y turnos para el 1.º, 2.º y 3.º lanzamiento arrastrando energía sobrante.</p>'
+                '<div class="tw"><table><thead><tr><th>Rápido</th><th>Cargado</th><th>1.º</th><th>2.º</th><th>3.º</th></tr></thead>'
+                f'<tbody>{"".join(count_rows)}</tbody></table></div></section>'
+                if count_rows else ""
+            )
+            + '</article>'
+        )
+        pk_ld = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+                {"@type": "ListItem", "position": 2, "name": "Rankings PvP", "item": f"{base_url}liga-super/"},
+                {"@type": "ListItem", "position": 3, "name": nombre_es, "item": canonical_url},
+            ],
+        }
+        (art_dir / "index.html").write_text(
+            _render_editorial_shell(
+                title=f"{nombre_es} PvP IV, Ataques y Conteo de Básicos — VivreGO",
+                desc=desc_pk,
+                canonical_url=canonical_url,
+                css_href=f"../../assets/{css_name}",
+                json_ld_dict=pk_ld,
+                body_html=body_html,
+                ts=ts,
+                licencia=licencia,
+                site_url=site_url,
+            ),
+            encoding="utf-8",
+        )
+        slugs_generados.append(sid)
+    return slugs_generados
+
+
 def _escribir_pagina_copa(
     shell_html,
     dist_dir,
@@ -1645,6 +2036,9 @@ def _escribir_pagina_copa(
     pvpoke_meta,
     site_url=DEFAULT_SITE_URL,
     dex_ver="",
+    build_hash="",
+    rotacion_copas=None,
+    copas_activas=None,
 ):
     """Genera dist/copa-<slug>/index.html preconfigurada para esa copa y con su ranking SSR."""
     carpeta_copa = dist_dir / f"copa-{slug_copa}"
@@ -1667,10 +2061,13 @@ def _escribir_pagina_copa(
     })
     boot_json = _serializar_boot_json({
         "ts": ts,
+        "buildHash": build_hash,
         "dataBase": "../",
         "initView": f"ranking-{clave_liga}",
         "rankingLimit": ranking_limit,
         "dexVer": dex_ver,
+        "rotacionCopas": rotacion_copas or [],
+        "copasActivas": copas_activas or [],
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -1748,6 +2145,9 @@ def _escribir_pagina_herramienta(
     pvpoke_meta,
     site_url=DEFAULT_SITE_URL,
     dex_ver="",
+    build_hash="",
+    rotacion_copas=None,
+    copas_activas=None,
 ):
     """Genera dist/<slug>/index.html para una herramienta principal con SEO propio y sin duplicar SSR de portada."""
     slug = tool_info["slug"]
@@ -1780,10 +2180,13 @@ def _escribir_pagina_herramienta(
     })
     boot_json = _serializar_boot_json({
         "ts": ts,
+        "buildHash": build_hash,
         "dataBase": "../",
         "initView": tool_info["initView"],
         "rankingLimit": ranking_limit,
         "dexVer": dex_ver,
+        "rotacionCopas": rotacion_copas or [],
+        "copasActivas": copas_activas or [],
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -1924,7 +2327,7 @@ def _render_editorial_shell(
     return _compactar_html(raw_html)
 
 
-def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DEFAULT_SITE_URL):
+def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DEFAULT_SITE_URL, meta_teams=None):
     """Compila /guias/index.html y cada /guias/<slug>/index.html con plantilla editorial ligera."""
     guias_dir = dist_dir / "guias"
     guias_dir.mkdir(parents=True, exist_ok=True)
@@ -1989,7 +2392,14 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
         encoding="utf-8",
     )
 
-    for g in guias:
+    super_teams = []
+    if isinstance(meta_teams, dict):
+        for lg_k in ("super", "ultra", "master"):
+            for tm in (meta_teams.get(lg_k) or []):
+                if isinstance(tm, dict) and isinstance(tm.get("ids"), list) and len(tm["ids"]) == 3:
+                    super_teams.append((lg_k, tm))
+
+    for idx_g, g in enumerate(guias):
         slug = g["slug"]
         art_dir = guias_dir / slug
         art_dir.mkdir(parents=True, exist_ok=True)
@@ -2001,6 +2411,28 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             + "</section>"
             for sec in g.get("secciones", [])
         )
+        ejemplos_html = ""
+        if super_teams:
+            picked = []
+            for off in range(min(2, len(super_teams))):
+                picked.append(super_teams[(idx_g * 2 + off) % len(super_teams)])
+            cards_eq = []
+            for lg_k, tm in picked:
+                team_ids = ",".join(str(x) for x in tm["ids"])
+                names_txt = " / ".join(nombre_especie(str(x)) for x in tm["ids"])
+                lg_param = f"&league={h(lg_k)}" if lg_k != "super" else ""
+                href_team = f"/analizador-equipos/?team={h(team_ids)}{lg_param}"
+                lbl_tm = h(str(tm.get("label") or f"Equipo {lg_k}"))
+                cards_eq.append(
+                    f'<div class="card-link" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+                    f'<div><strong>{h(names_txt)}</strong><p class="mu" style="margin:2px 0 0">{lbl_tm}</p></div>'
+                    f'<a href="{href_team}" class="btn-sm" style="text-decoration:none">Abrir en Analizador →</a></div>'
+                )
+            ejemplos_html = (
+                '<section class="box" style="margin-top:14px"><h2>Ejemplos reales de equipos del meta</h2>'
+                f'<div class="cards" style="margin-top:8px">{"".join(cards_eq)}</div></section>'
+            )
+
         enlaces_html = "".join(
             f'<a href="{h(lnk["href"])}" class="btn-sm" style="text-decoration:none">{h(lnk["texto"])} →</a>'
             for lnk in g.get("enlaces", [])
@@ -2011,6 +2443,7 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             f'<h1>{h(g["titulo"])}</h1>'
             f'<p class="sub">{h(g["resumen"])}</p>'
             f'{secciones_html}'
+            f'{ejemplos_html}'
             '<div class="box" style="margin-top:16px"><h3>Aplica lo aprendido en VivreGO</h3>'
             f'<div class="pills" style="margin-top:8px">{enlaces_html}</div></div>'
             '</article>'
@@ -2180,9 +2613,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
                 if slug_pc in ignorar_copas_norm or clave_copa in ignorar_copas_norm:
                     continue
 
-                if slug_pc in copas_activas_norm:
+                if clave_copa in copas_activas_norm or slug_pc in copas_activas_norm:
                     es_activa = True
-                elif slug_limpio in copas_activas_norm and (not tiene_activas_con_pc or pc_copa == 10000):
+                elif not tiene_multi_pc and slug_limpio in copas_activas_norm:
                     es_activa = True
                 else:
                     es_activa = False
@@ -2264,6 +2697,26 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
     dex_json_txt = json.dumps(dex, ensure_ascii=False, separators=(",", ":"))
     dex_ver = hashlib.sha256(dex_json_txt.encode("utf-8")).hexdigest()[:8]
     (data_dir / "dex.json").write_text(dex_json_txt, encoding="utf-8")
+
+    moves_meta = {}
+    for mid, m in moves_idx.items():
+        if not isinstance(mid, str) or not isinstance(m, dict):
+            continue
+        cd = m.get("cooldown")
+        turns = max(1, round(float(cd) / 500.0)) if isinstance(cd, (int, float)) and cd > 0 else 1
+        moves_meta[mid] = {
+            "n": limpiar_nombre_ataque(m.get("name") or mid),
+            "en": str(m.get("name") or mid),
+            "t": str(m.get("type") or "normal").lower(),
+            "p": m.get("power"),
+            "e": m.get("energy"),
+            "g": m.get("energyGain"),
+            "u": turns,
+        }
+    (data_dir / "moves_meta.json").write_text(
+        json.dumps(moves_meta, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
 
     ruta_eventos = Path(cfg_path).resolve().parent / "eventos.json"
     eventos_raw = leer_json(ruta_eventos, reportar_error=True) if ruta_eventos.exists() else []
@@ -2370,12 +2823,32 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         meta_copa["updatedAt"] = updated_at_fmt
         meta_copa["versionRef"] = version_ref
 
+    rotacion_copas_cfg = cfg.get("rotacion_copas") if isinstance(cfg.get("rotacion_copas"), list) else []
+    copas_activas_cfg = [
+        _normalizar_slug_copa(c)
+        for c in (cfg.get("copas_activas") if isinstance(cfg.get("copas_activas"), list) else [])
+        if isinstance(c, str) and _normalizar_slug_copa(c)
+    ]
+    formatos_payload = {
+        "copas_activas": copas_activas_cfg,
+        "rotacion_copas": rotacion_copas_cfg,
+        "formatos": extra_leagues_meta,
+    }
+    formatos_json_txt = json.dumps(formatos_payload, ensure_ascii=False, separators=(",", ":"))
+    (data_dir / "formatos.json").write_text(formatos_json_txt, encoding="utf-8")
+    build_hash = hashlib.sha256(
+        f"{css_name}:{js_name}:{dex_ver}:{formatos_json_txt}:{ts}".encode("utf-8")
+    ).hexdigest()[:8]
+
     boot_index_json = _serializar_boot_json({
         "ts": ts,
+        "buildHash": build_hash,
         "dataBase": "",
         "initView": "inicio",
         "rankingLimit": ranking_limit,
         "dexVer": dex_ver,
+        "rotacionCopas": rotacion_copas_cfg,
+        "copasActivas": copas_activas_cfg,
         "extraLeagues": extra_leagues_meta,
         "typeMaps": {"es": TIPOS_ES, "color": TIPOS_COLOR},
         "pvpokeMeta": pvpoke_meta,
@@ -2435,13 +2908,163 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             pvpoke_meta,
             site_url=site_url,
             dex_ver=dex_ver,
+            build_hash=build_hash,
+            rotacion_copas=rotacion_copas_cfg,
+            copas_activas=copas_activas_cfg,
         )
 
     ruta_guias = Path(cfg_path).resolve().parent / "guias.json"
     guias = leer_json(ruta_guias, reportar_error=True) if ruta_guias.exists() else []
     if not isinstance(guias, list):
         guias = []
-    _escribir_paginas_guias(out_dist, guias, css_name, ts, licencia, site_url=site_url)
+    _escribir_paginas_guias(out_dist, guias, css_name, ts, licencia, site_url=site_url, meta_teams=meta_teams)
+
+    cambios_dir = out_dist / "cambios-temporada"
+    cambios_dir.mkdir(parents=True, exist_ok=True)
+    snap_dir = Path(cfg_path).resolve().parent / "snapshots"
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    snap_path = snap_dir / "season_base.json"
+    current_snap = {
+        "formatos": {
+            lg_k: {item["i"]: idx for idx, item in enumerate(entries, 1) if isinstance(item, dict) and item.get("i")}
+            for lg_k, entries in ligas_construidas.items()
+            if lg_k in ("super", "ultra", "master") and isinstance(entries, list)
+        },
+        "movimientos": {
+            mid: {
+                "p": mv.get("power"),
+                "e": mv.get("energy"),
+                "g": mv.get("energyGain"),
+                "u": max(1, round(float(mv.get("cooldown")) / 500.0)) if isinstance(mv.get("cooldown"), (int, float)) and mv.get("cooldown") > 0 else 1,
+            }
+            for mid, mv in moves_idx.items()
+            if isinstance(mid, str) and isinstance(mv, dict)
+        },
+    }
+    prev_snap = leer_json(snap_path, reportar_error=False) if snap_path.is_file() else None
+    if not isinstance(prev_snap, dict) or not isinstance(prev_snap.get("formatos"), dict):
+        snap_path.write_text(json.dumps(current_snap, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        cambios_body = (
+            '<article class="view">'
+            '<a href="/" class="back">← Volver al inicio</a>'
+            '<h1>Cambios entre temporadas en Pokémon GO PvP</h1>'
+            '<p class="sub">Monitor automático de variaciones de puestos en Liga Súper, Ultra y Master, y ajustes de estadísticas en movimientos.</p>'
+            '<section class="box"><h2>Línea base inicial registrada</h2>'
+            '<p class="mu">Se guardó la instantánea compacta inicial en <code>config/snapshots/season_base.json</code>. En futuras actualizaciones de PvPoke verás aquí las subidas (+N), bajadas (-N) y cambios de energía/daño/turnos.</p>'
+            '</section></article>'
+        )
+    else:
+        fmt_sections = []
+        for lg_k in ("super", "ultra", "master"):
+            prev_map = prev_snap.get("formatos", {}).get(lg_k, {})
+            cur_map = current_snap["formatos"].get(lg_k, {})
+            diffs = []
+            for sid, cur_rk in cur_map.items():
+                if sid not in prev_map:
+                    diffs.append((abs(cur_rk), sid, cur_rk, None, "Nuevo en Top 200"))
+                else:
+                    delta = int(prev_map[sid]) - int(cur_rk)
+                    if delta != 0:
+                        sign = f"+{delta}" if delta > 0 else str(delta)
+                        diffs.append((abs(delta), sid, cur_rk, delta, sign))
+            diffs.sort(key=lambda x: (-x[0], x[2]))
+            rows_html = "".join(
+                f"<tr><td>{h(nombre_especie(sid))}</td><td>#{cur_rk}</td><td><strong>{h(lbl)}</strong></td></tr>"
+                for _, sid, cur_rk, _, lbl in diffs[:25]
+            ) or '<tr><td colspan="3" class="mu">Sin variaciones respecto a la línea base.</td></tr>'
+            fmt_sections.append(
+                f'<section class="box" style="margin-top:14px"><h2>{h(FORMATOS_ES.get(lg_k, lg_k))}</h2>'
+                '<div class="tw"><table><thead><tr><th>Pokémon</th><th>Puesto actual</th><th>Variación</th></tr></thead>'
+                f'<tbody>{rows_html}</tbody></table></div></section>'
+            )
+        mv_diffs = []
+        prev_mvs = prev_snap.get("movimientos", {}) if isinstance(prev_snap.get("movimientos"), dict) else {}
+        for mid, cur_mv in current_snap["movimientos"].items():
+            pmv = prev_mvs.get(mid)
+            if not isinstance(pmv, dict):
+                continue
+            ch_parts = []
+            for k_lbl, k_fld in (("Daño", "p"), ("Energía", "e"), ("Gen. E", "g"), ("Turnos", "u")):
+                if pmv.get(k_fld) != cur_mv.get(k_fld):
+                    ch_parts.append(f"{k_lbl}: {pmv.get(k_fld)} → {cur_mv.get(k_fld)}")
+            if ch_parts:
+                mv_obj = moves_idx.get(mid) or {}
+                mv_lbl = limpiar_nombre_ataque(mv_obj.get("name") or mid)
+                mv_diffs.append(f"<li><strong>{h(mv_lbl)}</strong>: {h(', '.join(ch_parts))}</li>")
+        mv_html = (
+            '<section class="box" style="margin-top:14px"><h2>Cambios en movimientos</h2>'
+            + (f"<ul>{''.join(mv_diffs[:40])}</ul>" if mv_diffs else '<p class="mu">Sin cambios en movimientos respecto a la línea base.</p>')
+            + '</section>'
+        )
+        cambios_body = (
+            '<article class="view">'
+            '<a href="/" class="back">← Volver al inicio</a>'
+            '<h1>Cambios entre temporadas en Pokémon GO PvP</h1>'
+            '<p class="sub">Comparativa exacta frente a la instantánea base en <code>config/snapshots/season_base.json</code>.</p>'
+            f'{"".join(fmt_sections)}{mv_html}</article>'
+        )
+    cambios_url = f"{site_url}/cambios-temporada/"
+    cambios_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": f"{site_url}/"},
+            {"@type": "ListItem", "position": 2, "name": "Cambios de Temporada", "item": cambios_url},
+        ],
+    }
+    (cambios_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Cambios entre Temporadas en Pokémon GO PvP — VivreGO",
+            desc="Comparativa automática de subidas, bajadas y ajustes de movimientos entre temporadas de Pokémon GO PvP.",
+            canonical_url=cambios_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=cambios_ld,
+            body_html=cambios_body,
+            ts=ts,
+            licencia=licencia,
+            site_url=site_url,
+        ),
+        encoding="utf-8",
+    )
+
+    for lg_main, cap_txt_main in (
+        ("super", "para 1500 PC con su mejor IV"),
+        ("ultra", "para 2500 PC con su mejor IV"),
+        ("master", "para Liga Master"),
+    ):
+        _escribir_pagina_liga(
+            shell_html,
+            out_dist,
+            lg_main,
+            FORMATOS_ES[lg_main],
+            FORMATOS_DESC[lg_main],
+            ts,
+            licencia,
+            ranking_limit,
+            ligas_construidas.get(lg_main, []),
+            cap_txt_main,
+            extra_leagues_meta,
+            pvpoke_meta,
+            site_url=site_url,
+            dex_ver=dex_ver,
+            build_hash=build_hash,
+            rotacion_copas=rotacion_copas_cfg,
+            copas_activas=copas_activas_cfg,
+        )
+
+    pokemon_slugs = _escribir_paginas_pokemon(
+        out_dist,
+        gamemaster,
+        ligas_construidas,
+        moves_idx,
+        css_name,
+        ts,
+        licencia,
+        extra_leagues_meta,
+        site_url=site_url,
+        rotacion_copas=rotacion_copas_cfg,
+        copas_activas=copas_activas_cfg,
+    )
 
     for slug, meta in extra_leagues_meta.items():
         _escribir_pagina_copa(
@@ -2460,14 +3083,20 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             pvpoke_meta,
             site_url=site_url,
             dex_ver=dex_ver,
+            build_hash=build_hash,
+            rotacion_copas=rotacion_copas_cfg,
+            copas_activas=copas_activas_cfg,
         )
 
     urls_sitemap = (
         [f"{site_url}/"]
+        + [f"{site_url}/liga-{lg_m}/" for lg_m in ("super", "ultra", "master")]
         + [f"{site_url}/{t['slug']}/" for t in PAGINAS_HERRAMIENTAS]
         + [f"{site_url}/guias/"]
+        + [f"{site_url}/cambios-temporada/"]
         + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
         + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
+        + [f"{site_url}/pokemon/{sid}/" for sid in pokemon_slugs]
     )
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -2488,6 +3117,16 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         "/*/\n"
         "  Cache-Control: public, max-age=0, must-revalidate\n"
         "/data/dex.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/eventos.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/liga_*.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/meta_teams.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/formatos.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/moves_meta.json\n"
         "  Cache-Control: public, max-age=300, must-revalidate\n"
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n"

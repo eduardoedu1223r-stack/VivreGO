@@ -1,159 +1,132 @@
 [
   {
-    "slug": "que-son-los-iv-pvp",
-    "titulo": "¿Qué son los IV en Pokémon GO y cómo funcionan en PvP?",
-    "descripcion": "Guía práctica sobre los Valores Individuales (Ataque, Defensa y PS), por qué el 15/15/15 no suele ser óptimo en Liga Súper o Ultra y cómo influyen en el PC.",
-    "resumen": "Comprende cómo se suman los IV a las estadísticas base y por qué en ligas con límite de PC conviene priorizar Defensa y PS frente al Ataque.",
+    "slug": "como-interpretar-ivs-y-producto-estadisticas",
+    "titulo": "Cómo interpretar IVs y el producto de estadísticas en PvP",
+    "descripcion": "Guía técnica sobre los Valores Individuales (0 a 15), el peso del Ataque en el PC, el Producto de Estadísticas (Stat Product) y los empates CMP en Pokémon GO.",
+    "resumen": "Aprende por qué el 15/15/15 casi nunca es óptimo en Liga Súper o Ultra, qué mide realmente el Rango #1 y cuándo conviene priorizar Ataque para ganar duelos espejo.",
     "secciones": [
       {
-        "subtitulo": "Qué miden exactamente los IV (0 a 15)",
+        "subtitulo": "Por qué el Ataque bajo maximiza el aguante en ligas con límite de PC",
         "parrafos": [
-          "Cada Pokémon capturado recibe tres Valores Individuales ocultos de 0 a 15: Ataque, Defensa y PS (Salud). Estos puntos se suman directamente a las estadísticas base de la especie y se multiplican por el multiplicador de nivel (CPM).",
-          "En incursiones o Gimnasios siempre buscas 15/15/15 porque no hay límite de PC. En la Liga Combates GO con tope de 1500 o 2500 PC la regla cambia por completo."
+          "En la fórmula del PC de Pokémon GO, el Ataque total entra de forma lineal mientras que la Defensa y los PS entran bajo raíz cuadrada. Por ello, cada punto de IV de Ataque eleva el PC mucho más rápido que un punto de Defensa o PS.",
+          "Un Pokémon con IV bajos en Ataque y altos en Defensa y PS (como 0/15/15) puede subir varios medios niveles adicionales antes de alcanzar el tope de 1500 o 2500 PC, acumulando un mayor Producto de Estadísticas (Ataque × Defensa × PS)."
         ]
       },
       {
-        "subtitulo": "Por qué el Ataque pesa más en la fórmula del PC",
+        "subtitulo": "Producto de Estadísticas vs. desempates CMP y puntos de daño",
         "parrafos": [
-          "La fórmula del PC multiplica el Ataque total por la raíz cuadrada de la Defensa y de los PS. Como el Ataque no lleva raíz cuadrada, cada punto de IV de Ataque sube el PC mucho más rápido que un punto de Defensa o PS.",
-          "Un Pokémon 15/15/15 alcanza el tope de 1500 PC en un nivel más bajo, acumulando menos estadísticas totales. En cambio, una combinación como 0/15/15 permite subir más niveles antes de pasarse de 1500 PC y ganar mayor aguante."
+          "El Rango #1 de una especie representa la combinación entre las 4096 posibles que maximiza el Producto de Estadísticas bajo el límite de PC y el piso de IV elegido. Sin embargo, el Rango IV solo compara ejemplares de la misma especie, nunca la fuerza competitiva entre especies distintas.",
+          "En duelos espejo o cruces ajustados, un ejemplar con algo más de Ataque real gana la prioridad de ataque cargado simultáneo (CMP) o alcanza puntos de daño (breakpoints) clave en básicos."
         ]
       }
     ],
     "enlaces": [
-      { "texto": "Calcular el Rango IV de tu Pokémon", "href": "/calculadora-iv/" },
-      { "texto": "Analizar tu trío en el Analizador de Equipos", "href": "/analizador-equipos/" },
-      { "texto": "Explorar Rankings PvP", "href": "/" }
+      { "texto": "Calcular Rango IV (#1 a #4096)", "href": "/calculadora-iv/" },
+      { "texto": "Ver Rankings Liga Súper", "href": "/liga-super/" }
     ]
   },
   {
-    "slug": "rango-1-producto-estadisticas",
-    "titulo": "¿Qué significa Rango 1 y producto de estadísticas en PvP?",
-    "descripcion": "Aprende qué es el Producto de Estadísticas (Stat Product), qué indica el Rango #1 y por qué los IV no lo son todo frente al metajuego.",
-    "resumen": "Qué mide el Stat Product, cuándo importa empatar Ataque (CMP) y por qué la especie y los ataques pesan más que el Rango IV.",
+    "slug": "roles-equipo-lead-cambio-seguro-cerrador",
+    "titulo": "Roles de equipo: Lead, Cambio Seguro y Cerrador (estructuras ABC y ABB)",
+    "descripcion": "Domina la construcción de tríos en Pokémon GO PvP: función del Lead, Cambio Seguro y Cerrador, y cómo estructurar equipos ABC equilibrados y ABB de atracción.",
+    "resumen": "Cómo asignar cada Pokémon de tu equipo según su dependencia de escudos, ritmo de energía y cobertura mutua para responder ante aperturas favorables o adversas.",
     "secciones": [
       {
-        "subtitulo": "Producto de Estadísticas (Ataque × Defensa × PS)",
+        "subtitulo": "Lead, Cambio Seguro y Cerrador en combate",
         "parrafos": [
-          "El Producto de Estadísticas multiplica el Ataque real, la Defensa real y los PS reales del Pokémon bajo un límite de PC concreto. Cuanto mayor es este producto, más daño total puede repartir antes de caer debilitado en un duelo neutral.",
-          "El Rango #1 indica la combinación entre las 4096 posibles (0/0/0 a 15/15/15) que maximiza ese producto sin superar el límite de la liga."
+          "El Lead abre la partida con 2 escudos por bando, buscando presionar rápido o forzar el cambio rival. El Cambio Seguro entra tras perder la ventaja inicial para recuperar el ritmo con ventaja de energía o arrancar un escudo.",
+          "El Cerrador suele brillar en el tramo final con 0 o 1 escudo gracias a ataques cargados de alto impacto o gran resistencia base."
         ]
       },
       {
-        "subtitulo": "Rango IV vs. rendimiento competitivo real",
+        "subtitulo": "Estructuras ABC equilibradas frente a ABB de atracción",
         "parrafos": [
-          "El Rango IV compara únicamente ejemplares de la misma especie entre sí. Un Pokémon débil con Rango #1 seguirá rindiendo peor que una especie fuerte del metajuego con Rango #500.",
-          "Además, en duelos espejo (mismo Pokémon frente a frente), tener algo más de Ataque real permite ganar el desempate de ataque cargado (CMP), por lo que un Rango #10–#50 puede ser igual de práctico que un #1."
+          "Un equipo ABC cubre sus debilidades de forma cruzada para evitar vulnerabilidades compartidas. En cambio, un equipo ABB agrupa a propósito dos Pokémon con una debilidad común (B1 y B2) junto a un Lead (A) que castigue con contundencia a quienes explotan esa debilidad.",
+          "En ABB, si el Lead rival no es favorable, entra B1 como cambio seguro para atraer al counter principal del rival y eliminarlo, dejando libre el camino para B2."
         ]
       }
     ],
     "enlaces": [
-      { "texto": "Comprobar puesto #1 a #4096 en Calculadora IV", "href": "/calculadora-iv/" },
-      { "texto": "Ver mejores Pokémon del meta", "href": "/" }
+      { "texto": "Probar tu trío en el Analizador de Equipos", "href": "/analizador-equipos/" },
+      { "texto": "Consultar Calculadora de Tipos", "href": "/calculadora-tipos/" }
     ]
   },
   {
-    "slug": "diferencias-ligas-super-ultra-master",
-    "titulo": "Diferencias entre Liga Súper, Liga Ultra y Liga Master",
-    "descripcion": "Comparativa clara de topes de PC (1500, 2500 y sin límite), costes de Polvos Estelares y tipos de Pokémon dominantes en cada liga.",
-    "resumen": "Conoce las exigencias de PC, nivel, Caramelos XL e IV ideales para elegir en qué liga invertir primero.",
+    "slug": "gestion-escudos-ventaja-cambio-atrapadas",
+    "titulo": "Gestión de escudos, ventaja de cambio y atrapadas (catches)",
+    "descripcion": "Estrategia intermedia y avanzada en Combates de Entrenador: turnos de 0,5 s, conteo de básicos, lectura de cebos, ventaja de cambio y catches de ataques cargados.",
+    "resumen": "Convierte el conteo exacto de ataques rápidos y la ventana de 100 de energía en decisiones rentables sobre cuándo escudar, ceder el cambio o atrapar un cargado.",
     "secciones": [
       {
-        "subtitulo": "Liga Súper (1500 PC) y Liga Ultra (2500 PC)",
+        "subtitulo": "Turnos de 0,5 segundos, energía y sobrellenado",
         "parrafos": [
-          "La Liga Súper es el formato más accesible y variado: permite competir con Pokémon capturados en estado salvaje alrededor de nivel 20–30 sin gastar tantos recursos, aunque algunas murallas defensivas requieren Caramelos XL.",
-          "En Liga Ultra (2500 PC) predominan Pokémon muy resistentes y Legendarios con pisos de IV de intercambio o incursión. Aquí los ataques cargados de alto daño y las coberturas dobles marcan diferencias."
+          "Cada turno en PvP dura 0,5 segundos y la energía máxima acumulable es 100. Contar los ataques rápidos del rival te permite anticipar si ya alcanzó su ataque cargado de menor coste (cebo) o el de mayor daño.",
+          "No lances siempre al instante: si ya superaste el coste de tu ataque, acumular energía extra te permite salir del duelo con ventaja o lanzar dos cargados seguidos."
         ]
       },
       {
-        "subtitulo": "Liga Master (Sin límite de PC)",
+        "subtitulo": "Atrapar cargados (catches) y ventaja de alineación",
         "parrafos": [
-          "Al no existir tope de PC, el Rango #1 en Liga Master siempre es 15/15/15 al nivel máximo (nivel 50 o nivel 51 con Mejor Compañero).",
-          "Es la liga más costosa en Caramelos XL y Polvos Estelares, dominada por Legendarios y Pseudolegendarios con estadísticas base muy altas."
+          "Cuando sabes que el rival va a lanzar un ataque cargado en el turno exacto, cambiar a un compañero que resista ese tipo absorbe el impacto sin gastar escudo y te deja con ventaja de recursos.",
+          "Valora siempre qué pesa más en cada partida: conservar la ventaja de cambio para alinear a tu Cerrador o ceder el cruce inicial a cambio de dos escudos de ventaja."
         ]
       }
     ],
     "enlaces": [
-      { "texto": "Comparar tus IV en las tres ligas", "href": "/calculadora-iv/" },
-      { "texto": "Evaluar cobertura de equipo", "href": "/analizador-equipos/" }
+      { "texto": "Explorar fichas y conteo de básicos", "href": "/liga-super/" },
+      { "texto": "Evaluar cobertura en Analizador de Equipos", "href": "/analizador-equipos/" }
     ]
   },
   {
-    "slug": "pokemon-xl-cuando-subir",
-    "titulo": "¿Qué es un Pokémon XL y cuándo vale la pena subirlo?",
-    "descripcion": "Explicación sencilla sobre los Caramelos XL (niveles 40,5 a 50 y 51), su coste real y cuándo conviene construir un Pokémon XL para PvP.",
-    "resumen": "Aprende cuándo los niveles 41–50 marcan una diferencia real en Liga Súper o Ultra y cómo evitar inversiones prematuras.",
+    "slug": "prepararse-copa-tematica-sin-malgastar-polvos",
+    "titulo": "Cómo prepararse para una Copa Temática sin malgastar Polvos Estelares",
+    "descripcion": "Criterios prácticos para invertir en copas semanales de Pokémon GO PvP usando filtros de Meta Accesible (Sin XL, 2.º ataque ≤ 50k y Sin Legacy).",
+    "resumen": "Prioriza especies reutilizables en Liga Súper o Ultra, evalúa opciones de bajo coste y evita gastar cientos de miles de Polvos en copas de una sola semana.",
     "secciones": [
       {
-        "subtitulo": "Qué implica subir por encima de nivel 40",
+        "subtitulo": "Elegibilidad frente a competitividad real",
         "parrafos": [
-          "Subir un Pokémon del nivel 40 al 50 requiere hasta 296 Caramelos XL (360 si es Oscuro) y una gran cantidad de Polvos Estelares. Especies con poco Ataque base, como Carbink o Bastiodon en Liga Súper, necesitan llegar cerca del nivel 50 para rozar los 1500 PC.",
-          "En la Calculadora IV de VivreGO puedes activar o desactivar la casilla de Caramelos XL (nivel 50) y Mejor Compañero (nivel 51) para ver cómo cambia el Rango #1."
+          "Que un Pokémon aparezca en el listado de una copa temática no implica que sea competitivo: los puestos bajos suelen tener mal desempeño frente al núcleo del meta.",
+          "Antes de subir un Pokémon exclusivo para una copa de 7 días, comprueba si también rinde en Liga Súper abierta o si existe una alternativa de bajo coste."
         ]
       },
       {
-        "subtitulo": "Cuándo merece la pena la inversión",
+        "subtitulo": "Usa los filtros de Meta Accesible en VivreGO",
         "parrafos": [
-          "Conviene esperar a tener todos los Caramelos XL y el polvo estelar necesarios antes de subir un Pokémon a medias, ya que entre medias podrías conseguir un ejemplar con mejor Rango IV.",
-          "Si buscas opciones económicas mientras reúnes recursos, activa el filtro 'Sin Caramelos XL' en el Analizador de Equipos para priorizar alternativas a nivel 40 o inferior."
+          "En los rankings puedes activar Sin XL, 2.º ataque ≤ 50k y Sin Legacy para localizar opciones económicas y listas para combate sin depender de MT élite ni Caramelos XL.",
+          "Combina esos candidatos en el Analizador de Equipos antes de invertir Polvos Estelares."
         ]
       }
     ],
     "enlaces": [
-      { "texto": "Probar tope nivel 40 vs. 50 XL en Calculadora IV", "href": "/calculadora-iv/" },
-      { "texto": "Buscar sustitutos sin XL en Analizador de Equipos", "href": "/analizador-equipos/" }
+      { "texto": "Filtrar Meta Accesible en Rankings", "href": "/#ranking" },
+      { "texto": "Simular equipo de copa", "href": "/analizador-equipos/" }
     ]
   },
   {
-    "slug": "turnos-y-energia-pvp",
-    "titulo": "¿Cómo funciona el sistema de turnos y energía en Combates de Entrenador?",
-    "descripcion": "Entiende los turnos de 0,5 segundos, la generación de energía por ataque rápido (EPT) y el conteo de ataques para anticipar cargados.",
-    "resumen": "Domina el reloj de 0,5 s por turno, la energía por turno y cómo contar los rápidos necesarios para lanzar o bloquear ataques cargados.",
+    "slug": "manual-practico-herramientas-vivrego",
+    "titulo": "Manual práctico de las herramientas de VivreGO",
+    "descripcion": "Guía paso a paso para conectar Calculadora IV, Fichas por especie, Analizador de Equipos, Calculadora de Tipos, Rankings y Calendario de Eventos.",
+    "resumen": "Saca el máximo partido al flujo conectado de VivreGO: desde evaluar un Pokémon recién capturado hasta compartir enlaces de tu equipo completo.",
     "secciones": [
       {
-        "subtitulo": "Turnos de 0,5 segundos y generación de energía",
+        "subtitulo": "De la captura al equipo completo en 3 pasos",
         "parrafos": [
-          "En los Combates de Entrenador cada turno dura exactamente 0,5 segundos. Los movimientos rápidos duran entre 1 turno (0,5 s, como Fijar Blanco o Dragoaliento) y 5 turnos (2,5 s, como Calcinación).",
-          "Dividir la energía ganada entre la duración en turnos indica el ritmo de carga (EPT). Un ritmo alto permite presionar escudos rápido y tomar la iniciativa."
+          "1) Introduce tu Pokémon y sus IV en la Calculadora IV (incluyendo Copa Chica 500 PC, Súper, Ultra y Master) para ver su puesto exacto y pulsar «Evaluar en Analizador de Equipos».",
+          "2) En el Analizador de Equipos completa tu trío, prueba ataques alternativos del pool de la especie, revisa amenazas 1v1 y comparte el enlace directo (?team=...) o descarga la tarjeta PNG."
         ]
       },
       {
-        "subtitulo": "Contar ataques rápidos necesarios",
+        "subtitulo": "Búsqueda bilingüe, tipos y cambios de temporada",
         "parrafos": [
-          "Para saber cuántos ataques rápidos necesita un Pokémon para su primer ataque cargado basta dividir el coste de energía del cargado entre la energía ganada por rápido, redondeando hacia arriba: ceil(coste / energía).",
-          "En VivreGO puedes desplegar 'Recuentos y coste' dentro de Rankings para consultar los rápidos y turnos exactos de cada movimiento."
+          "El buscador admite nombres de especies y movimientos tanto en español como en inglés (por ejemplo, Hydro Cannon o Shadow Claw). También puedes consultar el conteo exacto de básicos en cada ficha /pokemon/<slug>/ y revisar variaciones de ranking en /cambios-temporada/."
         ]
       }
     ],
     "enlaces": [
-      { "texto": "Ver ritmo de energía en el Analizador de Equipos", "href": "/analizador-equipos/" },
-      { "texto": "Consultar recuentos en Rankings PvP", "href": "/" }
-    ]
-  },
-  {
-    "slug": "elegir-movimientos-rapidos-cargados",
-    "titulo": "Cómo elegir movimientos rápidos y cargados para tu equipo",
-    "descripcion": "Criterios prácticos para combinar presión de ataque rápido, ataque cargado barato para escudos y ataque de cierre, además de ataques Legacy.",
-    "resumen": "Cómo equilibrar presión constante, cobertura de tipos, cebos de escudos y cuándo usar una MT élite en movimientos Legacy.",
-    "secciones": [
-      {
-        "subtitulo": "Equilibrio entre presión rápida y cobertura cargada",
-        "parrafos": [
-          "Un buen conjunto de movimientos combina un ataque rápido que genere energía constante o presione con daño neutro/súper efectivo, junto con dos ataques cargados de distinto tipo: uno barato para forzar escudos y otro de mayor impacto para cerrar combates.",
-          "Desbloquear el segundo ataque cargado es fundamental en PvP para evitar quedar bloqueado contra un Pokémon que resista tu ataque principal."
-        ]
-      },
-      {
-        "subtitulo": "Ataques Legacy (MT élite) y sinergia del trío",
-        "parrafos": [
-          "Algunos movimientos marcados como Legacy en VivreGO solo se obtienen evolucionando durante eventos específicos o usando una MT élite. Antes de gastar una MT élite, comprueba en el Analizador de Equipos si ese ataque realmente cubre amenazas clave de tu trío."
-        ]
-      }
-    ],
-    "enlaces": [
-      { "texto": "Evaluar cobertura de rápidos y cargados", "href": "/analizador-equipos/" },
-      { "texto": "Comprobar efectividad en Calculadora de Tipos", "href": "/calculadora-tipos/" },
-      { "texto": "Volver al inicio y Rankings", "href": "/" }
+      { "texto": "Abrir Calculadora IV", "href": "/calculadora-iv/" },
+      { "texto": "Abrir Analizador de Equipos", "href": "/analizador-equipos/" },
+      { "texto": "Ver Cambios de Temporada", "href": "/cambios-temporada/" }
     ]
   }
 ]

@@ -465,3 +465,118 @@ test("Auditoría SEO en dist/: title único, un único <h1> específico, og:imag
     assert.ok(twImg && /^https:\/\/.+\/assets\/og-vivrego\.png$/.test(twImg[1]), `${rel}: twitter:image inválido`);
   }
 });
+
+test("Rotación dinámica de copas por reloj y coincidencia exacta de ID (mega_1500 sin activar mega_2500/mega_10000)", () => {
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const bootCfg = {
+    rankingLimit: 200,
+    copasActivas: [],
+    rotacionCopas: [
+      {
+        inicio: "2026-12-08T13:00:00-08:00",
+        fin: "2026-12-15T13:00:00-08:00",
+        copas: ["mega_1500", "mountain"],
+      },
+    ],
+  };
+  const rfmtStub = { value: "super", innerHTML: "", options: [] };
+  const homeRankingsStub = { innerHTML: "" };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, parseInt, isNaN,
+    __BOOT__: bootCfg,
+    DATA_TS: "09/12/2026 23:00",
+    PVPOKE_META: {},
+    EXTRA_LEAGUES: {
+      mega_1500: { label: "Liga Mega (1500 PC)", short: "Liga Mega", desc: "Mega 1500", isCup: true, active: false, cpLimit: 1500, status: "historica" },
+      mega_2500: { label: "Liga Mega (2500 PC)", short: "Liga Mega", desc: "Mega 2500", isCup: true, active: false, cpLimit: 2500, status: "historica" },
+      mega_10000: { label: "Liga Mega (Master)", short: "Liga Mega", desc: "Mega Master", isCup: true, active: false, cpLimit: 10000, status: "historica" },
+      mountain: { label: "Copa Montaña", short: "Copa Montaña", desc: "Montaña", isCup: true, active: false, cpLimit: 1500, status: "historica" },
+    },
+    DATA: {},
+    TN: {},
+    TC: {},
+    $: (id) => (id === "rfmt" ? rfmtStub : id === "home-rankings" ? homeRankingsStub : null),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    pill: () => "",
+    tpill: () => "",
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${rkSrc}\nglobalThis.__ROT__ = { getGroupedLeagueKeys, syncRankingSelector, renderHomeRankings, LEAGUES };`,
+    ctx,
+    { filename: "02-rankings.js" }
+  );
+
+  // Dentro de la ventana: solo mega_1500 y mountain activas; mega_2500 y mega_10000 inactivas
+  const insideMs = Date.parse("2026-12-10T12:00:00-08:00");
+  const gInside = ctx.__ROT__.getGroupedLeagueKeys(insideMs);
+  assert.deepEqual([...gInside.activeCups], ["mega_1500", "mountain"]);
+  assert.equal(ctx.__ROT__.LEAGUES.mega_2500.active, false);
+  assert.equal(ctx.__ROT__.LEAGUES.mega_10000.active, false);
+
+  // Fuera de la ventana: ninguna copa activa, sin errores
+  const outsideMs = Date.parse("2026-12-16T12:00:00-08:00");
+  const gOutside = ctx.__ROT__.getGroupedLeagueKeys(outsideMs);
+  assert.deepEqual([...gOutside.activeCups], []);
+  assert.doesNotThrow(() => ctx.__ROT__.syncRankingSelector("super"));
+  assert.doesNotThrow(() => ctx.__ROT__.renderHomeRankings());
+});
+
+test("Fase 3: búsqueda bilingüe (Hydro Cannon), filtros de Meta Accesible y ?team= en URL compartible", () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+
+  const nodes = {
+    rfmt: { value: "super", innerHTML: "", options: [{ value: "super" }] },
+    rrole: { value: "general" },
+    cnt: { checked: false },
+    "rk-no-xl": { checked: true },
+    "rk-low-cost": { checked: true },
+    "rk-no-legacy": { checked: true },
+    q: { value: "Hydro Cannon" },
+    "rk-title": { textContent: "" },
+    "rk-desc": { textContent: "" },
+    "rk-hist-note": { textContent: "", hidden: true },
+    "rk-accessible-note": { textContent: "", hidden: true },
+    "rk-role-notice": { textContent: "", hidden: true },
+    "rk-role-desc": { textContent: "" },
+    grid: { innerHTML: "", scrollTop: 0, children: [], querySelector: () => null },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, WeakMap, Promise, Error, JSON, RegExp, parseInt, isNaN, encodeURIComponent,
+    __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 },
+    window: { __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 }, location: { protocol: "https:", pathname: "/", hash: "", search: "" } },
+    document: { hidden: false, documentElement: { dataset: {} }, getElementById: (id) => nodes[id] || null },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async () => ({ ok: true, json: async () => [] }),
+    TN: { water: "Agua", ground: "Tierra", fairy: "Hada" },
+    TC: {},
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${bootSrc}\n${rkSrc}\nDEX = [["swampert","Swampert",208,175,225,[[],[]],["water","ground"],"Swampert"]];\nMOVES_META = { HYDRO_CANNON: { n: "Hidrocañón", en: "Hydro Cannon" } };\nDATA.super = [\n  { i: "swampert", n: "Swampert", t: ["water","ground"], f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 }, m: [{ n: "Hidrocañón", t: "water", e: 40, x: false }], sc: { general: 91 }, l: 19, c: 10000 },\n  { i: "azumarill", n: "Azumarill", t: ["water","fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 92 }, l: 45.5, c: 50000 },\n  { i: "dewgong", n: "Dewgong", t: ["water","ice"], f: { n: "Canto Helado", t: "ice", g: 12, u: 3, x: true }, m: [{ n: "Viento Hielo", t: "ice", e: 45, x: true }], sc: { general: 88 }, l: 29, c: 50000 }\n];\nLEAGUE_STATE.super = "ready";\nglobalThis.__F3__ = { grid };`,
+    ctx,
+    { filename: "fase3-test" }
+  );
+
+  ctx.__F3__.grid();
+  assert.match(nodes.grid.innerHTML, /Swampert/, "Debe encontrar Swampert buscando 'Hydro Cannon' en inglés");
+  assert.doesNotMatch(nodes.grid.innerHTML, /Azumarill/, "Sin XL debe excluir Azumarill (l=45.5)");
+  assert.doesNotMatch(nodes.grid.innerHTML, /Dewgong/, "Sin Legacy debe excluir Dewgong");
+  assert.equal(nodes["rk-accessible-note"].hidden, false);
+  assert.match(nodes["rk-accessible-note"].textContent, /Meta Accesible/);
+});

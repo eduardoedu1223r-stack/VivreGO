@@ -223,6 +223,7 @@
   <!-- VISTA RANKING MULTILIGA -->
   <section id="view-ranking" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
+    <h2 id="rk-title" hidden>Ranking PvP</h2>
     <p class="sub" id="rk-desc" style="margin-bottom:4px">Los mejores Pokémon y ataques del meta abierto a 1500 PC.</p>
     <p id="rk-hist-note" class="warn" style="margin:6px 0 10px" hidden></p>
     <div class="ctl">
@@ -231,7 +232,12 @@
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
       <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
+      <label><input type="checkbox" id="rk-no-xl"> Sin XL</label>
+      <label><input type="checkbox" id="rk-low-cost"> 2.º ataque ≤ 50k</label>
+      <label><input type="checkbox" id="rk-no-legacy"> Sin Legacy</label>
     </div>
+    <p id="rk-role-desc" class="rk-role-desc"></p>
+    <p id="rk-accessible-note" class="mu" style="margin:-4px 0 8px" hidden></p>
     <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
     <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
     <details class="box about-rk">

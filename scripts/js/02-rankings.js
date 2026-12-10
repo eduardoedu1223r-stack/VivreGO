@@ -33,7 +33,39 @@ function getLeagueKeys(){
   return base.concat(extras);
 }
 
-function getGroupedLeagueKeys(){
+function getActiveCupsSet(nowMs=Date.now()){
+  const boot=typeof __BOOT__==="object"&&__BOOT__?__BOOT__:{};
+  const manual=Array.isArray(boot.copasActivas)?boot.copasActivas.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().toLowerCase()):[];
+  if(manual.length)return new Set(manual);
+  if(!Array.isArray(boot.rotacionCopas))return null;
+  const active=new Set();
+  boot.rotacionCopas.forEach(tramo=>{
+    if(!tramo||typeof tramo!=="object")return;
+    const ini=Date.parse(tramo.inicio);
+    const fin=Date.parse(tramo.fin);
+    if(!Number.isFinite(ini)||!Number.isFinite(fin))return;
+    if(ini<=nowMs&&nowMs<fin&&Array.isArray(tramo.copas)){
+      tramo.copas.forEach(c=>{
+        if(typeof c==="string"&&c.trim())active.add(c.trim().toLowerCase());
+      });
+    }
+  });
+  return active;
+}
+
+function syncDynamicCupRotation(nowMs=Date.now()){
+  const activeSet=getActiveCupsSet(nowMs);
+  if(!activeSet)return;
+  Object.entries(LEAGUES).forEach(([k,info])=>{
+    if(!info||!info.isCup)return;
+    const isAct=activeSet.has(String(k).toLowerCase());
+    info.active=isAct;
+    info.status=isAct?"activa":"historica";
+  });
+}
+
+function getGroupedLeagueKeys(nowMs=Date.now()){
+  syncDynamicCupRotation(nowMs);
   const keys=getLeagueKeys();
   const main=keys.filter(k=>!(LEAGUES[k]&&LEAGUES[k].isCup));
   const activeCups=keys.filter(k=>Boolean(LEAGUES[k]&&LEAGUES[k].isCup&&LEAGUES[k].active));
@@ -176,6 +208,7 @@ function tagsHtml(p){
   const out=[];
   if(typeof p.i==="string"&&p.i.endsWith("_shadow"))out.push('<span class="tag red">Oscuro (+20 % coste)</span>');
   if(Number(p.l)>40)out.push('<span class="tag red">Necesita Caramelos XL</span>');
+  if(p.c!=null&&Number(p.c)<=50000)out.push('<span class="tag ok">Bajo coste (≤50k)</span>');
   return out.length?" "+out.join(" "):"";
 }
 
@@ -279,16 +312,34 @@ function card(p,rankNum,roleKey,leagueKey){
 
 const RANKING_FILTER_CACHE=new Map();
 
+function getAccessibleFilterFlags(){
+  return{
+    noXl:Boolean($("rk-no-xl")&&$("rk-no-xl").checked),
+    lowCost:Boolean($("rk-low-cost")&&$("rk-low-cost").checked),
+    noLegacy:Boolean($("rk-no-legacy")&&$("rk-no-legacy").checked)
+  };
+}
+
 function getFilteredRankedSlice(lg,role,q,speciesFilter){
   const fullRanked=getRankedList(lg,role);
   const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
-  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}`;
+  const acc=getAccessibleFilterFlags();
+  const accKey=`${acc.noXl?1:0}${acc.lowCost?1:0}${acc.noLegacy?1:0}`;
+  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${accKey}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}`;
   if(RANKING_FILTER_CACHE.has(cacheKey))return RANKING_FILTER_CACHE.get(cacheKey);
-  const matchesQuery=item=>{
-    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
-    return getSearchBlob(item.p).includes(q);
+  const matchesAccessible=p=>{
+    if(acc.noXl&&Number(p.l)>40)return false;
+    if(acc.lowCost&&(p.c==null||Number(p.c)>50000))return false;
+    if(acc.noLegacy&&((p.f&&p.f.x)||(Array.isArray(p.m)&&p.m.some(m=>m&&m.x))))return false;
+    return true;
   };
-  const filtered=(q||speciesFilter)?topSlice.filter(matchesQuery):topSlice;
+  const matchesQuery=item=>{
+    if(!matchesAccessible(item.p))return false;
+    if(speciesFilter)return String(item.p.i||"").toLowerCase()===speciesFilter;
+    return !q||getSearchBlob(item.p).includes(q);
+  };
+  const hasFilter=Boolean(q||speciesFilter||acc.noXl||acc.lowCost||acc.noLegacy);
+  const filtered=hasFilter?topSlice.filter(matchesQuery):topSlice;
   const belowTopMatches=(q||speciesFilter)&&!filtered.length
     ?fullRanked.slice(RANKING_VISIBLE_LIMIT).filter(matchesQuery)
     :[];
@@ -310,6 +361,17 @@ function grid(resetScroll=true){
   }
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
+  const accNote=$("rk-accessible-note");
+  if(accNote){
+    const acc=getAccessibleFilterFlags();
+    if(acc.noXl||acc.lowCost||acc.noLegacy){
+      accNote.textContent="Filtro de Meta Accesible activo: prioriza accesibilidad de recursos sobre el rendimiento teórico máximo.";
+      accNote.hidden=false;
+    }else{
+      accNote.textContent="";
+      accNote.hidden=true;
+    }
+  }
   if(LEAGUE_STATE[lg]==="loading"){
     const hasSsr=$("grid").children.length>0&&Boolean($("grid").querySelector(".row"));
     if(!hasSsr){
@@ -356,6 +418,13 @@ function grid(resetScroll=true){
     }
   }
 
-  $("grid").innerHTML='<p class="mu">Ningún Pokémon coincide o no está incluido en los datos cargados de este formato.</p>';
+  const acc=getAccessibleFilterFlags();
+  const hasAcc=acc.noXl||acc.lowCost||acc.noLegacy;
+  const emptyMsg=(q||speciesFilter)&&hasAcc
+    ?"Ningún Pokémon coincide con tu búsqueda y los filtros de Meta Accesible activos."
+    :hasAcc
+      ?"Ningún Pokémon del Top cumple todos los filtros de Meta Accesible activos."
+      :"Ningún Pokémon coincide o no está incluido en los datos cargados de este formato.";
+  $("grid").innerHTML=`<p class="mu">${emptyMsg}</p>`;
   if(resetScroll)$("grid").scrollTop=0;
 }

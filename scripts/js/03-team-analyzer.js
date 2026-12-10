@@ -203,10 +203,16 @@ function buildTeamShareUrl(){
   const lg=$("tleague").value,list=DATA[lg]||[];
   const ids=TEAM_SEL.filter(v=>v!=null);
   if(ids.length<3||new Set(ids).size<3)return"";
-  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
   if(T.length<3)return"";
+  const slugs=T.map(p=>p.i).join(",");
+  if(typeof location!=="undefined"&&(location.protocol==="http:"||location.protocol==="https:")){
+    const origin=location.origin&&location.origin!=="null"?location.origin:"https://vivrego.eduardoedu1223r.workers.dev";
+    const lgParam=lg&&lg!=="super"?`&league=${encodeURIComponent(lg)}`:"";
+    return `${origin}/analizador-equipos/?team=${slugs}${lgParam}`;
+  }
   const baseUrl=location.href.split("#")[0];
-  return `${baseUrl}#equipo=${lg}:${T.map(p=>p.i).join(",")}`;
+  return `${baseUrl}#equipo=${lg}:${slugs}`;
 }
 function rrect(ctx,x,y,w,h,r){
   const rad=Math.min(r,w/2,h/2);
@@ -255,7 +261,7 @@ async function downloadTeamPng(btn){
   const lg=$("tleague").value,list=DATA[lg]||[];
   const ids=TEAM_SEL.filter(v=>v!=null);
   if(ids.length<3||new Set(ids).size<3)return;
-  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
   if(T.length<3)return;
 
   const prevTxt=btn?btn.textContent:"";
@@ -1129,7 +1135,7 @@ function renderReplacementComparePanel(slot,candIdx){
     panel.replaceChildren();
     return;
   }
-  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
   if(T.length<3||!T[slot]){
     panel.hidden=true;
     panel.replaceChildren();
@@ -1176,6 +1182,42 @@ function renderReplacementComparePanel(slot,candIdx){
   panel.hidden=false;
 }
 
+let TEAM_MOVE_OVERRIDES=[{},{},{}];
+function getSpeciesMovePoolFromDex(speciesId){
+  if(!Array.isArray(DEX)||!speciesId)return{fast:[],charged:[]};
+  const row=DEX.find(r=>Array.isArray(r)&&r[0]===speciesId);
+  if(!row||!Array.isArray(row[5]))return{fast:[],charged:[]};
+  const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  const toMoveObj=mid=>{
+    if(typeof mid!=="string"||!mid)return null;
+    const info=mvMap[mid];
+    return info?Object.assign({id:mid},info):null;
+  };
+  const fast=(Array.isArray(row[5][0])?row[5][0]:[]).map(toMoveObj).filter(Boolean);
+  const charged=(Array.isArray(row[5][1])?row[5][1]:[]).map(toMoveObj).filter(Boolean);
+  return{fast,charged};
+}
+function getTeamMonWithMoves(mon,slot){
+  if(!mon||typeof mon!=="object")return mon;
+  const ov=(TEAM_MOVE_OVERRIDES&&TEAM_MOVE_OVERRIDES[slot])||{};
+  const pool=getSpeciesMovePoolFromDex(mon.i);
+  let fast=mon.f;
+  if(ov.f&&pool.fast.length){
+    const found=pool.fast.find(m=>m.n===ov.f);
+    if(found)fast=found;
+  }
+  const baseCharged=Array.isArray(mon.m)?mon.m:[];
+  const charged=baseCharged.map((m,idx)=>{
+    const key=idx===0?"c0":"c1";
+    if(ov[key]&&pool.charged.length){
+      const found=pool.charged.find(cm=>cm.n===ov[key]);
+      if(found)return found;
+    }
+    return m;
+  });
+  return Object.assign({},mon,{f:fast,m:charged});
+}
+
 function team(){
   const lg=$("tleague").value,o=$("res");
   if(LEAGUE_STATE[lg]==="loading"){
@@ -1217,21 +1259,28 @@ function team(){
     return;
   }
 
-  const T=ids.map(idx=>list[idx]).filter(Boolean);
+  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
   if(T.length<3){o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Elige tres Pokémon distintos para ver el análisis.</p>`;return}
   if(DEX_STATE==="idle"||DEX_STATE==="loading"){
     ensureDex().then(()=>{if(!$("view-equipo").hidden&&TEAM_SEL.filter(v=>v!=null).length===3)team()}).catch(()=>{});
   }
   const L=a=>a.map(t=>esc(TN[t]||t)).join(", ");
 
-  const shareBarHtml=`<div class="box share-bar"><span class="mu" style="margin:0"><strong>Compartir equipo:</strong> guarda el enlace directo o exporta una tarjeta visual.</span><div class="share-actions"><button type="button" class="btn-sm" data-copy-team="1">Copiar enlace</button><button type="button" class="btn-sm" data-download-png="1">Descargar tarjeta PNG</button></div></div>`;
+  const shareBarHtml=`<div class="box share-bar"><span class="mu" style="margin:0"><strong>Compartir equipo:</strong> guarda el enlace directo o exporta una tarjeta visual.</span><div class="share-actions"><button type="button" class="btn-sm" data-copy-team="1">Copiar enlace del equipo</button><button type="button" class="btn-sm" data-download-png="1">Descargar tarjeta PNG</button></div></div>`;
 
-  const memberCards=ids.map(idx=>{
-    const p=list[idx],rk=idx+1;
+  const memberCards=ids.map((idx,slotPos)=>{
+    const p=T[slotPos],rk=idx+1;
     const er=evaluateMemberEnergyAndRole(p);
     const eptTxt=`${er.ept.toLocaleString("es")} E/turno`+(er.turnsToFirst>0?` · 1.º cargado en ${er.turnsToFirst}t`:"");
     const roleChips=`<div class="tm-role-row"><span class="tag ok">${esc(er.primaryRole)}</span><span class="tag">${esc(er.secondaryRole)}</span><span class="tag ${esc(er.energyTone)}" title="${esc(eptTxt)}">${esc(er.energyLabel)} (${esc(eptTxt)})</span></div>`;
-    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div>${roleChips}<div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(p.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${p.m.map(pill).join("")}</div></article>`;
+    const pool=getSpeciesMovePoolFromDex(p.i);
+    const fastSel=pool.fast.length>1
+      ?`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="f" aria-label="Ataque rápido de ${esc(p.n)}">${pool.fast.map(m=>`<option value="${esc(m.n)}"${p.f&&m.n===p.f.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`
+      :pill(p.f);
+    const chargedSel=pool.charged.length>1&&p.m.length
+      ?p.m.map((cm,cIdx)=>`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="c${cIdx}" aria-label="Ataque cargado ${cIdx+1} de ${esc(p.n)}">${pool.charged.map(m=>`<option value="${esc(m.n)}"${cm&&m.n===cm.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`).join("")
+      :p.m.map(pill).join("");
+    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div>${roleChips}<div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${fastSel}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${chargedSel}</div></article>`;
   }).join("");
 
   const fastMoves=T.map(p=>p.f).filter(Boolean);

@@ -6,5 +6,15 @@
   Cache-Control: public, max-age=0, must-revalidate
 /data/dex.json
   Cache-Control: public, max-age=300, must-revalidate
+/data/eventos.json
+  Cache-Control: public, max-age=300, must-revalidate
+/data/liga_*.json
+  Cache-Control: public, max-age=300, must-revalidate
+/data/meta_teams.json
+  Cache-Control: public, max-age=300, must-revalidate
+/data/formatos.json
+  Cache-Control: public, max-age=300, must-revalidate
+/data/moves_meta.json
+  Cache-Control: public, max-age=300, must-revalidate
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

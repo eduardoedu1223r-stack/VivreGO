@@ -1,11 +1,13 @@
 const __BOOT__=(typeof window!=="undefined"&&window.__VIVREGO_BOOT__)||{};
 const DATA_TS=__BOOT__.ts||"__TS__";
+const BUILD_HASH=__BOOT__.buildHash||DATA_TS;
 const DATA_BASE=__BOOT__.dataBase!==undefined?__BOOT__.dataBase:"__DATA_BASE__";
 const INIT_VIEW=__BOOT__.initView||"__INIT_VIEW__";
 const DATA={};
 const EXTRA_LEAGUES=__BOOT__.extraLeagues||/*__LEAGUE_META__*/{};
 const PVPOKE_META=__BOOT__.pvpokeMeta||/*__PVPOKE_META__*/{};
 let META_TEAMS={};
+let MOVES_META={};
 let EVENTS=[];
 let DEX=[];
 
@@ -20,11 +22,33 @@ function debounce(fn,wait=140){
   return debounced;
 }
 const SEARCH_INDEX_CACHE=new WeakMap();
+function resolvePokemonSheetHref(speciesId){
+  const baseId=String(speciesId||"").trim().toLowerCase().replace(/(?:_shadow|-shadow)$/,"");
+  return baseId?`/pokemon/${encodeURIComponent(baseId)}/`:"/liga-super/";
+}
+
 function getSearchBlob(p){
   if(!p||typeof p!=="object")return"";
   let cached=SEARCH_INDEX_CACHE.get(p);
   if(cached===undefined){
-    cached=norm((p.n||"")+" "+tn(Array.isArray(p.t)?p.t:[]));
+    const parts=[p.n||"",tn(Array.isArray(p.t)?p.t:[])];
+    if(p.f&&p.f.n)parts.push(p.f.n);
+    if(Array.isArray(p.m))p.m.forEach(m=>{if(m&&m.n)parts.push(m.n);});
+    if(Array.isArray(DEX)&&p.i){
+      const dRow=DEX.find(x=>Array.isArray(x)&&x[0]===p.i);
+      if(dRow&&typeof dRow[7]==="string"&&dRow[7])parts.push(dRow[7]);
+    }
+    if(typeof MOVES_META==="object"&&MOVES_META){
+      const mvVals=Object.values(MOVES_META);
+      const addEn=mv=>{
+        if(!mv||!mv.n)return;
+        const found=mvVals.find(x=>x&&x.n===mv.n&&x.en);
+        if(found&&found.en)parts.push(found.en);
+      };
+      addEn(p.f);
+      if(Array.isArray(p.m))p.m.forEach(addEn);
+    }
+    cached=norm(parts.join(" "));
     SEARCH_INDEX_CACHE.set(p,cached);
   }
   return cached;
@@ -115,7 +139,7 @@ function isExpectedDataShape(relUrl,data){
    más caché LRU con las últimas 3 copas temáticas visitadas. */
 const BASE_PERSIST_REL_URLS=new Set(["data/dex.json","data/eventos.json","data/meta_teams.json","data/liga_super.json","data/liga_ultra.json","data/liga_master.json"]);
 const MAX_CACHED_CUPS=3;
-const CUP_LRU_KEY=`vivrego:${DATA_TS}:cup_lru`;
+const CUP_LRU_KEY=`vivrego:${BUILD_HASH}:cup_lru`;
 const isCupRelUrl=relUrl=>typeof relUrl==="string"&&/^data\/liga_[A-Za-z0-9_-]+\.json$/.test(relUrl)&&!BASE_PERSIST_REL_URLS.has(relUrl);
 const isPersistable=relUrl=>BASE_PERSIST_REL_URLS.has(relUrl)||isCupRelUrl(relUrl);
 function isQuotaError(err){
@@ -254,7 +278,7 @@ function fetchJson(relUrl,opts={}){
     ?(forceReload?`?v=${encodeURIComponent(dexVer||"r")}&cb=${Date.now()}`:(dexVer?`?v=${encodeURIComponent(dexVer)}`:""))
     :"";
   const url=resolveDataRoot()+relUrl+qs;
-  const storageKey=`vivrego:${DATA_TS}:${relUrl}`;
+  const storageKey=`vivrego:${BUILD_HASH}:${relUrl}`;
   if(forceReload){
     FETCH_CACHE.delete(url);
     try{localStorage.removeItem(storageKey)}catch(_){}
@@ -395,7 +419,7 @@ function retryDex(){
   for(const k of Array.from(FETCH_CACHE.keys())){
     if(k.includes("data/dex.json"))FETCH_CACHE.delete(k);
   }
-  try{localStorage.removeItem(`vivrego:${DATA_TS}:data/dex.json`)}catch(_){}
+  try{localStorage.removeItem(`vivrego:${BUILD_HASH}:data/dex.json`)}catch(_){}
   refreshDexDependentViews();
   ensureDex({forceReload:true}).catch(()=>{});
 }
@@ -406,8 +430,9 @@ function loadInitialEventsAndMeta(){
   render();news();tick();
   Promise.allSettled([
     fetchJson("data/eventos.json"),
-    fetchJson("data/meta_teams.json")
-  ]).then(([evRes,mtRes])=>{
+    fetchJson("data/meta_teams.json"),
+    fetchJson("data/moves_meta.json")
+  ]).then(([evRes,mtRes,mvRes])=>{
     if(seq!==EVENTS_LOAD_SEQ)return;
     if(evRes.status==="fulfilled"&&Array.isArray(evRes.value)){
       EVENTS=evRes.value;
@@ -417,10 +442,16 @@ function loadInitialEventsAndMeta(){
     }
     render();news();tick();
 
+    let needTeamRefresh=false;
     if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){
       META_TEAMS=mtRes.value;
-      if(!$("view-equipo").hidden)team();
+      needTeamRefresh=true;
     }
+    if(mvRes&&mvRes.status==="fulfilled"&&mvRes.value&&typeof mvRes.value==="object"&&!Array.isArray(mvRes.value)){
+      MOVES_META=mvRes.value;
+      needTeamRefresh=true;
+    }
+    if(needTeamRefresh&&$("view-equipo")&&!$("view-equipo").hidden&&typeof team==="function")team();
   });
 }
 

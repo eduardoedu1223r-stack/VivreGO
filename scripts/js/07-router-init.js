@@ -4,7 +4,10 @@ const PATH_TO_VIEW={
   "/calculadora-iv":{view:"iv",league:null},
   "/analizador-equipos":{view:"equipo",league:null},
   "/calculadora-tipos":{view:"tipos",league:null},
-  "/calendario-eventos":{view:"calendario",league:null}
+  "/calendario-eventos":{view:"calendario",league:null},
+  "/liga-super":{view:"ranking",league:"super"},
+  "/liga-ultra":{view:"ranking",league:"ultra"},
+  "/liga-master":{view:"ranking",league:"master"}
 };
 const VIEW_TO_PATH={
   inicio:"/",
@@ -39,8 +42,14 @@ function parseHashParams(qStr){
   });
   return out;
 }
+function normSpeciesId(id){
+  return String(id||"").trim().toLowerCase().replace(/-/g,"_");
+}
 function route(){
   const rawFull=(location.hash||"").replace(/^#/,"");
+  if(!rawFull&&typeof location!=="undefined"&&(location.pathname.startsWith("/pokemon/")||location.pathname.startsWith("/guias/")||location.pathname.startsWith("/cambios-temporada/"))){
+    return;
+  }
   const qMark=rawFull.indexOf("?");
   const rawPath=(qMark>=0?rawFull.slice(0,qMark):rawFull);
   const queryParams=parseHashParams(qMark>=0?rawFull.slice(qMark+1):"");
@@ -127,6 +136,7 @@ function route(){
   });
   ACTIVE_VIEW=view;
   syncPageHeading(view,leagueFromHash||ACTIVE_RANKING_LEAGUE);
+  syncPageSeoMeta(view,leagueFromHash||ACTIVE_RANKING_LEAGUE);
   const navTarget=view==="copas"?"ranking":view;
   document.querySelectorAll("nav a[data-nav]").forEach(a=>{
     if(a.dataset.nav===navTarget)a.setAttribute("aria-current","page");
@@ -155,6 +165,18 @@ function route(){
   }else if(view==="copas"){
     renderAllCupsDirectory();
   }else if(view==="equipo"){
+    const searchStr=typeof location!=="undefined"&&location.search?location.search:"";
+    const spParams=parseHashParams(searchStr.replace(/^\?/,""));
+    if(!sharedTeamSpec&&!invalidSharedLink&&typeof spParams.team==="string"&&spParams.team.trim()){
+      const qIds=spParams.team.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+      const qLg=String(spParams.league||"super").trim().toLowerCase();
+      if(qIds.length===3&&new Set(qIds).size===3){
+        const matchedLg=Object.keys(LEAGUES).find(k=>k.toLowerCase()===qLg)||"super";
+        sharedTeamSpec={lg:matchedLg,ids:qIds};
+      }else{
+        invalidSharedLink=true;
+      }
+    }
     if(invalidSharedLink){
       TEAM_SEL=[null,null,null];
       [0,1,2].forEach(i=>{$("t"+i).value="";closeTeamDropdown(i)});
@@ -178,6 +200,9 @@ function route(){
         });
       }
     }else{
+      const searchStr=typeof location!=="undefined"&&location.search?location.search:"";
+      const spParams=parseHashParams(searchStr.replace(/^\?/,""));
+      const addId=(spParams.add||"").trim().toLowerCase();
       const lg=$("tleague").value;
       [0,1,2].forEach(i=>{
         const idx=TEAM_SEL[i];
@@ -195,9 +220,19 @@ function route(){
       ensureLeague(lg)
         .then(()=>{
           if($("tleague").value!==lg)return;
+          const list=DATA[lg]||[];
+          if(addId){
+            const addNorm=normSpeciesId(addId);
+            const addIdx=list.findIndex(p=>p&&p.i&&normSpeciesId(p.i)===addNorm);
+            if(addIdx>=0&&!TEAM_SEL.includes(addIdx)){
+              const freeSlot=TEAM_SEL.findIndex(v=>v==null);
+              const dst=freeSlot>=0?freeSlot:0;
+              TEAM_SEL[dst]=addIdx;
+            }
+          }
           [0,1,2].forEach(i=>{
             const idx=TEAM_SEL[i];
-            if(idx!=null&&DATA[lg]&&DATA[lg][idx])$("t"+i).value=DATA[lg][idx].n;
+            if(idx!=null&&list[idx])$("t"+i).value=list[idx].n;
           });
           updateTeamClearButtons();
           team();
@@ -223,10 +258,28 @@ function route(){
           .then(()=>{if(!$("view-iv").hidden)applySharedIvSpec(sharedIvSpec,queryParams)})
           .catch(()=>{});
       }
-    }else if(DEX_STATE==="ready")ivcalc();
-    else{
-      ivcalc();
-      ensureDex().then(()=>{if(!$("view-iv").hidden)ivcalc();}).catch(()=>{});
+    }else{
+      const searchStr=typeof location!=="undefined"&&location.search?location.search:"";
+      const spParams=parseHashParams(searchStr.replace(/^\?/,""));
+      const pkQuery=(spParams.pokemon||"").trim().toLowerCase();
+      if(DEX_STATE==="ready"){
+        if(pkQuery){
+          const pkNorm=normSpeciesId(pkQuery);
+          const match=DEX.find(x=>normSpeciesId(x[0])===pkNorm);
+          if(match){SEL_ID=match[0];$("dq").value=match[1];}
+        }
+        ivcalc();
+      }else{
+        ivcalc();
+        ensureDex().then(()=>{
+          if(pkQuery){
+            const pkNorm=normSpeciesId(pkQuery);
+            const match=DEX.find(x=>normSpeciesId(x[0])===pkNorm);
+            if(match){SEL_ID=match[0];$("dq").value=match[1];}
+          }
+          if(!$("view-iv").hidden)ivcalc();
+        }).catch(()=>{});
+      }
     }
   }else if(view==="inicio"){
     renderHomeRankings();
@@ -241,7 +294,8 @@ function applySharedTeamIds(lg,spIds,listArg=null){
   const missingIds=[];
 
   spIds.forEach(sid=>{
-    const idx=list.findIndex(p=>p&&String(p.i||"").toLowerCase()===sid);
+    const sidNorm=normSpeciesId(sid);
+    const idx=list.findIndex(p=>p&&normSpeciesId(p.i)===sidNorm);
     if(idx>=0){
       matchedIndices.push({idx,mon:list[idx]});
     }else{
@@ -314,6 +368,63 @@ function syncPageHeading(view,lg){
   if(VIEW_H1[view])h1.textContent=VIEW_H1[view];
 }
 
+const VIEW_SEO={
+  inicio:{
+    title:"VivreGO — Eventos, IV y Rankings PvP de Pokémon GO",
+    desc:"Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings."
+  },
+  iv:{
+    title:"Calculadora de Rango IV PvP para Pokémon GO — VivreGO",
+    desc:"Calcula el puesto exacto (#1 a #4096), nivel, PC y producto de estadísticas en Liga Súper, Ultra y Master para Pokémon GO."
+  },
+  equipo:{
+    title:"Analizador de Equipos PvP para Pokémon GO — VivreGO",
+    desc:"Evalúa cobertura de ataques rápidos y cargados, debilidades compartidas, amenazas 1v1 del meta y sugerencias de reemplazo."
+  },
+  tipos:{
+    title:"Calculadora de Tipos y Debilidades en Pokémon GO — VivreGO",
+    desc:"Consulta multiplicadores defensivos y ofensivos exactos (×2,56, ×1,60, ×0,625, ×0,39, ×0,24) y compara combinaciones de tipos."
+  },
+  calendario:{
+    title:"Calendario de Eventos de Pokémon GO — VivreGO",
+    desc:"Consulta fechas, horarios locales o globales, bonificaciones, ataques destacados y exporta eventos .ics para Pokémon GO."
+  },
+  copas:{
+    title:"Copas y Ligas PvP de Pokémon GO — VivreGO",
+    desc:"Directorio de ligas principales, copas activas y formatos históricos de Pokémon GO PvP."
+  }
+};
+function syncPageSeoMeta(view,lg){
+  if(typeof document==="undefined")return;
+  let title="",desc="",pathRel="/";
+  if(view==="ranking"){
+    const key=lg||ACTIVE_RANKING_LEAGUE||"super";
+    const info=LEAGUES[key];
+    title=`${info?info.label:"Ranking PvP"} — Ranking PvP · VivreGO`;
+    desc=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
+    pathRel=(info&&info.isCup)?`/copa-${key}/`:(["super","ultra","master"].includes(key)?`/liga-${key}/`:`/#ranking-${key}`);
+  }else{
+    const meta=VIEW_SEO[view]||VIEW_SEO.inicio;
+    title=meta.title;
+    desc=meta.desc;
+    pathRel=getCanonicalPathnameForView(view)||(view==="copas"?"/#copas":"/");
+  }
+  if(title)document.title=title;
+  const setMeta=(sel,val)=>{
+    const el=document.querySelector(sel);
+    if(el&&val)el.setAttribute(el.tagName==="LINK"?"href":"content",val);
+  };
+  const origin=(typeof location!=="undefined"&&location.origin&&location.origin!=="null")?location.origin:"https://vivrego.eduardoedu1223r.workers.dev";
+  const absUrl=origin+pathRel;
+  setMeta('link[rel="canonical"]',absUrl);
+  setMeta('meta[name="description"]',desc);
+  setMeta('meta[property="og:title"]',title);
+  setMeta('meta[property="og:description"]',desc);
+  setMeta('meta[property="og:url"]',absUrl);
+  setMeta('meta[name="twitter:title"]',title);
+  setMeta('meta[name="twitter:description"]',desc);
+}
+
 function resolveSiteHref(rawHref){
   const base=(DATA_BASE&&DATA_BASE!=="__DATA_BASE__")?String(DATA_BASE).trim():"";
   if(!base)return rawHref;
@@ -342,6 +453,7 @@ if(DATA_BASE&&DATA_BASE!=="__DATA_BASE__"){
 }
 const debouncedGrid=debounce(()=>grid(true),120);
 const debouncedCups=debounce(renderAllCupsDirectory,120);
+["rk-no-xl","rk-low-cost","rk-no-legacy"].forEach(id=>bindEl(id,"onchange",()=>grid(true)));
 bindEl("cup-q","oninput",debouncedCups);
 bindEl("rfmt","onchange",()=>{
   const rfmtEl=$("rfmt");
@@ -523,6 +635,16 @@ bindEl("res","onclick",e=>{
 bindEl("res","onchange",e=>{
   const t=e.target;
   if(!t)return;
+  const mvSel=t.closest?t.closest("[data-team-move]"):null;
+  if(mvSel){
+    const slot=Number(mvSel.dataset.teamMove),kind=mvSel.dataset.moveKind;
+    if(Number.isInteger(slot)&&slot>=0&&slot<3&&kind){
+      if(!TEAM_MOVE_OVERRIDES[slot])TEAM_MOVE_OVERRIDES[slot]={};
+      TEAM_MOVE_OVERRIDES[slot][kind]=mvSel.value;
+      team();
+    }
+    return;
+  }
   if(t.id==="sug-target"){
     SUG_REPLACE_SLOT=Number(t.value);
     team();

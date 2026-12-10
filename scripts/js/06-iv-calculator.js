@@ -51,8 +51,9 @@ function pick(q){
   q=norm(q.trim());
   if(!q)return[];
   const N=x=>norm(x[1]);
-  const starts=DEX.filter(x=>N(x).startsWith(q));
-  const contains=DEX.filter(x=>!N(x).startsWith(q)&&N(x).includes(q));
+  const E=x=>norm(x[7]||"");
+  const starts=DEX.filter(x=>N(x).startsWith(q)||(E(x)&&E(x).startsWith(q)));
+  const contains=DEX.filter(x=>!N(x).startsWith(q)&&!(E(x)&&E(x).startsWith(q))&&(N(x).includes(q)||(E(x)&&E(x).includes(q))));
   return starts.concat(contains).slice(0,10);
 }
 function closeDropdown(){
@@ -178,7 +179,8 @@ function ivcalc(){
   const top=($("xl").checked?50:40)+($("bb").checked?1:0);
   const belowFloor=v.some(n=>n<miniv);
   const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
-  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${esc(x[1])}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${safeNum(x[2])} / ${safeNum(x[3])} / ${safeNum(x[4])}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span><button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button></div></div>`;
+  const evalHref=typeof resolveSiteHref==="function"?resolveSiteHref(`/analizador-equipos/?add=${encodeURIComponent(x[0])}`):`/analizador-equipos/?add=${encodeURIComponent(x[0])}`;
+  const summaryHtml=`<div class="box iv-summary"><span class="iv-summary-name">${esc(x[1])}</span><div class="iv-badges"><span class="iv-chip">Base: <strong>${safeNum(x[2])} / ${safeNum(x[3])} / ${safeNum(x[4])}</strong></span><span class="iv-chip">IV: <strong>${v.join("/")} · ${raw} %</strong></span><span class="iv-chip">Tope: <strong>Nv. ${lv(top)}</strong>${miniv>0?` · Mín. ${miniv}`:""}</span><button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button><a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a></div></div>`;
   const box=(t,cap,lgKey)=>{
     const r=league(s,cap,v,top,miniv);
     if(!r)return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3></div><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>`;
@@ -203,7 +205,7 @@ function ivcalc(){
       :`#1${miniv>0?` (mín. ${miniv})`:""}: <strong>${b.a}/${b.d}/${b.h}</strong> · Nv. ${lv(b.l)} · ${fmt(b.cp)} PC (${fmtD(mA-bA)} Atq · ${fmtD(mD-bD)} Def · ${fmtI(mH-bH)} PS)`;
     return `<div class="box" data-iv-lg="${esc(lgKey)}"><div class="lg-head"><h3>${esc(t)}</h3><span class="lg-cap">Nv. ${lv(m.l)} · ${fmt(m.cp)} PC${lvlExtra}</span></div><div class="lg-rank-row"><span class="lg-rank">#${fmt(r.rank)} <small>de ${fmt(r.n)}</small></span><span class="lg-pct${isTop?" top":""}">${pctTxt} %</span></div><div class="iv-bar" aria-hidden="true"><span class="${isTop?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><p class="iv-explain">${explainLine}</p><div class="stat-trio"><div class="stat-cell"><span>Ataque</span><b>${fmt1(mA)}</b></div><div class="stat-cell"><span>Defensa</span><b>${fmt1(mD)}</b></div><div class="stat-cell"><span>PS</span><b>${mH}</b></div></div><p class="lg-meta">Producto de estadísticas: <strong>${fmtProdK(m.p)}</strong> (#1: ${fmtProdK(b.p)})</p><p class="lg-meta">${diffLine}</p><p class="lg-meta"><button type="button" class="btn-sm" data-copy-iv="${esc(lgKey)}">Copiar enlace (${esc(lgKey[0].toUpperCase()+lgKey.slice(1))})</button></p>${topTableHtml(r.top,b.p)}</div>`;
   };
-  o.innerHTML=`${summaryHtml}${warnHtml}<div class="three">${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
+  o.innerHTML=`${summaryHtml}${warnHtml}<div class="two">${box("Copa Chica (500 PC)",500,"little")}${box("Liga Super (1500 PC)",1500,"super")}${box("Liga Ultra (2500 PC)",2500,"ultra")}${masterBox(s,v,top,miniv)}</div>`;
   if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
     const guide=document.createElement("details");
     guide.className="box iv-guide";
@@ -233,7 +235,7 @@ function ivcalc(){
   highlightIvLeagueCard(LAST_ACTIVE_IV_LG,false);
 }
 let LAST_ACTIVE_IV_LG="super";
-const VALID_IV_LGS=["super","ultra","master"];
+const VALID_IV_LGS=["little","super","ultra","master"];
 function normalizeIvLeague(lg){
   if(!lg)return null;
   const low=String(lg).trim().toLowerCase();
