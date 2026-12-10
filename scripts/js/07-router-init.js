@@ -241,6 +241,7 @@ function route(){
     }
   }else if(view==="tipos"){
     renderTypes();
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
     ensureLeague(TYPES_LEAGUE)
       .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
       .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
@@ -525,6 +526,21 @@ bindEl("types-res","onclick",e=>{
     ensureLeague(TYPES_LEAGUE)
       .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
       .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+    return;
+  }
+  const tpRun=e.target.closest("[data-tp-cmp-run]");
+  if(tpRun){
+    TYPES_SPECIES_CMP=[0,1,2].map(i=>($(`tp-sp-${i}`)&&$(`tp-sp-${i}`).value)||"");
+    TYPES_SPECIES_CMP_OPEN=true;
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
+    renderTypes();
+    return;
+  }
+  const sumEl=e.target.closest("#tp-species-cmp > summary");
+  if(sumEl){
+    const det=sumEl.parentElement;
+    if(det)TYPES_SPECIES_CMP_OPEN=!det.open;
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
   }
 });
 bindEl("cal-filters","onclick",e=>{

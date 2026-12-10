@@ -2,6 +2,96 @@
 let TYPES_LEAGUE="super";
 let TYPES_MODE="def";
 let TYPES_COMPARE_OPEN=false;
+let TYPES_SPECIES_CMP=["","",""];
+let TYPES_SPECIES_CMP_OPEN=false;
+let TYPES_OPEN_LEAGUES_PROMISE=null;
+
+function ensureOpenLeaguesForTypes(){
+  if(TYPES_OPEN_LEAGUES_PROMISE)return TYPES_OPEN_LEAGUES_PROMISE;
+  const tasks=[];
+  if(typeof ensureLeague==="function"){
+    ["super","ultra","master"].forEach(k=>{
+      if(typeof LEAGUE_STATE!=="undefined"&&LEAGUE_STATE[k]!=="ready"){
+        tasks.push(ensureLeague(k).catch(()=>null));
+      }
+    });
+  }
+  if(typeof ensureDex==="function"&&typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"){
+    tasks.push(ensureDex().catch(()=>null));
+  }
+  TYPES_OPEN_LEAGUES_PROMISE=Promise.all(tasks).then(()=>{
+    if(typeof $==="function"&&$("view-tipos")&&!$("view-tipos").hidden){
+      renderTypes();
+    }
+  });
+  return TYPES_OPEN_LEAGUES_PROMISE;
+}
+
+function hasStaticPokemonPage(sid){
+  if(!sid||typeof DEX==="undefined"||!Array.isArray(DEX))return false;
+  const baseSid=String(sid).replace(/(?:_shadow|-shadow)$/,"");
+  const row=DEX.find(r=>Array.isArray(r)&&(r[0]===sid||r[0]===baseSid));
+  return Boolean(row&&row[8]===1);
+}
+
+function resolveDexSpeciesForTypes(query){
+  const q=String(query||"").trim();
+  if(!q||typeof DEX==="undefined"||!Array.isArray(DEX))return null;
+  const low=q.toLowerCase();
+  const nq=typeof norm==="function"?norm(q):low;
+  return DEX.find(r=>Array.isArray(r)&&(String(r[0]).toLowerCase()===low||String(r[1]).toLowerCase()===low))
+    ||DEX.find(r=>Array.isArray(r)&&((typeof norm==="function"?norm(r[1]):String(r[1]).toLowerCase()).includes(nq)||String(r[0]).toLowerCase().includes(low)))
+    ||null;
+}
+
+function getFeaturedPvpByTypes(mode,combo){
+  const isAtk=mode==="atk";
+  const openLgs=[["super","Super"],["ultra","Ultra"],["master","Master"]];
+  const byBase=new Map();
+  openLgs.forEach(([lgKey,lgLbl])=>{
+    const list=typeof getRankedList==="function"?getRankedList(lgKey,"general"):[];
+    list.forEach(({p,rk})=>{
+      if(!p||!Array.isArray(p.t))return;
+      const matches=isAtk
+        ?combo.some(ct=>mx(ct,p.t)<1)
+        :(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)));
+      if(!matches)return;
+      const baseId=String(p.i).replace(/(?:_shadow|-shadow)$/,"");
+      if(!byBase.has(baseId)){
+        byBase.set(baseId,{p,bestRk:rk,bestLg:lgKey,ranks:{}});
+      }
+      const entry=byBase.get(baseId);
+      if(!entry.ranks[lgKey]||rk<entry.ranks[lgKey]){
+        entry.ranks[lgKey]={rk,lbl:lgLbl};
+      }
+      if(rk<entry.bestRk){
+        entry.bestRk=rk;
+        entry.bestLg=lgKey;
+        entry.p=p;
+      }
+    });
+  });
+  return Array.from(byBase.values())
+    .sort((a,b)=>a.bestRk-b.bestRk)
+    .slice(0,8);
+}
+
+function compareSpeciesDefense(speciesList){
+  const valid=speciesList
+    .map(q=>resolveDexSpeciesForTypes(q))
+    .filter(Boolean)
+    .slice(0,3);
+  if(valid.length<2)return null;
+  const rows=TY.map(atkType=>({
+    atkType,
+    cells:valid.map(row=>{
+      const types=Array.isArray(row[6])&&row[6].length?row[6]:["normal"];
+      const mult=mx(atkType,types);
+      return{mult,info:classifyTypeMultiplier(mult)};
+    })
+  }));
+  return{species:valid,rows};
+}
 
 function typeDomEl(tag,props={},...children){
   const node=document.createElement(tag);
@@ -287,32 +377,38 @@ function renderTypes(){
       typeDomEl("button",{type:"button",className:"btn-sm",dataset:{retryLeague:lg},text:"Reintentar"})
     );
   }else{
-    const generalRanked=getRankedList(lg,"general");
-    const matches=generalRanked
-      .filter(({p})=>isAtk?combo.some(ct=>mx(ct,p.t)<1):(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct))))
-      .slice(0,5);
-    if(matches.length){
-      topBodyNode=typeDomEl("div",{className:"type-top-list"},matches.map(({p,rk})=>{
-        const gen=p.sc&&p.sc.general!=null?String(p.sc.general):"–";
-        const ini=p.sc&&p.sc.inicios!=null?String(p.sc.inicios):"–";
-        const cer=p.sc&&p.sc.cerradores!=null?String(p.sc.cerradores):"–";
-        const href=resolveSiteHref(`#ranking-${encodeURIComponent(lg)}?q=${encodeURIComponent(p.n)}&species=${encodeURIComponent(p.i)}`);
-        const beyondBadge=rk>RANKING_PAGE_SIZE?typeDomEl("span",{className:"tag",text:`Fuera del Top ${RANKING_PAGE_SIZE}`}):null;
+    const featured=getFeaturedPvpByTypes(TYPES_MODE,combo);
+    if(featured.length){
+      topBodyNode=typeDomEl("div",{className:"type-top-list"},featured.map(({p,bestRk,bestLg,ranks})=>{
+        const prof=evaluateTypeProfile("def",p.t[0],p.t[1]||"");
+        const dblWks=prof.groups.find(g=>g.key==="dblWk")?.types||[];
+        const resList=[
+          ...(prof.groups.find(g=>g.key==="trpRes")?.types||[]),
+          ...(prof.groups.find(g=>g.key==="dblRes")?.types||[]),
+          ...(prof.groups.find(g=>g.key==="res")?.types||[])
+        ].slice(0,4);
+        const rankBadges=Object.entries(ranks).map(([k,v])=>typeDomEl("span",{className:"tag",text:`${v.lbl} #${v.rk}`}));
+        const baseId=String(p.i).replace(/(?:_shadow|-shadow)$/,"");
+        const canLinkStatic=hasStaticPokemonPage(baseId);
+        const rkHref=resolveSiteHref(`#ranking-${encodeURIComponent(bestLg)}?q=${encodeURIComponent(p.n)}&species=${encodeURIComponent(p.i)}`);
+        const actionRow=typeDomEl("div",{className:"tp-item-actions"},
+          canLinkStatic?typeDomEl("a",{href:resolveSiteHref(`/pokemon/${encodeURIComponent(baseId)}/`),className:"btn-sm",style:{textDecoration:"none"},text:"Ficha PvP →"}):null,
+          typeDomEl("a",{href:rkHref,className:"btn-sm",style:{textDecoration:"none"},text:"Ver en Ranking →"})
+        );
         return typeDomEl("div",{className:"type-top-item"},
           typeDomEl("div",{className:"type-top-info"},
             typeDomEl("div",{className:"pills"},
-              typeDomEl("span",{className:"tm-rk",text:`#${rk}`}),
+              typeDomEl("span",{className:"tm-rk",text:`#${bestRk}`}),
               typeDomEl("strong",{text:p.n}),
-              beyondBadge,
-              p.t.map(buildTypePillNode)
+              p.t.map(buildTypePillNode),
+              rankBadges
             ),
             typeDomEl("p",{className:"mu",style:{marginTop:"4px"}},
-              "General: ",typeDomEl("strong",{text:gen}),
-              " · Inicio: ",typeDomEl("strong",{text:ini}),
-              " · Cerrador: ",typeDomEl("strong",{text:cer})
+              "Resiste: ",typeDomEl("strong",{text:resList.length?resList.map(t=>TN[t]||t).join(", "):"ninguno"}),
+              dblWks.length?` · Débil ×2,56 a ${dblWks.map(t=>TN[t]||t).join(", ")}`:" · Sin debilidad ×2,56"
             )
           ),
-          typeDomEl("a",{href,className:"btn-sm",style:{textDecoration:"none"},text:"Ver en Ranking →"})
+          actionRow
         );
       }));
     }else{
@@ -327,14 +423,55 @@ function renderTypes(){
   const pvpBox=typeDomEl("div",{className:"box",style:{marginTop:"16px"}},
     typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px 16px"}},
       typeDomEl("div",{},
-        typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Mejores Pokémon que resisten ${tn(combo)}`:"Mejores Pokémon con esta combinación en PvP"}),
-        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:combo.length===1?`Top 5 del meta monotipo para ${tn(combo)} (solo Pokémon de un tipo).`:`Top 5 del meta para ${tn(combo)}.`})
+        typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Top 8 Pokémon PvP que resisten ${tn(combo)}`:`Top 8 Pokémon destacados en PvP (${tn(combo)})`}),
+        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Mejores opciones entre Liga Super, Ultra y Master que resisten ${tn(combo)}.`:combo.length===1?`Mejores Pokémon monotipo de ${tn(combo)} en Super, Ultra y Master.`:`Mejores Pokémon con ${tn(combo)} en Liga Super, Ultra y Master.`})
       ),
       typeDomEl("div",{className:"cal-filters",style:{margin:"0"},role:"group","aria-label":"Liga para mejores Pokémon por tipo"},leagueBtns)
     ),
     topBodyNode
   );
   nodes.push(pvpBox);
+
+  const datalist=typeDomEl("datalist",{id:"tp-dex-datalist"},
+    (typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.slice(0,1700):[]).map(r=>typeDomEl("option",{value:r[1]}))
+  );
+  const cmpRes=compareSpeciesDefense(TYPES_SPECIES_CMP);
+  const cmpTableNode=cmpRes
+    ?typeDomEl("div",{className:"tw",style:{marginTop:"10px"}},
+      typeDomEl("table",{className:"mx-table"},
+        typeDomEl("thead",{},
+          typeDomEl("tr",{},
+            typeDomEl("th",{text:"Tipo atacante"}),
+            cmpRes.species.map(sp=>typeDomEl("th",{text:sp[1]}))
+          )
+        ),
+        typeDomEl("tbody",{},
+          cmpRes.rows.map(rw=>typeDomEl("tr",{},
+            typeDomEl("td",{},buildTypePillNode(rw.atkType)),
+            rw.cells.map(c=>typeDomEl("td",{},typeDomEl("span",{className:`tag ${c.info.tagCls}`,text:c.info.multText})))
+          ))
+        )
+      )
+    )
+    :typeDomEl("p",{className:"mu",style:{marginTop:"8px"},text:"Escribe 2 o 3 Pokémon de la Pokédex y pulsa Comparar para enfrentar sus resistencias frente a los 18 tipos."});
+
+  const speciesCmpDetails=typeDomEl("details",{className:"box tp-species-cmp",id:"tp-species-cmp",open:TYPES_SPECIES_CMP_OPEN},
+    typeDomEl("summary",{},typeDomEl("strong",{text:"Comparar resistencia defensiva entre especies (hasta 3 Pokémon)"})),
+    typeDomEl("div",{className:"tp-cmp-inputs"},
+      [0,1,2].map(idx=>typeDomEl("input",{
+        type:"search",
+        id:`tp-sp-${idx}`,
+        list:"tp-dex-datalist",
+        value:TYPES_SPECIES_CMP[idx]||"",
+        placeholder:`Pokémon ${idx+1}`,
+        "aria-label":`Especie ${idx+1} a comparar`
+      })),
+      typeDomEl("button",{type:"button",className:"btn-sm",dataset:{tpCmpRun:"1"},text:"Comparar"})
+    ),
+    datalist,
+    cmpTableNode
+  );
+  nodes.push(speciesCmpDetails);
 
   resEl.replaceChildren(...nodes);
 }

@@ -987,14 +987,68 @@ function domEl(tag,props={},...children){
   return node;
 }
 
+function normTeamStr(s){
+  return norm(String(s||"")).replace(/[()\-_/]/g," ").replace(/\s+/g," ").trim();
+}
+
+function calcMaxCpForLeague(p,lg){
+  if(!p)return null;
+  const lim=LEAGUES[lg]&&LEAGUES[lg].cpLimit?LEAGUES[lg].cpLimit:1500;
+  const dexRow=typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.find(x=>Array.isArray(x)&&x[0]===p.i):null;
+  if(!dexRow||typeof calcCp!=="function"||typeof cpm!=="function")return lim>=10000?null:lim;
+  const stats=[dexRow[2],dexRow[3],dexRow[4]];
+  const lvl=Number.isFinite(Number(p.l))?Number(p.l):(lim>=10000?50:25);
+  return calcCp(stats,[15,15,15],cpm(lvl));
+}
+
+function buildFallbackTeamMonFromDex(sid,lg){
+  const dexRow=typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.find(x=>Array.isArray(x)&&x[0]===sid):null;
+  if(!dexRow)return null;
+  const lim=LEAGUES[lg]&&LEAGUES[lg].cpLimit?LEAGUES[lg].cpLimit:1500;
+  let estLvl=lim>=10000?50:25;
+  if(typeof league==="function"){
+    const r=league([dexRow[2],dexRow[3],dexRow[4]],lim,[0,15,15],50,0);
+    if(r&&r.me&&Number.isFinite(r.me.l))estLvl=r.me.l;
+  }
+  const pool=getSpeciesMovePoolFromDex(sid);
+  const f=pool.fast[0]||{n:"Placaje",t:"normal",p:5,g:5,u:1};
+  const m=pool.charged.slice(0,2);
+  return{
+    i:dexRow[0],
+    n:dexRow[1],
+    t:Array.isArray(dexRow[6])&&dexRow[6].length?dexRow[6]:["normal"],
+    f,
+    m,
+    sc:{},
+    l:estLvl,
+    c:null,
+    fromDex:true
+  };
+}
+
+function resolveTeamSlotItem(lg,val){
+  const list=DATA[lg]||[];
+  if(typeof val==="number"&&Number.isInteger(val)&&list[val]){
+    return{idx:val,rk:val+1,mon:list[val]};
+  }
+  if(typeof val==="string"&&val){
+    const listIdx=list.findIndex(x=>x&&x.i===val);
+    if(listIdx>=0)return{idx:listIdx,rk:listIdx+1,mon:list[listIdx]};
+    const fb=buildFallbackTeamMonFromDex(val,lg);
+    if(fb)return{idx:val,rk:null,mon:fb};
+  }
+  return null;
+}
+
 function closeTeamDropdown(slot){
   const box=$("tl"+slot),inp=$("t"+slot);
   if(box)box.hidden=true;
   if(inp)inp.setAttribute("aria-expanded","false");
   TEAM_AC[slot].idx=-1;
-  const lg=$("tleague").value,list=DATA[lg]||[];
-  if(TEAM_SEL[slot]!=null&&list[TEAM_SEL[slot]]&&inp){
-    inp.value=list[TEAM_SEL[slot]].n;
+  const lg=$("tleague").value;
+  const resolved=resolveTeamSlotItem(lg,TEAM_SEL[slot]);
+  if(resolved&&resolved.mon&&inp){
+    inp.value=resolved.mon.n;
   }
 }
 
@@ -1011,18 +1065,37 @@ function updateTeamClearButtons(){
 
 function getTeamCandidates(slot,query){
   const lg=$("tleague").value,list=DATA[lg]||[];
-  const usedIds=new Set(TEAM_SEL.filter((idx,s)=>s!==slot&&idx!=null).map(idx=>list[idx]&&list[idx].i).filter(Boolean));
-  const q=norm(query.trim());
-  const available=list.map((p,idx)=>({p,idx,rk:idx+1})).filter(item=>!usedIds.has(item.p.i));
-  if(!q)return available;
-  const starts=available.filter(item=>norm(item.p.n).startsWith(q));
-  const contains=available.filter(item=>!norm(item.p.n).startsWith(q)&&getSearchBlob(item.p).includes(q));
-  return starts.concat(contains);
+  const usedIds=new Set(TEAM_SEL.map((val,s)=>s!==slot&&val!=null?resolveTeamSlotItem(lg,val):null).filter(Boolean).map(r=>r.mon.i));
+  const q=normTeamStr(query);
+  const rankedAvailable=list.map((p,idx)=>({p,idx,rk:idx+1,fromDex:false})).filter(item=>!usedIds.has(item.p.i));
+  const rankedIds=new Set(list.map(p=>p.i));
+  const dexAvailable=(typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX:[])
+    .filter(row=>Array.isArray(row)&&row[0]&&!rankedIds.has(row[0])&&!usedIds.has(row[0]))
+    .map(row=>({
+      p:{i:row[0],n:row[1],en:row[7]||"",t:Array.isArray(row[6])?row[6]:["normal"]},
+      idx:row[0],
+      rk:null,
+      fromDex:true
+    }));
+  if(!q)return rankedAvailable.concat(dexAvailable.slice(0,40));
+  const matchFn=item=>{
+    const nEs=normTeamStr(item.p.n);
+    const nEn=normTeamStr(item.p.en||"");
+    const nId=normTeamStr(item.p.i);
+    const blob=typeof getSearchBlob==="function"?normTeamStr(getSearchBlob(item.p)):`${nEs} ${nEn} ${nId}`;
+    return nEs.startsWith(q)||nEn.startsWith(q)?2:(nEs.includes(q)||nEn.includes(q)||nId.includes(q)||blob.includes(q)?1:0);
+  };
+  const rankedHits=rankedAvailable.map(it=>({it,score:matchFn(it)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.it.rk-b.it.rk).map(x=>x.it);
+  const dexHits=dexAvailable.map(it=>({it,score:matchFn(it)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.it.p.n.localeCompare(b.it.p.n)).map(x=>x.it);
+  return rankedHits.concat(dexHits).slice(0,60);
 }
 
 function renderTeamDropdown(slot,showAll=false){
   closeAllTeamDropdowns(slot);
   const inp=$("t"+slot),box=$("tl"+slot),lg=$("tleague").value;
+  if(typeof DEX_STATE!=="undefined"&&DEX_STATE==="idle"&&typeof ensureDex==="function"){
+    ensureDex().then(()=>{if(!box.hidden&&$("tleague").value===lg)renderTeamDropdown(slot,showAll)}).catch(()=>{});
+  }
   if(LEAGUE_STATE[lg]!=="ready"){
     box.innerHTML='<div class="mu" style="padding:8px 12px">Cargando datos de la liga...</div>';
     box.hidden=false;
@@ -1043,7 +1116,7 @@ function renderTeamDropdown(slot,showAll=false){
   if(!items.length){
     box.innerHTML='<div class="mu" style="padding:8px 12px">Sin coincidencias</div>';
   }else{
-    box.innerHTML=items.map((item,i)=>`<button type="button" class="ac-item" role="option" aria-selected="false" data-slot="${slot}" data-pos="${i}"><span>#${item.rk} ${esc(item.p.n)}</span><small>${esc(tn(item.p.t))}</small></button>`).join("");
+    box.innerHTML=items.map((item,i)=>`<button type="button" class="ac-item" role="option" aria-selected="false" data-slot="${slot}" data-pos="${i}"><span>${item.rk?`#${item.rk}`:"Dex"} ${esc(item.p.n)}</span><small>${esc(tn(item.p.t))}</small></button>`).join("");
   }
   box.hidden=false;
   inp.setAttribute("aria-expanded","true");
@@ -1155,11 +1228,10 @@ function handleCopyLink(btn,urlBuilder,defaultLabel="Copiar enlace"){
   });
 }
 function buildTeamShareUrl(){
-  const lg=$("tleague").value,list=DATA[lg]||[];
-  const ids=TEAM_SEL.filter(v=>v!=null);
-  if(ids.length<3||new Set(ids).size<3)return"";
-  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
-  if(T.length<3)return"";
+  const lg=$("tleague").value;
+  const resolved=TEAM_SEL.map((val,slot)=>val!=null?resolveTeamSlotItem(lg,val):null).filter(Boolean);
+  const T=resolved.map((r,slot)=>getTeamMonWithMoves(r.mon,slot)).filter(Boolean);
+  if(T.length<3||new Set(T.map(p=>p.i)).size<3)return"";
   const slugs=T.map(p=>p.i).join(",");
   if(typeof location!=="undefined"&&(location.protocol==="http:"||location.protocol==="https:")){
     const origin=location.origin&&location.origin!=="null"?location.origin:"https://vivrego.eduardoedu1223r.workers.dev";
@@ -2281,37 +2353,43 @@ function team(){
     return;
   }
   const list=DATA[lg]||[];
-  const ids=TEAM_SEL.filter(v=>v!=null);
+  const resolvedSlots=TEAM_SEL.map((val,slot)=>val!=null?resolveTeamSlotItem(lg,val):null);
+  const slotsFilled=resolvedSlots.map((r,slot)=>r?{slot,idx:r.idx,rk:r.rk,mon:r.mon}:null).filter(Boolean);
   const metaResult=resolveMetaTeams(lg,list);
 
-  if(ids.length===0){
+  if(slotsFilled.length===0){
     const leagueName=LEAGUES[lg]?LEAGUES[lg].label:"esta liga";
     const metaBox=renderMetaTeamsBox(metaResult,[],[]);
     o.innerHTML=`<p class="mu" style="margin-top:0">Elige hasta tres Pokémon distintos arriba para recibir sugerencias de compañeros y analizar tu equipo${metaBox?` o carga una de las opciones disponibles para <strong>${esc(leagueName)}</strong>`:""}:</p>${metaBox}`;
     return;
   }
-  if(new Set(ids).size<ids.length){o.innerHTML='<p class="mu" style="margin-top:0">No puedes repetir el mismo Pokémon en el equipo.</p>';return}
-
-  const slotsFilled=TEAM_SEL
-    .map((idx,slot)=>idx!=null&&list[idx]?{slot,idx,mon:list[idx]}:null)
-    .filter(Boolean);
+  const uniqueIds=new Set(slotsFilled.map(s=>s.mon.i));
+  if(uniqueIds.size<slotsFilled.length){o.innerHTML='<p class="mu" style="margin-top:0">No puedes repetir el mismo Pokémon en el equipo.</p>';return}
 
   const dexErrHtml=typeof DEX_STATE!=="undefined"&&DEX_STATE==="error"
     ?`<div class="err-box" style="margin-bottom:12px"><p>No se pudo cargar la Pokédex (<code>${esc(typeof DEX_ERROR_DETAIL==="string"&&DEX_ERROR_DETAIL?DEX_ERROR_DETAIL:"data/dex.json")}</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>`
     :"";
   if(slotsFilled.length<3){
-    const partialCards=slotsFilled.map(({idx,mon})=>{
-      const rk=idx+1;
-      return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(mon.n)}</h3>${tagsHtml(mon)}</div><div class="pills">${mon.t.map(tpill).join("")}</div><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(mon.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${mon.m.map(pill).join("")}</div></article>`;
+    const partialGrid=TEAM_SEL.map((_,slotPos)=>{
+      const found=slotsFilled.find(s=>s.slot===slotPos);
+      if(!found){
+        return `<article class="box eq-trio-card eq-trio-placeholder"><div class="eq-ph-txt">+ Selecciona Pokémon ${slotPos+1}</div></article>`;
+      }
+      const mon=found.mon,rkLbl=found.rk?`#${found.rk}`:"Dex",cpMax=calcMaxCpForLeague(mon,lg);
+      return `<article class="box eq-trio-card">
+        <div class="eq-card-z1"><div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h3>${esc(mon.n)}</h3></div>${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}</div>
+        <div class="eq-card-z2"><div class="pills">${mon.t.map(tpill).join("")}</div>${tagsHtml(mon)}</div>
+        <div class="eq-card-z4"><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(mon.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${mon.m.map(pill).join("")}</div></div>
+      </article>`;
     }).join("");
-    const partialGridCls=slotsFilled.length===1?"grid":"two";
     const partialSuggest=buildSuggestionsBox(lg,list,slotsFilled,false,[],[]);
     const metaBox=renderMetaTeamsBox(metaResult,[],[]);
-    o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="${partialGridCls}" style="margin-top:10px">${partialCards}</div>${partialSuggest}${metaBox}`;
+    o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Has seleccionado <strong>${slotsFilled.length} de 3</strong> Pokémon. Añade ${3-slotsFilled.length} más para ver el análisis completo del trío o elige una de las sugerencias:</p><div class="three eq-trio-grid" style="margin-top:10px">${partialGrid}</div>${partialSuggest}${metaBox}`;
     return;
   }
 
-  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
+  const T=slotsFilled.map((sItem,slotPos)=>getTeamMonWithMoves(sItem.mon,slotPos)).filter(Boolean);
+  const ids=slotsFilled.map(sItem=>sItem.idx);
   if(T.length<3){o.innerHTML=`${dexErrHtml}<p class="mu" style="margin-top:0">Elige tres Pokémon distintos para ver el análisis.</p>`;return}
   if(DEX_STATE==="idle"||DEX_STATE==="loading"){
     ensureDex().then(()=>{if(!$("view-equipo").hidden&&TEAM_SEL.filter(v=>v!=null).length===3)team()}).catch(()=>{});
@@ -2320,11 +2398,18 @@ function team(){
 
   const shareBarHtml=`<div class="box share-bar"><span class="mu" style="margin:0"><strong>Compartir equipo:</strong> guarda el enlace directo o exporta una tarjeta visual.</span><div class="share-actions"><button type="button" class="btn-sm" data-copy-team="1">Copiar enlace del equipo</button><button type="button" class="btn-sm" data-download-png="1">Descargar tarjeta PNG</button></div></div>`;
 
-  const memberCards=ids.map((idx,slotPos)=>{
-    const p=T[slotPos],rk=idx+1;
+  const eqTypeSvg=t=>`<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="${esc(TC[t]||"#888")}"/></svg>`;
+  const eqIconDust='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.5l-4.9 3.6L16.9 20 12 16.5 7.1 20l1.8-5.9L4 10.5l6.1-1.7z"/></svg>';
+  const eqIconXl='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>';
+  const eqIconShadow='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+  const eqIconRole='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+
+  const memberCards=slotsFilled.map((sItem,slotPos)=>{
+    const p=T[slotPos],rkLbl=sItem.rk?`#${sItem.rk}`:"Dex";
+    const cpMax=calcMaxCpForLeague(p,lg);
     const er=evaluateMemberEnergyAndRole(p);
-    const eptTxt=`${er.ept.toLocaleString("es")} E/turno`+(er.turnsToFirst>0?` · 1.º cargado en ${er.turnsToFirst}t`:"");
-    const roleChips=`<div class="tm-role-row"><span class="tag ok">${esc(er.primaryRole)}</span><span class="tag">${esc(er.secondaryRole)}</span><span class="tag ${esc(er.energyTone)}" title="${esc(eptTxt)}">${esc(er.energyLabel)} (${esc(eptTxt)})</span></div>`;
+    const eptTxt=`${er.ept.toFixed(1).replace(".",",")} E/t`+(er.turnsToFirst>0?` · 1.º en ${er.turnsToFirst}t`:"");
+    const costBadge=p.l>40?'<span class="tag gold">XL</span>':(p.c!=null&&p.c<=50000?'<span class="tag ok">≤50k</span>':(p.c?'<span class="tag">'+(p.c/1000)+'k</span>':""));
     const pool=getSpeciesMovePoolFromDex(p.i);
     const fastSel=pool.fast.length>1
       ?`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="f" aria-label="Ataque rápido de ${esc(p.n)}">${pool.fast.map(m=>`<option value="${esc(m.n)}"${p.f&&m.n===p.f.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`
@@ -2332,19 +2417,42 @@ function team(){
     const chargedSel=pool.charged.length>1&&p.m.length
       ?p.m.map((cm,cIdx)=>`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="c${cIdx}" aria-label="Ataque cargado ${cIdx+1} de ${esc(p.n)}">${pool.charged.map(m=>`<option value="${esc(m.n)}"${cm&&m.n===cm.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`).join("")
       :p.m.map(pill).join("");
-    return `<article class="box"><div class="tm-card-head"><span class="tm-rk">#${rk}</span><h3>${esc(p.n)}</h3>${tagsHtml(p)}</div><div class="pills">${p.t.map(tpill).join("")}</div>${roleChips}<div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${fastSel}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${chargedSel}</div></article>`;
+    return `<article class="box eq-trio-card">
+      <div class="eq-card-z1">
+        <div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h3>${esc(p.n)}</h3></div>
+        ${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}
+      </div>
+      <div class="eq-card-z2"><div class="pills">${p.t.map(tpill).join("")}</div>${costBadge}${tagsHtml(p)}</div>
+      <div class="eq-card-z3"><span class="tag ok">${esc(er.primaryRole)}</span><span class="eq-rhythm">${esc(eptTxt)}</span></div>
+      <div class="eq-card-z4">
+        <div class="eq-move-line">${p.f?eqTypeSvg(p.f.t):""}<span class="tm-lbl">Rápido:</span>${fastSel}</div>
+        <div class="eq-move-line">${p.m[0]?eqTypeSvg(p.m[0].t):""}<span class="tm-lbl">Cargados:</span><div class="eq-charged-wrap">${chargedSel}</div></div>
+      </div>
+    </article>`;
   }).join("");
 
   const fastMoves=T.map(p=>p.f).filter(Boolean);
   const mv=T.flatMap(p=>p.m);
   const covFast=TY.filter(t=>fastMoves.some(m=>mx(m.t,[t])>1));
   const covCharged=TY.filter(t=>mv.some(m=>mx(m.t,[t])>1));
+  const covTotalSet=new Set([...covFast,...covCharged]);
+  const covCount=covTotalSet.size;
+  const covGrade=covCount>=15?"Excelente (A)":covCount>=12?"Muy buena (B)":covCount>=9?"Mejorable (C)":"Baja (D)";
+  const covPct=Math.round((covCount/18)*100);
+  const covGridHtml=`<div class="eq-cov-grid">${TY.map(t=>`<span class="eq-cov-pill ${covTotalSet.has(t)?"is-covered":"is-missing"}">${eqTypeSvg(t)}<span>${esc((TN[t]||t).slice(0,5))}</span></span>`).join("")}</div>`;
+  const covBarHtml=`<div class="eq-cov-bar-row"><strong>${covGrade}</strong><span>${covCount}/18</span></div><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="${covCount>=14?"top":""}" style="width:${covPct}%"></span></div>`;
   const resAll=TY.filter(t=>mv.length&&mv.every(m=>mx(m.t,[t])<1));
   const resDual=DUAL_META.filter(d=>!resAll.includes(d[0])&&!resAll.includes(d[1])&&mv.length&&mv.every(m=>mx(m.t,d)<1)).map(d=>esc(tn(d)));
 
   const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
+  const wkPills=wk.map(a=>{
+    const maxM=Math.max(...T.map(p=>mx(a,p.t)));
+    const mLbl=maxM>=2.5?"×2,56":"×1,6";
+    return `<span class="eq-def-pill is-wk">${eqTypeSvg(a)}${esc(TN[a]||a)} <strong>${mLbl}</strong></span>`;
+  }).join("");
   const dbl=T.flatMap(p=>TY.filter(a=>isDoubleWeak(mx(a,p.t))).map(a=>`${esc(p.n)} (${DOUBLE_WEAK_LABEL} a ${esc(TN[a]||a)})`));
   const resDef=TY.filter(a=>T.filter(p=>mx(a,p.t)<1).length>=2);
+  const resPills=resDef.map(a=>`<span class="eq-def-pill is-res">${eqTypeSvg(a)}${esc(TN[a]||a)}</span>`).join("");
 
   const rLead=bestRole(T,"inicios"),rSwitch=bestRole(T,"cambios"),rCloser=bestRole(T,"cerradores");
   const hasCompleteRoles=Boolean(rLead&&rSwitch&&rCloser);
@@ -2360,23 +2468,24 @@ function team(){
     });
   }
   const hasOverlap=hasCompleteRoles&&new Set([rLead.p.i,rSwitch.p.i,rCloser.p.i]).size<3;
+  const safeSwapBest=pickDeterministicSafeSwap(T);
+  const structureLbl=wk.length===1?"Sinergia ABB":"Balanceado";
   let rolesBody="";
   if(hasCompleteRoles){
-    rolesBody=`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p><p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p><p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>${hasOverlap&&bestPerm?`<p class="mu">Orden sugerido (1 por rol): Inicio <strong>${esc(T[bestPerm[0]].n)}</strong> · Cambio <strong>${esc(T[bestPerm[1]].n)}</strong> · Cerrador <strong>${esc(T[bestPerm[2]].n)}</strong>.</p>`:""}`;
+    rolesBody=`<ul class="eq-role-list">
+      <li>${eqIconRole}<span><strong>Inicio (Lead):</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</span></li>
+      <li class="is-safe-win">${eqIconRole}<span><strong>Cambio seguro (Safe Swap):</strong> ${esc(safeSwapBest?safeSwapBest.p.n:rSwitch.p.n)} (${esc(String(safeSwapBest?safeSwapBest.swScore:rSwitch.val))})</span></li>
+      <li>${eqIconRole}<span><strong>Cerrador (Closer):</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</span></li>
+    </ul>${hasOverlap&&bestPerm?`<p class="mu" style="margin:6px 0 0">Orden sugerido: Inicio <strong>${esc(T[bestPerm[0]].n)}</strong> · Cambio <strong>${esc(T[bestPerm[1]].n)}</strong> · Cerrador <strong>${esc(T[bestPerm[2]].n)}</strong>.</p>`:""}`;
   }else{
     const est=estimateHeuristicRoles(T);
     if(est){
-      rolesBody=`<p style="margin-bottom:6px"><span class="tag gold">Estimación heurística (sin datos de rol de PvPoke en esta liga)</span></p><p><strong>Inicio:</strong> ${esc(est.lead.n)}</p><p><strong>Cambio seguro:</strong> ${esc(est.sw.n)}</p><p><strong>Cerrador:</strong> ${esc(est.closer.n)}</p><p class="mu" style="margin-top:4px">Estimación orientativa basada en estadísticas base en Pokédex y cobertura de tipos; no sustituye datos simulados de PvPoke.</p>`;
+      rolesBody=`<p style="margin-bottom:6px"><span class="tag gold">Estimación heurística</span></p><ul class="eq-role-list"><li>${eqIconRole}<span><strong>Inicio (Lead):</strong> ${esc(est.lead.n)}</span></li><li class="is-safe-win">${eqIconRole}<span><strong>Cambio seguro (Safe Swap):</strong> ${esc(safeSwapBest?safeSwapBest.p.n:est.sw.n)}</span></li><li>${eqIconRole}<span><strong>Cerrador (Closer):</strong> ${esc(est.closer.n)}</span></li></ul>`;
     }else{
-      const partial=[];
-      if(rLead)partial.push(`<p><strong>Inicio:</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</p>`);
-      if(rSwitch)partial.push(`<p><strong>Cambio seguro:</strong> ${esc(rSwitch.p.n)} (${esc(String(rSwitch.val))})</p>`);
-      if(rCloser)partial.push(`<p><strong>Cerrador:</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</p>`);
-      rolesBody=(partial.length?partial.join(""):"")+'<p class="mu">Roles no disponibles en esta liga.</p>';
+      rolesBody='<p class="mu">Roles no disponibles en esta liga.</p>';
     }
   }
 
-  const safeSwapBest=pickDeterministicSafeSwap(T);
   const safeSwapNote=safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"";
   const cost=T.reduce((s,p)=>s+(p.c||0),0);
   const noCost=T.some(p=>p.c==null);
@@ -2384,10 +2493,10 @@ function team(){
   const shList=T.filter(p=>p.i.endsWith("_shadow"));
 
   const summaryGrid=`<div class="team-summary" style="margin-top:12px">
-    <div class="box"><h3>Cobertura ofensiva diferenciada</h3><p><strong>Ataques rápidos</strong> (presión sin escudos): <strong>${covFast.length} de 18 tipos</strong> (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados</strong> (cierre y respuesta): <strong>${covCharged.length} de 18 tipos</strong> (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos puros que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus ataques cargados."}</p>${resDual.length?"<p>Combinaciones dobles frecuentes que resisten todos tus cargados: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas</strong> (riesgo de barrido): ${wk.length?"<strong>"+L(wk)+"</strong>.":"ningún tipo golpea súper efectivo a 2 o más miembros."}</p>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles detectadas: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56) en el equipo."}</p><p><strong>Resistencias compartidas</strong> (núcleo defensivo): ${resDef.length?"<strong>"+L(resDef)+"</strong>.":"ningún tipo es resistido por 2 o más miembros."}</p></div>
-    <div class="box"><h3>Roles del equipo</h3>${rolesBody}${safeSwapNote}</div>
-    <div class="box"><h3>Coste de construcción</h3><p>Polvo estelar total para segundos ataques cargados: <strong>${fmt(cost)}</strong>${noCost?" (algún Pokémon sin dato)":""}.</p><p>Pokémon que requieren Caramelos XL (nv. &gt; 40): <strong>${xlList.length} de 3</strong>${xlList.length?" ("+xlList.map(p=>esc(p.n)).join(", ")+")":""}.</p><p>Pokémon Oscuros en el equipo: <strong>${shList.length} de 3</strong>${shList.length?" ("+shList.map(p=>esc(p.n)).join(", ")+", +20 % coste)":""}.</p></div>
+    <div class="box"><h3>Cobertura ofensiva diferenciada</h3>${covBarHtml}${covGridHtml}<p style="margin-top:8px"><strong>Ataques rápidos:</strong> ${covFast.length}/18 (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados:</strong> ${covCharged.length}/18 (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus cargados."}</p>${resDual.length?"<p>Combinaciones dobles: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
+    <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas:</strong></p><div class="pills" style="margin:6px 0">${wkPills||'<span class="mu">Sin debilidades compartidas.</span>'}</div>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56)."}</p><p style="margin-top:6px"><strong>Resistencias compartidas:</strong></p><div class="pills" style="margin:4px 0">${resPills||'<span class="mu">Sin resistencias compartidas.</span>'}</div></div>
+    <div class="box"><h3>Roles y cambio seguro <span class="tag">${structureLbl}</span></h3>${rolesBody}${safeSwapNote}</div>
+    <div class="box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span>${eqIconDust} Polvos Estelares</span><strong>${fmt(cost)}${noCost?" *":""}</strong></div><div class="eq-cost-row"><span>${eqIconXl} Pokémon con Caramelos XL</span><strong>${xlList.length} de 3</strong></div><div class="eq-cost-row"><span>${eqIconShadow} Pokémon Oscuros</span><strong>${shList.length} de 3${shList.length?" (+20 %)":" "}</strong></div></div></div>
   </div>`;
 
   const threats=analyzeTeamThreats1v1(T,list).slice(0,8);
@@ -2426,7 +2535,7 @@ function team(){
   }
   const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
 
-  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three">${memberCards}</div>${energyPanelHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
+  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three eq-trio-grid">${memberCards}</div>${energyPanelHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){
@@ -2475,6 +2584,96 @@ function team(){
 let TYPES_LEAGUE="super";
 let TYPES_MODE="def";
 let TYPES_COMPARE_OPEN=false;
+let TYPES_SPECIES_CMP=["","",""];
+let TYPES_SPECIES_CMP_OPEN=false;
+let TYPES_OPEN_LEAGUES_PROMISE=null;
+
+function ensureOpenLeaguesForTypes(){
+  if(TYPES_OPEN_LEAGUES_PROMISE)return TYPES_OPEN_LEAGUES_PROMISE;
+  const tasks=[];
+  if(typeof ensureLeague==="function"){
+    ["super","ultra","master"].forEach(k=>{
+      if(typeof LEAGUE_STATE!=="undefined"&&LEAGUE_STATE[k]!=="ready"){
+        tasks.push(ensureLeague(k).catch(()=>null));
+      }
+    });
+  }
+  if(typeof ensureDex==="function"&&typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"){
+    tasks.push(ensureDex().catch(()=>null));
+  }
+  TYPES_OPEN_LEAGUES_PROMISE=Promise.all(tasks).then(()=>{
+    if(typeof $==="function"&&$("view-tipos")&&!$("view-tipos").hidden){
+      renderTypes();
+    }
+  });
+  return TYPES_OPEN_LEAGUES_PROMISE;
+}
+
+function hasStaticPokemonPage(sid){
+  if(!sid||typeof DEX==="undefined"||!Array.isArray(DEX))return false;
+  const baseSid=String(sid).replace(/(?:_shadow|-shadow)$/,"");
+  const row=DEX.find(r=>Array.isArray(r)&&(r[0]===sid||r[0]===baseSid));
+  return Boolean(row&&row[8]===1);
+}
+
+function resolveDexSpeciesForTypes(query){
+  const q=String(query||"").trim();
+  if(!q||typeof DEX==="undefined"||!Array.isArray(DEX))return null;
+  const low=q.toLowerCase();
+  const nq=typeof norm==="function"?norm(q):low;
+  return DEX.find(r=>Array.isArray(r)&&(String(r[0]).toLowerCase()===low||String(r[1]).toLowerCase()===low))
+    ||DEX.find(r=>Array.isArray(r)&&((typeof norm==="function"?norm(r[1]):String(r[1]).toLowerCase()).includes(nq)||String(r[0]).toLowerCase().includes(low)))
+    ||null;
+}
+
+function getFeaturedPvpByTypes(mode,combo){
+  const isAtk=mode==="atk";
+  const openLgs=[["super","Super"],["ultra","Ultra"],["master","Master"]];
+  const byBase=new Map();
+  openLgs.forEach(([lgKey,lgLbl])=>{
+    const list=typeof getRankedList==="function"?getRankedList(lgKey,"general"):[];
+    list.forEach(({p,rk})=>{
+      if(!p||!Array.isArray(p.t))return;
+      const matches=isAtk
+        ?combo.some(ct=>mx(ct,p.t)<1)
+        :(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct)));
+      if(!matches)return;
+      const baseId=String(p.i).replace(/(?:_shadow|-shadow)$/,"");
+      if(!byBase.has(baseId)){
+        byBase.set(baseId,{p,bestRk:rk,bestLg:lgKey,ranks:{}});
+      }
+      const entry=byBase.get(baseId);
+      if(!entry.ranks[lgKey]||rk<entry.ranks[lgKey]){
+        entry.ranks[lgKey]={rk,lbl:lgLbl};
+      }
+      if(rk<entry.bestRk){
+        entry.bestRk=rk;
+        entry.bestLg=lgKey;
+        entry.p=p;
+      }
+    });
+  });
+  return Array.from(byBase.values())
+    .sort((a,b)=>a.bestRk-b.bestRk)
+    .slice(0,8);
+}
+
+function compareSpeciesDefense(speciesList){
+  const valid=speciesList
+    .map(q=>resolveDexSpeciesForTypes(q))
+    .filter(Boolean)
+    .slice(0,3);
+  if(valid.length<2)return null;
+  const rows=TY.map(atkType=>({
+    atkType,
+    cells:valid.map(row=>{
+      const types=Array.isArray(row[6])&&row[6].length?row[6]:["normal"];
+      const mult=mx(atkType,types);
+      return{mult,info:classifyTypeMultiplier(mult)};
+    })
+  }));
+  return{species:valid,rows};
+}
 
 function typeDomEl(tag,props={},...children){
   const node=document.createElement(tag);
@@ -2760,32 +2959,38 @@ function renderTypes(){
       typeDomEl("button",{type:"button",className:"btn-sm",dataset:{retryLeague:lg},text:"Reintentar"})
     );
   }else{
-    const generalRanked=getRankedList(lg,"general");
-    const matches=generalRanked
-      .filter(({p})=>isAtk?combo.some(ct=>mx(ct,p.t)<1):(p.t.length===combo.length&&combo.every(ct=>p.t.includes(ct))))
-      .slice(0,5);
-    if(matches.length){
-      topBodyNode=typeDomEl("div",{className:"type-top-list"},matches.map(({p,rk})=>{
-        const gen=p.sc&&p.sc.general!=null?String(p.sc.general):"–";
-        const ini=p.sc&&p.sc.inicios!=null?String(p.sc.inicios):"–";
-        const cer=p.sc&&p.sc.cerradores!=null?String(p.sc.cerradores):"–";
-        const href=resolveSiteHref(`#ranking-${encodeURIComponent(lg)}?q=${encodeURIComponent(p.n)}&species=${encodeURIComponent(p.i)}`);
-        const beyondBadge=rk>RANKING_PAGE_SIZE?typeDomEl("span",{className:"tag",text:`Fuera del Top ${RANKING_PAGE_SIZE}`}):null;
+    const featured=getFeaturedPvpByTypes(TYPES_MODE,combo);
+    if(featured.length){
+      topBodyNode=typeDomEl("div",{className:"type-top-list"},featured.map(({p,bestRk,bestLg,ranks})=>{
+        const prof=evaluateTypeProfile("def",p.t[0],p.t[1]||"");
+        const dblWks=prof.groups.find(g=>g.key==="dblWk")?.types||[];
+        const resList=[
+          ...(prof.groups.find(g=>g.key==="trpRes")?.types||[]),
+          ...(prof.groups.find(g=>g.key==="dblRes")?.types||[]),
+          ...(prof.groups.find(g=>g.key==="res")?.types||[])
+        ].slice(0,4);
+        const rankBadges=Object.entries(ranks).map(([k,v])=>typeDomEl("span",{className:"tag",text:`${v.lbl} #${v.rk}`}));
+        const baseId=String(p.i).replace(/(?:_shadow|-shadow)$/,"");
+        const canLinkStatic=hasStaticPokemonPage(baseId);
+        const rkHref=resolveSiteHref(`#ranking-${encodeURIComponent(bestLg)}?q=${encodeURIComponent(p.n)}&species=${encodeURIComponent(p.i)}`);
+        const actionRow=typeDomEl("div",{className:"tp-item-actions"},
+          canLinkStatic?typeDomEl("a",{href:resolveSiteHref(`/pokemon/${encodeURIComponent(baseId)}/`),className:"btn-sm",style:{textDecoration:"none"},text:"Ficha PvP →"}):null,
+          typeDomEl("a",{href:rkHref,className:"btn-sm",style:{textDecoration:"none"},text:"Ver en Ranking →"})
+        );
         return typeDomEl("div",{className:"type-top-item"},
           typeDomEl("div",{className:"type-top-info"},
             typeDomEl("div",{className:"pills"},
-              typeDomEl("span",{className:"tm-rk",text:`#${rk}`}),
+              typeDomEl("span",{className:"tm-rk",text:`#${bestRk}`}),
               typeDomEl("strong",{text:p.n}),
-              beyondBadge,
-              p.t.map(buildTypePillNode)
+              p.t.map(buildTypePillNode),
+              rankBadges
             ),
             typeDomEl("p",{className:"mu",style:{marginTop:"4px"}},
-              "General: ",typeDomEl("strong",{text:gen}),
-              " · Inicio: ",typeDomEl("strong",{text:ini}),
-              " · Cerrador: ",typeDomEl("strong",{text:cer})
+              "Resiste: ",typeDomEl("strong",{text:resList.length?resList.map(t=>TN[t]||t).join(", "):"ninguno"}),
+              dblWks.length?` · Débil ×2,56 a ${dblWks.map(t=>TN[t]||t).join(", ")}`:" · Sin debilidad ×2,56"
             )
           ),
-          typeDomEl("a",{href,className:"btn-sm",style:{textDecoration:"none"},text:"Ver en Ranking →"})
+          actionRow
         );
       }));
     }else{
@@ -2800,14 +3005,55 @@ function renderTypes(){
   const pvpBox=typeDomEl("div",{className:"box",style:{marginTop:"16px"}},
     typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px 16px"}},
       typeDomEl("div",{},
-        typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Mejores Pokémon que resisten ${tn(combo)}`:"Mejores Pokémon con esta combinación en PvP"}),
-        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Top 5 del meta que resisten ataques de ${tn(combo)} para cubrir tu equipo.`:combo.length===1?`Top 5 del meta monotipo para ${tn(combo)} (solo Pokémon de un tipo).`:`Top 5 del meta para ${tn(combo)}.`})
+        typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Top 8 Pokémon PvP que resisten ${tn(combo)}`:`Top 8 Pokémon destacados en PvP (${tn(combo)})`}),
+        typeDomEl("p",{className:"mu",style:{marginTop:"2px"},text:isAtk?`Mejores opciones entre Liga Super, Ultra y Master que resisten ${tn(combo)}.`:combo.length===1?`Mejores Pokémon monotipo de ${tn(combo)} en Super, Ultra y Master.`:`Mejores Pokémon con ${tn(combo)} en Liga Super, Ultra y Master.`})
       ),
       typeDomEl("div",{className:"cal-filters",style:{margin:"0"},role:"group","aria-label":"Liga para mejores Pokémon por tipo"},leagueBtns)
     ),
     topBodyNode
   );
   nodes.push(pvpBox);
+
+  const datalist=typeDomEl("datalist",{id:"tp-dex-datalist"},
+    (typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.slice(0,1700):[]).map(r=>typeDomEl("option",{value:r[1]}))
+  );
+  const cmpRes=compareSpeciesDefense(TYPES_SPECIES_CMP);
+  const cmpTableNode=cmpRes
+    ?typeDomEl("div",{className:"tw",style:{marginTop:"10px"}},
+      typeDomEl("table",{className:"mx-table"},
+        typeDomEl("thead",{},
+          typeDomEl("tr",{},
+            typeDomEl("th",{text:"Tipo atacante"}),
+            cmpRes.species.map(sp=>typeDomEl("th",{text:sp[1]}))
+          )
+        ),
+        typeDomEl("tbody",{},
+          cmpRes.rows.map(rw=>typeDomEl("tr",{},
+            typeDomEl("td",{},buildTypePillNode(rw.atkType)),
+            rw.cells.map(c=>typeDomEl("td",{},typeDomEl("span",{className:`tag ${c.info.tagCls}`,text:c.info.multText})))
+          ))
+        )
+      )
+    )
+    :typeDomEl("p",{className:"mu",style:{marginTop:"8px"},text:"Escribe 2 o 3 Pokémon de la Pokédex y pulsa Comparar para enfrentar sus resistencias frente a los 18 tipos."});
+
+  const speciesCmpDetails=typeDomEl("details",{className:"box tp-species-cmp",id:"tp-species-cmp",open:TYPES_SPECIES_CMP_OPEN},
+    typeDomEl("summary",{},typeDomEl("strong",{text:"Comparar resistencia defensiva entre especies (hasta 3 Pokémon)"})),
+    typeDomEl("div",{className:"tp-cmp-inputs"},
+      [0,1,2].map(idx=>typeDomEl("input",{
+        type:"search",
+        id:`tp-sp-${idx}`,
+        list:"tp-dex-datalist",
+        value:TYPES_SPECIES_CMP[idx]||"",
+        placeholder:`Pokémon ${idx+1}`,
+        "aria-label":`Especie ${idx+1} a comparar`
+      })),
+      typeDomEl("button",{type:"button",className:"btn-sm",dataset:{tpCmpRun:"1"},text:"Comparar"})
+    ),
+    datalist,
+    cmpTableNode
+  );
+  nodes.push(speciesCmpDetails);
 
   resEl.replaceChildren(...nodes);
 }
@@ -3335,11 +3581,13 @@ let IV_CMP_A=null,IV_CMP_B=null;
 let LAST_ACTIVE_IV_LG="super";
 const VALID_IV_LGS=["little","super","ultra","master"];
 const IV_LEAGUE_DEFS=[
-  {key:"super",label:"Liga Super",cap:1500},
-  {key:"ultra",label:"Liga Ultra",cap:2500},
-  {key:"master",label:"Liga Master",cap:Infinity},
-  {key:"little",label:"Copa Chica",cap:500}
+  {key:"super",label:"Liga Super",capLabel:"1500 PC",cap:1500},
+  {key:"ultra",label:"Liga Ultra",capLabel:"2500 PC",cap:2500},
+  {key:"master",label:"Liga Master",capLabel:"",cap:Infinity},
+  {key:"little",label:"Copa Chica",capLabel:"500 PC",cap:500}
 ];
+const IV_SVG_GEAR='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const IV_SVG_CUP='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
 
 function normalizeIvLeague(lg){
   if(!lg)return null;
@@ -3495,15 +3743,15 @@ function renderIvComparator(s,r,refProd){
       :stA.a>stB.a?"Gana IV A (mayor Ataque real)":"Gana IV B (mayor Ataque real)";
     const diffPct=((rA.p-rB.p)/rB.p*100);
     const diffTxt=(diffPct>=0?"+":"")+diffPct.toFixed(2).replace(".",",")+" %";
-    body=`<div class="tw"><table><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
+    body=`<div class="tw"><table class="iv-cmp-table"><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
       <tr><td>Puesto PvP</td><td>#${fmt(rA.rank)}</td><td>#${fmt(rB.rank)}</td></tr>
       <tr><td>PC final</td><td>${fmt(rA.cp)}</td><td>${fmt(rB.cp)}</td></tr>
       <tr><td>Nivel</td><td>Nv. ${lv(rA.l)}</td><td>Nv. ${lv(rB.l)}</td></tr>
       <tr><td>Ataque real (CMP)</td><td><strong>${fmt1(stA.a)}</strong></td><td><strong>${fmt1(stB.a)}</strong></td></tr>
       <tr><td>Defensa real</td><td>${fmt1(stA.d)}</td><td>${fmt1(stB.d)}</td></tr>
       <tr><td>PS reales</td><td>${stA.h}</td><td>${stB.h}</td></tr>
-      <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} % (Δ ${diffTxt})</td></tr>
-    </tbody></table></div><p class="mu"><strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
+      <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} %</td></tr>
+    </tbody></table></div><p class="mu" style="margin:8px 0 0"><strong>Diferencia A vs. B:</strong> Δ ${diffTxt} · <strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
   }else{
     body='<p class="mu">Alguna de las combinaciones ingresadas no cumple el piso de IV o supera el límite de PC.</p>';
   }
@@ -3542,40 +3790,59 @@ function ivcalc(){
   const belowFloor=v.some(n=>n<miniv);
   const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
 
-  const headerHtml=`<div class="iv-top-bar">
-    <div><span class="iv-pk-kicker">Pokémon seleccionado:</span><span class="iv-pk-title">${esc(x[1])}</span><p class="mu" style="margin:2px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p></div>
-  </div>
-  <div class="iv-cfg-bar"><span>⚙ Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
-
   const resultsByLg={};
   IV_LEAGUE_DEFS.forEach(def=>{
     resultsByLg[def.key]=league(s,def.cap,v,top,miniv);
   });
 
   const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+  const activeDef=IV_LEAGUE_DEFS.find(d=>d.key===activeLg)||IV_LEAGUE_DEFS[0];
+  const rAct=resultsByLg[activeLg];
   const curCp=calcCp(s,v,cpm(IV_CUR_LVL));
   const evalHref=typeof resolveSiteHref==="function"?resolveSiteHref(`/analizador-equipos/?add=${encodeURIComponent(x[0])}`):`/analizador-equipos/?add=${encodeURIComponent(x[0])}`;
+  const activePctTxt=rAct&&rAct.me?`${pc(rAct.me.p,rAct.best.p)} %`:"No apto";
+
+  const headerHtml=`<div class="box iv-pk-card">
+    <div class="iv-pk-info">
+      <span class="iv-pk-kicker">Pokémon seleccionado</span>
+      <div class="iv-pk-title">${esc(x[1])}</div>
+      <p class="mu" style="margin:3px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p>
+      <p class="mu" style="margin:3px 0 0"><strong>Tu IV:</strong> ${v.join("/")} · ${activePctTxt} (${esc(activeDef.label)})</p>
+    </div>
+    <div class="iv-pk-actions">
+      <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
+      <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
+    </div>
+  </div>
+  <div class="iv-cfg-bar"><span>${IV_SVG_GEAR} Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
 
   const stripHtml=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];
     const isAct=def.key===activeLg;
+    const titleTxt=def.capLabel?`${def.label} (${def.capLabel})`:def.label;
     if(!r||!r.me){
-      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}"><strong>${esc(def.label)}</strong><div class="iv-strip-rank">No apto</div><small class="mu">${r?"Fuera de rango/límite":"No elegible"}</small></div>`;
+      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
+        <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
+        <div class="iv-strip-rank">No apto</div>
+        <div class="iv-strip-sub">${r?"Fuera de rango/límite":"No elegible"}</div>
+        <div class="iv-strip-foot">Coste: –</div>
+      </div>`;
     }
     const m=r.me,b=r.best;
     const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
     const cost=calcPowerUpCost(IV_CUR_LVL,m.l,IV_MODIFIER);
-    const costParts=[`${fmt(cost.dust)} polvos`,`${cost.candy} car.`];
+    const costParts=[`${fmt(cost.dust)} Polvos`,`${cost.candy} Caramelos`];
     if(cost.xl>0)costParts.push(`${cost.xl} XL`);
     return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><strong>${esc(def.label)}</strong><span class="iv-strip-rank">PUESTO #${fmt(r.rank)}</span></div>
-      <div class="mu" style="margin:2px 0 4px">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
-      <div class="iv-bar" aria-hidden="true" style="margin-bottom:6px"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
-      <div class="mu" style="font-size:.78rem;margin:0">Subida: ${costParts.join(" · ")}</div>
+      <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
+      <div class="iv-strip-rank">PUESTO #${fmt(r.rank)}</div>
+      <div class="iv-strip-sub">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
+      <div class="iv-strip-pct">${pc(m.p,b.p)} %</div>
+      <div class="iv-bar" aria-hidden="true"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
+      <div class="iv-strip-foot">Coste: ${costParts.join(" · ")}</div>
     </div>`;
   }).join("");
 
-  const rAct=resultsByLg[activeLg];
   let detailPanelHtml="";
   if(rAct&&rAct.me){
     const m=rAct.me,b=rAct.best;
@@ -3585,29 +3852,29 @@ function ivcalc(){
     const prevRow=rAct.rank>1?rAct.all.find(row=>row.rank===rAct.rank-1)||rAct.all[Math.max(0,rAct.all.indexOf(m)-1)]:null;
     const prevCmp=prevRow?realStatsAt(s,[prevRow.a,prevRow.d,prevRow.h],cpm(prevRow.l)):null;
     const cmpVs1=Math.abs(mSt.a-bSt.a)<0.05?"empata CMP":mSt.a>bSt.a?"gana CMP":"pierde CMP";
-    const gap1=`Frente a #1 (${b.a}/${b.d}/${b.h}): ${(pctNum-100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-bSt.a)} Atq (${cmpVs1}) · ${fmtD(mSt.d-bSt.d)} Def · ${fmtI(mSt.h-bSt.h)} PS.`;
+    const deltaPct1=(pctNum-100).toFixed(2).replace(".",",");
     const gapPrev=prevRow&&prevCmp
-      ?` Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-prevCmp.a)} Atq · ${fmtD(mSt.d-prevCmp.d)} Def · ${fmtI(mSt.h-prevCmp.h)} PS.`
+      ?` · Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} %`
       :"";
-    detailPanelHtml=`<div class="box" style="background:var(--bg);margin-top:8px">
-      <p style="margin:0 0 4px"><strong>Ataque:</strong> ${fmt1(mSt.a)} · <strong>Defensa:</strong> ${fmt1(mSt.d)} · <strong>PS:</strong> ${mSt.h} · <strong>Prod.:</strong> ${fmtProdK(mSt.p)} (${pc(m.p,b.p)} %)</p>
-      <p class="mu" style="margin:0">${gap1}${gapPrev}</p>
+    detailPanelHtml=`<div class="iv-active-stats">
+      <strong>Estadísticas en ${esc(activeDef.label)}:</strong> Ataque: ${fmt1(mSt.a)} · Defensa: ${fmt1(mSt.d)} · PS: ${mSt.h} · Prod: ${fmtProdK(mSt.p)} | <strong>Brecha vs #1 (${b.a}/${b.d}/${b.h}):</strong> Δ ${deltaPct1}% (${cmpVs1})${gapPrev}
     </div>`;
   }
 
-  const summaryBox=`<div class="box">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px">
-      <strong>Resumen</strong>
-      <div class="pills" style="margin:0">
-        <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
-        <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
-        <button type="button" class="btn-sm" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
-      </div>
+  const summaryBox=`<div class="box iv-summary-card">
+    <div class="iv-sum-r1">
+      <strong>Resumen de niveles y costes</strong>
+      <button type="button" class="iv-link-btn" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
     </div>
     ${IV_SUMMARY_OPEN?`
-      <div class="iv-slider-row">
-        <label class="fld" for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong> · PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></label>
+      <div class="iv-sum-r2">
+        <label for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong></label>
+        <span>PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></span>
+      </div>
+      <div class="iv-sum-r3">
         <input type="range" id="iv-cur-lvl" min="1" max="50" step="0.5" value="${IV_CUR_LVL}" aria-label="Nivel actual del Pokémon">
+      </div>
+      <div class="iv-sum-r4">
         ${[1,15,20,25].map(nl=>`<button type="button" class="flt-btn" data-iv-quick-lvl="${nl}" aria-pressed="${IV_CUR_LVL===nl?"true":"false"}">Nv. ${nl}</button>`).join("")}
       </div>
       <div class="iv-strip">${stripHtml}</div>
@@ -3618,8 +3885,8 @@ function ivcalc(){
   const topBtns=[10,25,50,100].map(n=>`<button type="button" class="flt-btn" data-iv-top="${n}" aria-pressed="${IV_TOP_N===n?"true":"false"}">${n}</button>`).join("");
   const leagueTabs=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];
-    const rkTxt=r&&r.me?`Puesto #${fmt(r.rank)} de ${fmt(r.n)}`:`No apto (de ${fmt(totalCombos)})`;
-    return `<button type="button" class="flt-btn" data-iv-tab="${def.key}" aria-pressed="${def.key===activeLg?"true":"false"}">${esc(def.label)} (${rkTxt})</button>`;
+    const rkTxt=r&&r.me?`#${fmt(r.rank)} de ${fmt(r.n)}`:`No apto (de ${fmt(totalCombos)})`;
+    return `<button type="button" class="iv-tab-btn" data-iv-tab="${def.key}" aria-pressed="${def.key===activeLg?"true":"false"}">${esc(def.label)} (${rkTxt})</button>`;
   }).join("");
 
   let tableHtml="";
@@ -3631,18 +3898,20 @@ function ivcalc(){
       ?`<tr class="iv-user-row"><td>Tu Pokémon: #${fmt(rAct.rank)} de ${fmt(rAct.n)}</td><td>${rAct.me.a}/${rAct.me.d}/${rAct.me.h}</td><td>${fmt(rAct.me.cp)}</td><td>${lv(rAct.me.l)}</td><td>${pc(rAct.me.p,refProd)} %</td></tr>`
       :`<tr class="iv-user-row"><td colspan="5">Tu Pokémon (${v.join("/")}) ${belowFloor?`no cumple el piso mínimo (${miniv})`:`supera el límite de PC`}</td></tr>`;
     const rowsHtml=sortedTop.map(row=>`<tr data-pick-iv="${row.a},${row.d},${row.h}"><td>#${fmt(row.rank)}</td><td>${row.a}/${row.d}/${row.h}</td><td>${fmt(row.cp)}</td><td>${lv(row.l)}</td><td>${pc(row.p,refProd)} %</td></tr>`).join("");
-    tableHtml=`<div class="box">
-      <div class="iv-tabs-bar">
+    tableHtml=`<div class="iv-table-wrap">
+      <div class="iv-top-ctl">
         <div class="cal-filters" style="margin:0" role="group" aria-label="Cantidad Top a mostrar"><span class="tm-lbl" style="align-self:center">Top:</span>${topBtns}</div>
-        <div class="cal-filters" style="margin:0" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
       </div>
-      <div class="tw"><table class="iv-table"><thead><tr>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="lvl">Nv.${sortArrow("lvl")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="pct">%${sortArrow("pct")}</button></th>
-      </tr></thead><tbody>${userRowHtml}${rowsHtml}</tbody></table></div>
+      <div class="iv-tabs-grid" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
+      <div class="box iv-table-box">
+        <div class="tw"><table class="iv-table"><thead><tr>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="lvl">Nv.${sortArrow("lvl")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="pct">%${sortArrow("pct")}</button></th>
+        </tr></thead><tbody>${userRowHtml}${rowsHtml}</tbody></table></div>
+      </div>
     </div>`;
   }else{
     tableHtml='<div class="box"><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>';
@@ -3988,6 +4257,7 @@ function route(){
     }
   }else if(view==="tipos"){
     renderTypes();
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
     ensureLeague(TYPES_LEAGUE)
       .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
       .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
@@ -4272,6 +4542,21 @@ bindEl("types-res","onclick",e=>{
     ensureLeague(TYPES_LEAGUE)
       .then(()=>{if(!$("view-tipos").hidden)renderTypes()})
       .catch(()=>{if(!$("view-tipos").hidden)renderTypes()});
+    return;
+  }
+  const tpRun=e.target.closest("[data-tp-cmp-run]");
+  if(tpRun){
+    TYPES_SPECIES_CMP=[0,1,2].map(i=>($(`tp-sp-${i}`)&&$(`tp-sp-${i}`).value)||"");
+    TYPES_SPECIES_CMP_OPEN=true;
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
+    renderTypes();
+    return;
+  }
+  const sumEl=e.target.closest("#tp-species-cmp > summary");
+  if(sumEl){
+    const det=sumEl.parentElement;
+    if(det)TYPES_SPECIES_CMP_OPEN=!det.open;
+    if(typeof ensureOpenLeaguesForTypes==="function")ensureOpenLeaguesForTypes();
   }
 });
 bindEl("cal-filters","onclick",e=>{

@@ -724,4 +724,90 @@ test("Bloque 2 Analizador de Equipos: ritmo de energía (tope 100), cambio segur
   assert.match(nodes.res.innerHTML, /Cambio seguro recomendado/);
   assert.match(nodes.res.innerHTML, /Comparar contra otro equipo \(Trío B\)/);
   assert.match(nodes.res.innerHTML, /Aplicar cambio/);
+  assert.match(nodes.res.innerHTML, /eq-trio-card/);
+  assert.match(nodes.res.innerHTML, /eq-cov-grid/);
+});
+
+test("Bloque 3 Analizador de Equipos: autocompletado completo desde DEX cuando no está en DATA.super", () => {
+  const teamSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "03-team-analyzer.js"), "utf8");
+  const nodes = {
+    tleague: { value: "super", innerHTML: "" },
+    t0: { value: "" },
+    t1: { value: "" },
+    t2: { value: "" },
+    res: { innerHTML: "", querySelectorAll: () => [] },
+    "team-live-status": { textContent: "" },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    location: { href: "https://vivrego.test/analizador-equipos/", pathname: "/analizador-equipos/", search: "", hash: "" },
+    history: { replaceState() {}, pushState() {} },
+    $: (id) => nodes[id] || null,
+    document: { getElementById: (id) => nodes[id] || null, querySelectorAll: () => [] },
+    TN: { steel: "Acero", flying: "Volador", water: "Agua" },
+    TC: {},
+    TY: ["steel", "flying", "water"],
+    TYPES: ["steel", "flying", "water"],
+    mx: () => 1,
+    LEAGUES: { super: { cpLimit: 1500, name: "Liga Super" } },
+    DATA: {
+      super: [
+        { i: "azumarill", n: "Azumarill", t: ["water"], l: 45, f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 94 } },
+      ],
+    },
+    DEX: [
+      ["azumarill", "Azumarill", 112, 152, 225, [["BUBBLE"], ["ICE_BEAM"]], ["water"], "Azumarill", 1],
+      ["skarmory", "Skarmory", 148, 226, 163, [["STEEL_WING"], ["SKY_ATTACK"]], ["steel", "flying"], "Skarmory", 1],
+    ],
+    DEX_STATE: "ready",
+    LEAGUE_STATE: { super: "ready" },
+    META_TEAMS: {},
+    MOVES_META: {
+      STEEL_WING: { n: "Ala de Acero", t: "steel", g: 7, u: 2 },
+      SKY_ATTACK: { n: "Ataque Aéreo", t: "flying", e: 55 },
+    },
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: () => Promise.resolve(),
+    ensureMovesMeta: () => Promise.resolve(),
+    ensureMetaTeams: () => Promise.resolve(),
+    resolveSiteHref: (h) => h,
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    mclr: () => "#999",
+    badge: (t) => `<span>${t}</span>`,
+    weak: () => ({}),
+    score: (p) => (p.sc && p.sc.general) || 0,
+    xlTag: () => "",
+    tagsHtml: () => "",
+    rankRowMeta: () => "",
+    isDoubleWeak: () => false,
+    TEAM_SEL: [null, null, null],
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${teamSrc}\nglobalThis.__DEX_TEAM__ = { getTeamCandidates, resolveTeamSlotItem, team, setTeamSel: (s) => { TEAM_SEL = s; } };`,
+    ctx,
+    { filename: "03-team-analyzer-dex.js" }
+  );
+
+  const cands = ctx.__DEX_TEAM__.getTeamCandidates(0, "skarmory");
+  assert.equal(cands.length, 1);
+  assert.equal(cands[0].fromDex, true);
+  assert.equal(cands[0].p.i, "skarmory");
+
+  const resolved = ctx.__DEX_TEAM__.resolveTeamSlotItem("super", "skarmory");
+  assert.equal(resolved.mon.i, "skarmory");
+  assert.equal(resolved.mon.f.n, "Ala de Acero");
+  assert.equal(resolved.mon.m[0].n, "Ataque Aéreo");
+
+  ctx.__DEX_TEAM__.setTeamSel(["skarmory", null, null]);
+  ctx.__DEX_TEAM__.team();
+  assert.match(nodes.res.innerHTML, /Skarmory/);
+  assert.match(nodes.res.innerHTML, /eq-trio-placeholder/);
 });

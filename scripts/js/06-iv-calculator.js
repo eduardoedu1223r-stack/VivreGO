@@ -83,11 +83,13 @@ let IV_CMP_A=null,IV_CMP_B=null;
 let LAST_ACTIVE_IV_LG="super";
 const VALID_IV_LGS=["little","super","ultra","master"];
 const IV_LEAGUE_DEFS=[
-  {key:"super",label:"Liga Super",cap:1500},
-  {key:"ultra",label:"Liga Ultra",cap:2500},
-  {key:"master",label:"Liga Master",cap:Infinity},
-  {key:"little",label:"Copa Chica",cap:500}
+  {key:"super",label:"Liga Super",capLabel:"1500 PC",cap:1500},
+  {key:"ultra",label:"Liga Ultra",capLabel:"2500 PC",cap:2500},
+  {key:"master",label:"Liga Master",capLabel:"",cap:Infinity},
+  {key:"little",label:"Copa Chica",capLabel:"500 PC",cap:500}
 ];
+const IV_SVG_GEAR='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const IV_SVG_CUP='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
 
 function normalizeIvLeague(lg){
   if(!lg)return null;
@@ -243,15 +245,15 @@ function renderIvComparator(s,r,refProd){
       :stA.a>stB.a?"Gana IV A (mayor Ataque real)":"Gana IV B (mayor Ataque real)";
     const diffPct=((rA.p-rB.p)/rB.p*100);
     const diffTxt=(diffPct>=0?"+":"")+diffPct.toFixed(2).replace(".",",")+" %";
-    body=`<div class="tw"><table><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
+    body=`<div class="tw"><table class="iv-cmp-table"><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
       <tr><td>Puesto PvP</td><td>#${fmt(rA.rank)}</td><td>#${fmt(rB.rank)}</td></tr>
       <tr><td>PC final</td><td>${fmt(rA.cp)}</td><td>${fmt(rB.cp)}</td></tr>
       <tr><td>Nivel</td><td>Nv. ${lv(rA.l)}</td><td>Nv. ${lv(rB.l)}</td></tr>
       <tr><td>Ataque real (CMP)</td><td><strong>${fmt1(stA.a)}</strong></td><td><strong>${fmt1(stB.a)}</strong></td></tr>
       <tr><td>Defensa real</td><td>${fmt1(stA.d)}</td><td>${fmt1(stB.d)}</td></tr>
       <tr><td>PS reales</td><td>${stA.h}</td><td>${stB.h}</td></tr>
-      <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} % (Δ ${diffTxt})</td></tr>
-    </tbody></table></div><p class="mu"><strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
+      <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} %</td></tr>
+    </tbody></table></div><p class="mu" style="margin:8px 0 0"><strong>Diferencia A vs. B:</strong> Δ ${diffTxt} · <strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
   }else{
     body='<p class="mu">Alguna de las combinaciones ingresadas no cumple el piso de IV o supera el límite de PC.</p>';
   }
@@ -290,40 +292,59 @@ function ivcalc(){
   const belowFloor=v.some(n=>n<miniv);
   const warnHtml=belowFloor?`<div class="warn">Aviso: El piso mínimo elegido exige al menos ${miniv} en cada IV (${miniv}/${miniv}/${miniv}), y tus IV ingresados son ${v.join("/")}.</div>`:"";
 
-  const headerHtml=`<div class="iv-top-bar">
-    <div><span class="iv-pk-kicker">Pokémon seleccionado:</span><span class="iv-pk-title">${esc(x[1])}</span><p class="mu" style="margin:2px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p></div>
-  </div>
-  <div class="iv-cfg-bar"><span>⚙ Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
-
   const resultsByLg={};
   IV_LEAGUE_DEFS.forEach(def=>{
     resultsByLg[def.key]=league(s,def.cap,v,top,miniv);
   });
 
   const activeLg=normalizeIvLeague(LAST_ACTIVE_IV_LG)||"super";
+  const activeDef=IV_LEAGUE_DEFS.find(d=>d.key===activeLg)||IV_LEAGUE_DEFS[0];
+  const rAct=resultsByLg[activeLg];
   const curCp=calcCp(s,v,cpm(IV_CUR_LVL));
   const evalHref=typeof resolveSiteHref==="function"?resolveSiteHref(`/analizador-equipos/?add=${encodeURIComponent(x[0])}`):`/analizador-equipos/?add=${encodeURIComponent(x[0])}`;
+  const activePctTxt=rAct&&rAct.me?`${pc(rAct.me.p,rAct.best.p)} %`:"No apto";
+
+  const headerHtml=`<div class="box iv-pk-card">
+    <div class="iv-pk-info">
+      <span class="iv-pk-kicker">Pokémon seleccionado</span>
+      <div class="iv-pk-title">${esc(x[1])}</div>
+      <p class="mu" style="margin:3px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p>
+      <p class="mu" style="margin:3px 0 0"><strong>Tu IV:</strong> ${v.join("/")} · ${activePctTxt} (${esc(activeDef.label)})</p>
+    </div>
+    <div class="iv-pk-actions">
+      <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
+      <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
+    </div>
+  </div>
+  <div class="iv-cfg-bar"><span>${IV_SVG_GEAR} Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
 
   const stripHtml=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];
     const isAct=def.key===activeLg;
+    const titleTxt=def.capLabel?`${def.label} (${def.capLabel})`:def.label;
     if(!r||!r.me){
-      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}"><strong>${esc(def.label)}</strong><div class="iv-strip-rank">No apto</div><small class="mu">${r?"Fuera de rango/límite":"No elegible"}</small></div>`;
+      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
+        <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
+        <div class="iv-strip-rank">No apto</div>
+        <div class="iv-strip-sub">${r?"Fuera de rango/límite":"No elegible"}</div>
+        <div class="iv-strip-foot">Coste: –</div>
+      </div>`;
     }
     const m=r.me,b=r.best;
     const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
     const cost=calcPowerUpCost(IV_CUR_LVL,m.l,IV_MODIFIER);
-    const costParts=[`${fmt(cost.dust)} polvos`,`${cost.candy} car.`];
+    const costParts=[`${fmt(cost.dust)} Polvos`,`${cost.candy} Caramelos`];
     if(cost.xl>0)costParts.push(`${cost.xl} XL`);
     return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><strong>${esc(def.label)}</strong><span class="iv-strip-rank">PUESTO #${fmt(r.rank)}</span></div>
-      <div class="mu" style="margin:2px 0 4px">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
-      <div class="iv-bar" aria-hidden="true" style="margin-bottom:6px"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
-      <div class="mu" style="font-size:.78rem;margin:0">Subida: ${costParts.join(" · ")}</div>
+      <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
+      <div class="iv-strip-rank">PUESTO #${fmt(r.rank)}</div>
+      <div class="iv-strip-sub">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
+      <div class="iv-strip-pct">${pc(m.p,b.p)} %</div>
+      <div class="iv-bar" aria-hidden="true"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
+      <div class="iv-strip-foot">Coste: ${costParts.join(" · ")}</div>
     </div>`;
   }).join("");
 
-  const rAct=resultsByLg[activeLg];
   let detailPanelHtml="";
   if(rAct&&rAct.me){
     const m=rAct.me,b=rAct.best;
@@ -333,29 +354,29 @@ function ivcalc(){
     const prevRow=rAct.rank>1?rAct.all.find(row=>row.rank===rAct.rank-1)||rAct.all[Math.max(0,rAct.all.indexOf(m)-1)]:null;
     const prevCmp=prevRow?realStatsAt(s,[prevRow.a,prevRow.d,prevRow.h],cpm(prevRow.l)):null;
     const cmpVs1=Math.abs(mSt.a-bSt.a)<0.05?"empata CMP":mSt.a>bSt.a?"gana CMP":"pierde CMP";
-    const gap1=`Frente a #1 (${b.a}/${b.d}/${b.h}): ${(pctNum-100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-bSt.a)} Atq (${cmpVs1}) · ${fmtD(mSt.d-bSt.d)} Def · ${fmtI(mSt.h-bSt.h)} PS.`;
+    const deltaPct1=(pctNum-100).toFixed(2).replace(".",",");
     const gapPrev=prevRow&&prevCmp
-      ?` Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} % · ${fmtD(mSt.a-prevCmp.a)} Atq · ${fmtD(mSt.d-prevCmp.d)} Def · ${fmtI(mSt.h-prevCmp.h)} PS.`
+      ?` · Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} %`
       :"";
-    detailPanelHtml=`<div class="box" style="background:var(--bg);margin-top:8px">
-      <p style="margin:0 0 4px"><strong>Ataque:</strong> ${fmt1(mSt.a)} · <strong>Defensa:</strong> ${fmt1(mSt.d)} · <strong>PS:</strong> ${mSt.h} · <strong>Prod.:</strong> ${fmtProdK(mSt.p)} (${pc(m.p,b.p)} %)</p>
-      <p class="mu" style="margin:0">${gap1}${gapPrev}</p>
+    detailPanelHtml=`<div class="iv-active-stats">
+      <strong>Estadísticas en ${esc(activeDef.label)}:</strong> Ataque: ${fmt1(mSt.a)} · Defensa: ${fmt1(mSt.d)} · PS: ${mSt.h} · Prod: ${fmtProdK(mSt.p)} | <strong>Brecha vs #1 (${b.a}/${b.d}/${b.h}):</strong> Δ ${deltaPct1}% (${cmpVs1})${gapPrev}
     </div>`;
   }
 
-  const summaryBox=`<div class="box">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px">
-      <strong>Resumen</strong>
-      <div class="pills" style="margin:0">
-        <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
-        <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
-        <button type="button" class="btn-sm" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
-      </div>
+  const summaryBox=`<div class="box iv-summary-card">
+    <div class="iv-sum-r1">
+      <strong>Resumen de niveles y costes</strong>
+      <button type="button" class="iv-link-btn" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
     </div>
     ${IV_SUMMARY_OPEN?`
-      <div class="iv-slider-row">
-        <label class="fld" for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong> · PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></label>
+      <div class="iv-sum-r2">
+        <label for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong></label>
+        <span>PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></span>
+      </div>
+      <div class="iv-sum-r3">
         <input type="range" id="iv-cur-lvl" min="1" max="50" step="0.5" value="${IV_CUR_LVL}" aria-label="Nivel actual del Pokémon">
+      </div>
+      <div class="iv-sum-r4">
         ${[1,15,20,25].map(nl=>`<button type="button" class="flt-btn" data-iv-quick-lvl="${nl}" aria-pressed="${IV_CUR_LVL===nl?"true":"false"}">Nv. ${nl}</button>`).join("")}
       </div>
       <div class="iv-strip">${stripHtml}</div>
@@ -366,8 +387,8 @@ function ivcalc(){
   const topBtns=[10,25,50,100].map(n=>`<button type="button" class="flt-btn" data-iv-top="${n}" aria-pressed="${IV_TOP_N===n?"true":"false"}">${n}</button>`).join("");
   const leagueTabs=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];
-    const rkTxt=r&&r.me?`Puesto #${fmt(r.rank)} de ${fmt(r.n)}`:`No apto (de ${fmt(totalCombos)})`;
-    return `<button type="button" class="flt-btn" data-iv-tab="${def.key}" aria-pressed="${def.key===activeLg?"true":"false"}">${esc(def.label)} (${rkTxt})</button>`;
+    const rkTxt=r&&r.me?`#${fmt(r.rank)} de ${fmt(r.n)}`:`No apto (de ${fmt(totalCombos)})`;
+    return `<button type="button" class="iv-tab-btn" data-iv-tab="${def.key}" aria-pressed="${def.key===activeLg?"true":"false"}">${esc(def.label)} (${rkTxt})</button>`;
   }).join("");
 
   let tableHtml="";
@@ -379,18 +400,20 @@ function ivcalc(){
       ?`<tr class="iv-user-row"><td>Tu Pokémon: #${fmt(rAct.rank)} de ${fmt(rAct.n)}</td><td>${rAct.me.a}/${rAct.me.d}/${rAct.me.h}</td><td>${fmt(rAct.me.cp)}</td><td>${lv(rAct.me.l)}</td><td>${pc(rAct.me.p,refProd)} %</td></tr>`
       :`<tr class="iv-user-row"><td colspan="5">Tu Pokémon (${v.join("/")}) ${belowFloor?`no cumple el piso mínimo (${miniv})`:`supera el límite de PC`}</td></tr>`;
     const rowsHtml=sortedTop.map(row=>`<tr data-pick-iv="${row.a},${row.d},${row.h}"><td>#${fmt(row.rank)}</td><td>${row.a}/${row.d}/${row.h}</td><td>${fmt(row.cp)}</td><td>${lv(row.l)}</td><td>${pc(row.p,refProd)} %</td></tr>`).join("");
-    tableHtml=`<div class="box">
-      <div class="iv-tabs-bar">
+    tableHtml=`<div class="iv-table-wrap">
+      <div class="iv-top-ctl">
         <div class="cal-filters" style="margin:0" role="group" aria-label="Cantidad Top a mostrar"><span class="tm-lbl" style="align-self:center">Top:</span>${topBtns}</div>
-        <div class="cal-filters" style="margin:0" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
       </div>
-      <div class="tw"><table class="iv-table"><thead><tr>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="lvl">Nv.${sortArrow("lvl")}</button></th>
-        <th><button type="button" class="iv-sort-btn" data-iv-sort="pct">%${sortArrow("pct")}</button></th>
-      </tr></thead><tbody>${userRowHtml}${rowsHtml}</tbody></table></div>
+      <div class="iv-tabs-grid" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
+      <div class="box iv-table-box">
+        <div class="tw"><table class="iv-table"><thead><tr>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="lvl">Nv.${sortArrow("lvl")}</button></th>
+          <th><button type="button" class="iv-sort-btn" data-iv-sort="pct">%${sortArrow("pct")}</button></th>
+        </tr></thead><tbody>${userRowHtml}${rowsHtml}</tbody></table></div>
+      </div>
     </div>`;
   }else{
     tableHtml='<div class="box"><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>';

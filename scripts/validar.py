@@ -109,6 +109,20 @@ _FECHA_CON_HORA_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$"
 )
 _CONFLICTO_GIT_LINEA_RE = re.compile(r"^(?:<{7}(?:[ \t].*)?|={7}|>{7}(?:[ \t].*)?)$")
+_SCRIPT_TAG_RE = re.compile(r"<script\b[^>]*>.*?</script>", re.S | re.I)
+_MARCADOR_LLAVES_RE = re.compile(r"\{\{[A-Z0-9_]+\}\}")
+_MARCADORES_HTML_RESIDUALES = (
+    "__PAGE_TITLE__",
+    "__PAGE_DESC__",
+    "__PAGE_H1__",
+    "__CANONICAL_URL__",
+    "__OG_IMAGE__",
+    "__SSR_GRID__",
+    "__BOOT_JSON__",
+    "__ASSETS_BASE__",
+    "__TS__",
+    "__LIC__",
+)
 _DIST_EXTENSIONES_TEXTO = frozenset({".json", ".html", ".js", ".css"})
 _INELEGIBLE_POR_PC = {
     1500: "greatLeagueIneligible",
@@ -1130,10 +1144,68 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
 
     ruta_dex_dist = data_dir / "dex.json"
     dex_ids = set()
+    dex_dist = None
     if ruta_dex_dist.is_file():
         dex_dist = cargar_json(ruta_dex_dist, "dist/data/dex.json", lista_errores=errs)
         if isinstance(dex_dist, list):
             dex_ids = {row[0] for row in dex_dist if isinstance(row, list) and row and isinstance(row[0], str)}
+
+    ruta_moves_meta_dist = data_dir / "moves_meta.json"
+    moves_meta_ids = set()
+    moves_meta_names = set()
+    if not ruta_moves_meta_dist.is_file():
+        errs.append("dist/data/moves_meta.json: no existe.")
+    else:
+        mm_dist = cargar_json(ruta_moves_meta_dist, "dist/data/moves_meta.json", lista_errores=errs)
+        if isinstance(mm_dist, dict):
+            moves_meta_ids = set(mm_dist.keys())
+            moves_meta_names = {
+                mv.get("n")
+                for mv in mm_dist.values()
+                if isinstance(mv, dict) and isinstance(mv.get("n"), str) and mv.get("n").strip()
+            }
+        elif mm_dist is not None:
+            errs.append("dist/data/moves_meta.json: debe ser un objeto JSON { ... }.")
+
+    if isinstance(dex_dist, list) and moves_meta_ids:
+        for idx_dex, row in enumerate(dex_dist, 1):
+            if not isinstance(row, list) or len(row) < 6 or not isinstance(row[5], list) or len(row[5]) != 2:
+                continue
+            sid_dex = row[0] if row else f"#{idx_dex}"
+            for mid in list(row[5][0] or []) + list(row[5][1] or []):
+                if mid not in moves_meta_ids:
+                    errs.append(f"dist/data/dex.json ({sid_dex}): movimiento {mid!r} no existe en moves_meta.json.")
+
+    if isinstance(extra_leagues, dict):
+        for f_liga in sorted(data_dir.glob("liga_*.json")):
+            slug_l = f_liga.stem[len("liga_"):]
+            items_l = cargar_json(f_liga, f"dist/data/{f_liga.name}", lista_errores=[])
+            if not isinstance(items_l, list):
+                continue
+            if slug_l in ("super", "ultra", "master", "1500", "2500", "10000"):
+                if len(items_l) < 100:
+                    errs.append(
+                        f"dist/data/{f_liga.name}: solo tiene {len(items_l)} especies (mínimo requerido para liga abierta: 100)."
+                    )
+            elif extra_leagues.get(slug_l, {}).get("active"):
+                if len(items_l) < 20:
+                    errs.append(
+                        f"dist/data/{f_liga.name}: copa activa con solo {len(items_l)} especies (mínimo requerido: 20)."
+                    )
+            if moves_meta_names:
+                for idx_m, mon in enumerate(items_l, 1):
+                    if not isinstance(mon, dict):
+                        continue
+                    f_mv = mon.get("f")
+                    if isinstance(f_mv, dict) and isinstance(f_mv.get("n"), str) and f_mv["n"] not in moves_meta_names:
+                        errs.append(
+                            f"dist/data/{f_liga.name} entrada #{idx_m} ({mon.get('i', '?')}): movimiento rápido {f_mv['n']!r} no existe en moves_meta.json."
+                        )
+                    for cmv in mon.get("m") or []:
+                        if isinstance(cmv, dict) and isinstance(cmv.get("n"), str) and cmv["n"] not in moves_meta_names:
+                            errs.append(
+                                f"dist/data/{f_liga.name} entrada #{idx_m} ({mon.get('i', '?')}): movimiento cargado {cmv['n']!r} no existe en moves_meta.json."
+                            )
 
     ruta_meta_teams_dist = data_dir / "meta_teams.json"
     if not ruta_meta_teams_dist.is_file():
@@ -1355,6 +1427,20 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                 if _CONFLICTO_GIT_LINEA_RE.match(linea.rstrip("\r")):
                     errs.append(f"dist/{rel}:{num_linea}: contiene marcador de conflicto de Git ({linea!r}).")
                     break
+        if ext == ".html":
+            sin_scripts = _SCRIPT_TAG_RE.sub("", contenido)
+            m_llaves = _MARCADOR_LLAVES_RE.search(sin_scripts)
+            if m_llaves:
+                errs.append(f"dist/{rel}: contiene marcador de plantilla sin sustituir ({m_llaves.group(0)}).")
+            for mk_html in _MARCADORES_HTML_RESIDUALES:
+                if mk_html in sin_scripts:
+                    errs.append(f"dist/{rel}: contiene marcador de plantilla sin sustituir ({mk_html}).")
+            m_t = re.search(r"<title>(.*?)</title>", contenido, re.S | re.I)
+            if not m_t or not m_t.group(1).strip():
+                errs.append(f"dist/{rel}: falta <title> no vacío.")
+            m_c = re.search(r'<link\s+rel=["\']canonical["\']\s+href=["\']([^"\']+)["\']', contenido, re.I)
+            if not m_c or not m_c.group(1).strip().startswith("https://"):
+                errs.append(f"dist/{rel}: falta <link rel=\"canonical\"> válido.")
 
 
 def main():

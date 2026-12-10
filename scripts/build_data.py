@@ -1,5 +1,5 @@
 """Genera dist/ a partir de datos_pvpoke/ y config/."""
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 from html import escape as h
 import json
@@ -1991,6 +1991,9 @@ def _escribir_paginas_pokemon(
                 f'<tbody>{"".join(count_rows)}</tbody></table></div></section>'
                 if count_rows else ""
             )
+            + '<section class="box" style="margin-top:14px"><h2>Guías relacionadas</h2>'
+            + '<p class="mu">Aprende cómo interpretar los IV Rango #1, gestionar escudos y armar equipos competitivos en PvP.</p>'
+            + '<div class="pills"><a href="/guias/" class="btn-sm" style="text-decoration:none">Explorar Guías PvP →</a></div></section>'
             + '</article>'
         )
         pk_ld = {
@@ -2456,6 +2459,7 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
                     "headline": g["titulo"],
                     "description": g["descripcion"],
                     "inLanguage": "es",
+                    "dateModified": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                     "mainEntityOfPage": art_url,
                     "author": {"@type": "Organization", "name": "VivreGO"},
                     "publisher": {"@type": "Organization", "name": "VivreGO"},
@@ -2486,7 +2490,24 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
         )
 
 
-def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
+def _verificar_regresion_liga_abierta(ruta_prev, nueva_lista, liga_key, force=False):
+    """Detiene el build si una liga abierta cae > 25 % respecto al archivo previo en dist/data/."""
+    if force or not ruta_prev.is_file():
+        return
+    prev_lista = leer_json(ruta_prev, reportar_error=False)
+    if not isinstance(prev_lista, list) or not prev_lista:
+        return
+    prev_n = len(prev_lista)
+    cur_n = len(nueva_lista)
+    if cur_n < prev_n * 0.75:
+        caida_pct = ((prev_n - cur_n) / prev_n) * 100.0
+        raise RuntimeError(
+            f"Regresión detectada en liga_{liga_key}.json: bajó de {prev_n} a {cur_n} especies "
+            f"(-{caida_pct:.1f} %, límite permitido: 25 %). Usa --force para sobrescribir."
+        )
+
+
+def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
     cfg = cargar_config(cfg_path)
     ranking_limit = limite_ranking_desde_config(cfg, DEFAULT_RANKING_VISIBLE_LIMIT)
     gamemaster = leer_json(Path(src_dir) / "gamemaster.json", reportar_error=True) or {}
@@ -2531,8 +2552,10 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
             cp_limit=pc,
             obligatorio=True,
         )
+        liga_out_path = data_dir / f"liga_{liga_key}.json"
+        _verificar_regresion_liga_abierta(liga_out_path, lista, liga_key, force=force)
         ligas_construidas[liga_key] = lista
-        (data_dir / f"liga_{liga_key}.json").write_text(
+        liga_out_path.write_text(
             json.dumps(lista, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
@@ -2693,7 +2716,37 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         )
 
     # 3. Construir y guardar dex.json, eventos.json y meta_teams.json.
+    rotacion_copas_cfg = cfg.get("rotacion_copas") if isinstance(cfg.get("rotacion_copas"), list) else []
+    copas_activas_cfg = [
+        _normalizar_slug_copa(c)
+        for c in (cfg.get("copas_activas") if isinstance(cfg.get("copas_activas"), list) else [])
+        if isinstance(c, str) and _normalizar_slug_copa(c)
+    ]
+    copas_prog_slugs = set(copas_activas_cfg)
+    for tramo in rotacion_copas_cfg:
+        if isinstance(tramo, dict):
+            for c in (tramo.get("copas") or []):
+                if isinstance(c, str) and c.strip():
+                    copas_prog_slugs.add(_normalizar_slug_copa(c))
+    especies_con_ficha = set()
+    for lg_k, entries in ligas_construidas.items():
+        if not isinstance(entries, list):
+            continue
+        es_princ = lg_k in LIGAS_PRINCIPALES
+        meta_lg = extra_leagues_meta.get(lg_k) or {}
+        if not es_princ and _normalizar_slug_copa(lg_k) not in copas_prog_slugs and not meta_lg.get("active"):
+            continue
+        lim_rk = 120 if es_princ else len(entries)
+        for item in entries[:lim_rk]:
+            if isinstance(item, dict) and item.get("i"):
+                base_sid = re.sub(r"(?:_shadow|-shadow)$", "", str(item["i"]))
+                if base_sid in pokemon_idx:
+                    especies_con_ficha.add(base_sid)
+
     dex = construir_dex(gamemaster)
+    for row in dex:
+        base_sid = re.sub(r"(?:_shadow|-shadow)$", "", str(row[0]))
+        row.append(1 if base_sid in especies_con_ficha else 0)
     dex_json_txt = json.dumps(dex, ensure_ascii=False, separators=(",", ":"))
     dex_ver = hashlib.sha256(dex_json_txt.encode("utf-8")).hexdigest()[:8]
     (data_dir / "dex.json").write_text(dex_json_txt, encoding="utf-8")
@@ -2823,12 +2876,6 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
         meta_copa["updatedAt"] = updated_at_fmt
         meta_copa["versionRef"] = version_ref
 
-    rotacion_copas_cfg = cfg.get("rotacion_copas") if isinstance(cfg.get("rotacion_copas"), list) else []
-    copas_activas_cfg = [
-        _normalizar_slug_copa(c)
-        for c in (cfg.get("copas_activas") if isinstance(cfg.get("copas_activas"), list) else [])
-        if isinstance(c, str) and _normalizar_slug_copa(c)
-    ]
     formatos_payload = {
         "copas_activas": copas_activas_cfg,
         "rotacion_copas": rotacion_copas_cfg,
@@ -3141,7 +3188,12 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST):
 
 
 def main():
-    _main(CFG, SRC, DIST)
+    force = "--force" in sys.argv[1:]
+    try:
+        _main(CFG, SRC, DIST, force=force)
+    except RuntimeError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

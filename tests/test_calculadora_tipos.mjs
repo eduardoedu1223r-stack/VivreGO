@@ -255,3 +255,82 @@ test("Modo defensivo de 1 tipo filtra únicamente Pokémon monotipo y lo aclara 
   assert.match(text, /Feraligatr/);
   assert.doesNotMatch(text, /Azumarill/);
 });
+
+test("Bloque 4 Tipos: Top 8 PvP con enlace estático solo si dexRow[8]===1 y comparador de hasta 3 especies", async () => {
+  const src = fs.readFileSync(TYPES_JS_PATH, "utf8");
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  const TN = Object.fromEntries(TY.map((t) => [t, t]));
+  const CH = Object.fromEntries(TY.map((t) => [t, [[], [], []]]));
+  let ensureLeagueCalls = 0;
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map, Promise,
+    TY, TN, TC: {}, CH,
+    mx: (atk, def) => {
+      if (atk === "electric" && def.includes("water")) return 1.6;
+      if (atk === "grass" && def.includes("water") && def.includes("ground")) return 2.56;
+      if (atk === "ground" && def.includes("steel")) return 1.6;
+      return 1;
+    },
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    $: () => null,
+    document: { createElement: () => ({}), createTextNode: (t) => ({ textContent: String(t) }) },
+    LEAGUES: {
+      super: { label: "Liga Super (1500 PC)" },
+      ultra: { label: "Liga Ultra (2500 PC)" },
+      master: { label: "Liga Master" },
+    },
+    LEAGUE_STATE: { super: "ready", ultra: "idle", master: "idle" },
+    RANKING_PAGE_SIZE: 200,
+    DEX: [
+      ["azumarill", "Azumarill", 112, 152, 225, [], ["water", "fairy"], "Azumarill", 1],
+      ["swampert", "Swampert", 208, 175, 225, [], ["water", "ground"], "Swampert", 0],
+      ["registeel", "Registeel", 143, 285, 190, [], ["steel"], "Registeel", 1],
+    ],
+    DEX_STATE: "ready",
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: async (lg) => {
+      ensureLeagueCalls++;
+      sandbox.LEAGUE_STATE[lg] = "ready";
+    },
+    getRankedList: (lg) => {
+      if (lg === "super") {
+        return [
+          { p: { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], sc: { general: 94 } }, rk: 1 },
+          { p: { i: "swampert", n: "Swampert", t: ["water", "ground"], sc: { general: 91 } }, rk: 2 },
+        ];
+      }
+      return [{ p: { i: "swampert", n: "Swampert", t: ["water", "ground"], sc: { general: 93 } }, rk: 1 }];
+    },
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${src}\nglobalThis.__TP4__ = { getFeaturedPvpByTypes, compareSpeciesDefense, ensureOpenLeaguesForTypes, hasStaticPokemonPage };`,
+    ctx,
+    { filename: "04-type-calculator-b4.js" }
+  );
+
+  // 1. Carga bajo demanda cacheada
+  await ctx.__TP4__.ensureOpenLeaguesForTypes();
+  const firstCalls = ensureLeagueCalls;
+  await ctx.__TP4__.ensureOpenLeaguesForTypes();
+  assert.equal(ensureLeagueCalls, firstCalls, "ensureOpenLeaguesForTypes debe cachear tras la primera ejecución");
+
+  // 2. Enlace estático solo cuando dexRow[8] === 1
+  assert.equal(ctx.__TP4__.hasStaticPokemonPage("azumarill"), true);
+  assert.equal(ctx.__TP4__.hasStaticPokemonPage("swampert"), false);
+  const top = ctx.__TP4__.getFeaturedPvpByTypes("def", ["water", "fairy"]);
+  assert.equal(top.length, 1);
+  assert.equal(top[0].p.i, "azumarill");
+
+  // 3. Comparador defensivo de hasta 3 especies
+  const cmp = ctx.__TP4__.compareSpeciesDefense(["azumarill", "swampert", "registeel"]);
+  assert.equal(cmp.species.length, 3);
+  assert.equal(cmp.rows.length, 18);
+  const grassRow = cmp.rows.find((r) => r.atkType === "grass");
+  assert.equal(grassRow.cells[1].mult, 2.56);
+});

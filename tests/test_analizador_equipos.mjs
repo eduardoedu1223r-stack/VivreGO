@@ -161,7 +161,7 @@ test("Equipo de 3 Pokémon detecta debilidades compartidas/dobles y cobertura of
   assert.match(res.innerHTML, /Debilidad(?:es)? compartida(?:s)?.*Planta/s);
   assert.match(res.innerHTML, /Resistencia(?:s)? compartida(?:s)?.*Veneno/s);
   assert.match(res.innerHTML, /Cobertura ofensiva diferenciada/);
-  assert.match(res.innerHTML, /Ataques cargados.*de 18 tipos/);
+  assert.match(res.innerHTML, /Ataques cargados.*(?:de 18 tipos|\/18)/);
 });
 
 test("Equipos incompletos (0, 1 o 2 Pokémon) se renderizan sin lanzar excepciones", () => {

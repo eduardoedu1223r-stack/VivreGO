@@ -135,6 +135,60 @@ class Fase1PipelineTests(unittest.TestCase):
         js_results = json.loads(proc.stdout)
         self.assertEqual(py_results, js_results)
 
+    def test_regresion_liga_abierta_bloquea_caida_mayor_25_por_ciento(self):
+        prev_entries = [{"i": f"pk_{idx}"} for idx in range(200)]
+        curr_ok = [{"i": f"pk_{idx}"} for idx in range(160)]
+        curr_drop = [{"i": f"pk_{idx}"} for idx in range(140)]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dest = Path(tmpdir) / "liga_super.json"
+            dest.write_text(json.dumps(prev_entries), encoding="utf-8")
+
+            # Caída <= 25% permitida
+            build_data._verificar_regresion_liga_abierta(dest, curr_ok, "super", force=False)
+
+            # Caída > 25% bloqueada sin --force
+            with self.assertRaises(RuntimeError):
+                build_data._verificar_regresion_liga_abierta(dest, curr_drop, "super", force=False)
+
+            # --force permite omitir el bloqueo
+            build_data._verificar_regresion_liga_abierta(dest, curr_drop, "super", force=True)
+
+    def test_validar_dist_marcadores_ignora_script_y_detecta_fuera(self):
+        import importlib
+        validar = importlib.import_module("validar")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dist = Path(tmpdir)
+            (dist / "data").mkdir(parents=True)
+            (dist / "assets").mkdir(parents=True)
+            (dist / "assets" / "og-vivrego.png").write_bytes(b"PNG")
+            (dist / "sitemap.xml").write_text("<urlset></urlset>", encoding="utf-8")
+            (dist / "robots.txt").write_text("User-agent: *\n", encoding="utf-8")
+            moves_meta = {"MUD_SHOT": {"n": "Disparo Lodo", "t": "ground", "g": 9, "u": 2}, "HYDRO_CANNON": {"n": "Hidrocañón", "t": "water", "e": 40}}
+            (dist / "data" / "moves_meta.json").write_text(json.dumps(moves_meta), encoding="utf-8")
+            (dist / "data" / "dex.json").write_text(json.dumps([["swampert", "Swampert", 208, 175, 225, [["MUD_SHOT"], ["HYDRO_CANNON"]], ["water", "ground"], "Swampert", 1]]), encoding="utf-8")
+            (dist / "data" / "events.json").write_text("[]", encoding="utf-8")
+            (dist / "data" / "meta_teams.json").write_text("{}", encoding="utf-8")
+            (dist / "data" / "manifest.json").write_text("{}", encoding="utf-8")
+            super_list = [{"i": f"pk_{idx}", "f": {"n": "Disparo Lodo"}, "m": [{"n": "Hidrocañón"}]} for idx in range(100)]
+            (dist / "data" / "liga_super.json").write_text(json.dumps(super_list), encoding="utf-8")
+            (dist / "data" / "liga_ultra.json").write_text(json.dumps(super_list), encoding="utf-8")
+            (dist / "data" / "liga_master.json").write_text(json.dumps(super_list), encoding="utf-8")
+
+            # Script con '}}' no debe disparar falso positivo
+            html_ok = "<!doctype html><html><head><title>VivreGO Test</title><link rel=\"canonical\" href=\"https://vivrego.es/\"></head><body><h1>Test</h1><script>const x = {a:{b:1}};</script></body></html>"
+            (dist / "index.html").write_text(html_ok, encoding="utf-8")
+            errores_ok = []
+            validar.validar_dist(dist, lista_errores=errores_ok)
+            self.assertFalse(any("marcador de plantilla" in e for e in errores_ok), f"No debía fallar con '}}' dentro de <script>: {errores_ok}")
+
+            # Marcador sin reemplazar fuera de <script> sí debe fallar
+            html_bad = "<!doctype html><html><head><title>VivreGO Test</title><link rel=\"canonical\" href=\"https://vivrego.es/\"></head><body><h1>{{UNREPLACED}}</h1></body></html>"
+            (dist / "index.html").write_text(html_bad, encoding="utf-8")
+            errores_bad = []
+            validar.validar_dist(dist, lista_errores=errores_bad)
+            self.assertTrue(any("marcador de plantilla" in e for e in errores_bad), f"Debía detectar marcador sin reemplazar: {errores_bad}")
+
 
 if __name__ == "__main__":
     unittest.main()

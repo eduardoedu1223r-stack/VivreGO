@@ -121,7 +121,8 @@
     <a href="#inicio" class="back">← Volver al inicio</a>
     <p class="sub">Elige un Pokémon e ingresa sus IV (0 a 15). Verás tu puesto y estadísticas en Liga Super, Liga Ultra y Liga Master según el IV mínimo y el tope de nivel elegido.</p>
     <div class="ctl">
-      <div class="ac-wrap">
+      <div class="ac-wrap iv-search-wrap">
+        <span class="iv-search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
         <input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
         <div id="dres" class="ac-list" role="listbox" hidden></div>
       </div>
@@ -142,7 +143,7 @@
       </div>
     </div>
     <div class="ivs"><label>IV Ataque<input type="number" id="a" min="0" max="15" value="15" inputmode="numeric"></label><label>IV Defensa<input type="number" id="dd" min="0" max="15" value="15" inputmode="numeric"></label><label>IV PS<input type="number" id="p" min="0" max="15" value="15" inputmode="numeric"></label></div>
-    <div id="ivr" class="scroll-pane" style="margin-top:12px"></div>
+    <div id="ivr" class="iv-stack" style="margin-top:12px"></div>
     <dialog id="iv-settings-modal" class="ev-modal" aria-labelledby="iv-modal-title">
       <div class="evm-body">
         <div class="evm-head">
