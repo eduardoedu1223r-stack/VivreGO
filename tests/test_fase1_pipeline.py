@@ -213,6 +213,24 @@ class Fase1PipelineTests(unittest.TestCase):
             self.assertEqual(errs2, [])
             self.assertEqual(res_ok["estado"], "descarga_directa")
 
+    def test_dist_sin_alias_duplicados_y_descripciones_copas_unicas(self):
+        import re
+        dist = ROOT / "dist"
+        if not dist.is_dir():
+            return
+        self.assertFalse((dist / "pokemon" / "swalotm" / "index.html").exists())
+        sitemap = (dist / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertNotIn("/pokemon/swalotm/", sitemap)
+
+        descs = {}
+        for cup_html in sorted(dist.glob("copa-*/index.html")):
+            txt = cup_html.read_text(encoding="utf-8")
+            m = re.search(r'<meta\s+name="description"\s+content="([^"]+)"', txt)
+            self.assertIsNotNone(m, f"{cup_html.parent.name}: falta meta description")
+            descs.setdefault(m.group(1), []).append(cup_html.parent.name)
+        dups = {k: v for k, v in descs.items() if len(v) > 1}
+        self.assertEqual(dups, {}, f"Descripciones duplicadas en copas: {dups}")
+
 
 if __name__ == "__main__":
     unittest.main()

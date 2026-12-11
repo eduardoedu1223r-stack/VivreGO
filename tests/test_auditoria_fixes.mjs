@@ -879,3 +879,127 @@ test("Rankings: autocompletado sobre todo DEX y tarjeta de respaldo fuera del To
   assert.match(nodes.grid.innerHTML, /\/calculadora-iv\/\?pokemon=skarmory/);
   assert.match(nodes.grid.innerHTML, /\/analizador-equipos\/\?add=skarmory/);
 });
+
+test("Rankings y Analizador de Equipos: Skarmory #201+ en liga_super con movimientos traducidos y conteo real", () => {
+  if (!fs.existsSync(LIGA_SUPER_PATH)) return;
+  const ligaSuper = JSON.parse(fs.readFileSync(LIGA_SUPER_PATH, "utf8"));
+  assert.ok(ligaSuper.length > 200, `liga_super.json debe exportar >200 especies (tiene ${ligaSuper.length})`);
+  const skIdx = ligaSuper.findIndex((p) => p && p.i === "skarmory");
+  assert.ok(skIdx >= 200, `Skarmory debe estar en #201+ (encontrado en #${skIdx + 1})`);
+  const sk = ligaSuper[skIdx];
+  assert.equal(sk.f && typeof sk.f.n, "string", "Debe tener ataque rápido traducido");
+  assert.ok(Array.isArray(sk.m) && sk.m.length === 2, "Debe tener 2 ataques cargados recomendados");
+  assert.doesNotMatch(sk.f.n, /_/);
+  assert.doesNotMatch(sk.m[0].n, /_/);
+
+  // 1. En Rankings, buscar skarmory muestra su fila normal .row con su puesto real (#201+)
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const rkNodes = {
+    rfmt: { value: "super", innerHTML: "", options: [{ value: "super" }] },
+    rrole: { value: "general", innerHTML: "" },
+    cnt: { checked: false },
+    "rk-no-xl": { checked: false },
+    "rk-low-cost": { checked: false },
+    "rk-no-legacy": { checked: false },
+    q: { value: "skarmory", setAttribute() {} },
+    "rk-ac": { innerHTML: "", hidden: true, querySelectorAll: () => [] },
+    "rk-title": { textContent: "" },
+    "rk-desc": { textContent: "" },
+    "rk-hist-note": { textContent: "", hidden: true },
+    "rk-accessible-note": { textContent: "", hidden: true },
+    "rk-role-notice": { textContent: "", hidden: true },
+    "rk-role-desc": { textContent: "" },
+    grid: { innerHTML: "", scrollTop: 0, children: [], querySelector: () => null },
+  };
+  const rkSandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, WeakMap, Promise, Error, JSON, RegExp, parseInt, isNaN, encodeURIComponent,
+    __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 },
+    window: { __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 }, location: { protocol: "https:", pathname: "/", hash: "", search: "" } },
+    document: { hidden: false, documentElement: { dataset: {} }, getElementById: (id) => rkNodes[id] || null },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async () => ({ ok: true, json: async () => [] }),
+    TN: { steel: "Acero", flying: "Volador", ground: "Tierra" },
+    TC: {},
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    resolveSiteHref: (h) => h,
+  };
+  const rkCtx = vm.createContext(rkSandbox);
+  vm.runInContext(
+    `${bootSrc}\n${rkSrc}\nDEX_STATE = "ready";\nDEX = [];\nDATA.super = ${JSON.stringify(ligaSuper)};\nLEAGUE_STATE.super = "ready";\ngrid();`,
+    rkCtx,
+    { filename: "rk-skarmory-real.js" }
+  );
+  assert.match(rkNodes.grid.innerHTML, new RegExp(`#${skIdx + 1}`));
+  assert.match(rkNodes.grid.innerHTML, /Skarmory/);
+  assert.doesNotMatch(rkNodes.grid.innerHTML, /rk-fb-card/, "Al estar clasificado en #201+, no debe usar tarjeta de respaldo");
+
+  // 2. En Analizador de Equipos, elegir Skarmory carga su puesto real #201+ y sus 2 cargados recomendados
+  const teamSrc = fs.readFileSync(TEAM_JS_PATH, "utf8");
+  const eqNodes = {
+    tleague: { value: "super", innerHTML: "" },
+    t0: { value: "" }, t1: { value: "" }, t2: { value: "" },
+    res: { innerHTML: "", querySelectorAll: () => [] },
+    "team-live-status": { textContent: "" },
+  };
+  const eqSandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    location: { href: "https://vivrego.test/analizador-equipos/", pathname: "/analizador-equipos/", search: "", hash: "" },
+    history: { replaceState() {}, pushState() {} },
+    $: (id) => eqNodes[id] || null,
+    document: { getElementById: (id) => eqNodes[id] || null, querySelectorAll: () => [] },
+    TN: { steel: "Acero", flying: "Volador", ground: "Tierra", water: "Agua", fairy: "Hada", dark: "Siniestro", ghost: "Fantasma" },
+    TC: {},
+    TY: ["steel", "flying", "ground", "water", "fairy", "dark", "ghost"],
+    TYPES: ["steel", "flying", "ground", "water", "fairy", "dark", "ghost"],
+    mx: () => 1,
+    LEAGUES: { super: { cpLimit: 1500, name: "Liga Super" } },
+    DATA: { super: ligaSuper },
+    DEX: [],
+    DEX_STATE: "ready",
+    LEAGUE_STATE: { super: "ready" },
+    META_TEAMS: {},
+    MOVES_META: {},
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: () => Promise.resolve(),
+    ensureMovesMeta: () => Promise.resolve(),
+    ensureMetaTeams: () => Promise.resolve(),
+    resolveSiteHref: (h) => h,
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    mclr: () => "#999",
+    badge: (t) => `<span>${t}</span>`,
+    weak: () => ({}),
+    score: (p) => (p.sc && p.sc.general) || 0,
+    xlTag: () => "",
+    tagsHtml: () => "",
+    rankRowMeta: () => "",
+    isDoubleWeak: () => false,
+    TEAM_SEL: [null, null, null],
+  };
+  const eqCtx = vm.createContext(eqSandbox);
+  vm.runInContext(
+    `${teamSrc}\nTEAM_SEL = [0, 1, ${skIdx}];\nteam();`,
+    eqCtx,
+    { filename: "team-skarmory-real.js" }
+  );
+  assert.match(eqNodes.res.innerHTML, new RegExp(`#${skIdx + 1}`));
+  assert.match(eqNodes.res.innerHTML, /Skarmory/);
+  assert.match(eqNodes.res.innerHTML, new RegExp(sk.f.n));
+  assert.match(eqNodes.res.innerHTML, new RegExp(sk.m[0].n));
+  assert.match(eqNodes.res.innerHTML, new RegExp(sk.m[1].n));
+  assert.doesNotMatch(eqNodes.res.innerHTML, /sin cargados/i);
+});

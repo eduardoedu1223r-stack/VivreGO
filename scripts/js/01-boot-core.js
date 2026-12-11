@@ -450,6 +450,7 @@ function loadInitialEventsAndMeta(){
     if(mvRes&&mvRes.status==="fulfilled"&&mvRes.value&&typeof mvRes.value==="object"&&!Array.isArray(mvRes.value)){
       MOVES_META=mvRes.value;
       needTeamRefresh=true;
+      if($("view-ranking")&&!$("view-ranking").hidden&&typeof grid==="function"&&$("q")&&$("q").value.trim())grid(false);
     }
     if(needTeamRefresh&&$("view-equipo")&&!$("view-equipo").hidden&&typeof team==="function")team();
   });

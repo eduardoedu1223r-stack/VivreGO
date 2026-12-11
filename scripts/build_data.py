@@ -544,6 +544,7 @@ ATAQUES_ES = {
     "Roar of Time": "Distorsión",
     "Ice Burn": "Llama Gélida",
     "V-create": "V de Fuego",
+    "V-Create": "V de Fuego",
     "Fusion Bolt": "Rayo Fusión",
     "Fusion Flare": "Llama Fusión",
     "Heart Stamp": "Corazón",
@@ -558,6 +559,84 @@ ATAQUES_ES = {
     "Sunsteel Strike": "Meteoimpacto",
     "Glaciate": "Mundo Gélido",
     "Dragon Ascent": "Ascenso Draco",
+    "Acid Spray": "Bomba Ácida",
+    "Acrobatics": "Acróbata",
+    "Aeroblast": "Aerochorro",
+    "Aqua Step": "Danza Acuática",
+    "Aura Wheel": "Rueda Aural",
+    "Aurora Beam": "Rayo Aurora",
+    "Beak Blast": "Pico Cañón",
+    "Behemoth Bash": "Embate Supremo",
+    "Behemoth Blade": "Tajo Supremo",
+    "Bleakwind Storm": "Vendaval Gélido",
+    "Boomburst": "Estruendo",
+    "Breaking Swipe": "Vasto Impacto",
+    "Charge Beam": "Rayo Carga",
+    "Clanging Scales": "Fragor Escamas",
+    "Crush Grip": "Agarrón",
+    "Darkest Lariat": "Lariat Oscuro",
+    "Dive": "Buceo",
+    "Double Iron Bash": "Ferropuño Doble",
+    "Dragon Energy": "Dracoenergía",
+    "Drum Beating": "Batería Asalto",
+    "Dynamax Cannon": "Cañón Dinamax",
+    "Fire Blast": "Llamarada",
+    "Fire Punch": "Puño Fuego",
+    "Flame Burst": "Pirotecnia",
+    "Flame Wheel": "Rueda Fuego",
+    "Flower Trick": "Truco Floral",
+    "Flying Press": "Plancha Voladora",
+    "Force Palm": "Palmeo",
+    "Geomancy": "Geocontrol",
+    "Giga Drain": "Gigadrenado",
+    "Gigaton Hammer": "Martillo Colosal",
+    "Glaive Rush": "Asalto Espadón",
+    "High Jump Kick": "Patada Salto Alta",
+    "Horn Attack": "Cornada",
+    "Iron Tail": "Cola Férrea",
+    "Kowtow Cleave": "Genuflexión",
+    "Last Resort": "Última Baza",
+    "Leafage": "Follaje",
+    "Lock On": "Fijar Blanco",
+    "Luster Purge": "Resplandor",
+    "Magma Storm": "Lluvia Ígnea",
+    "Mega Drain": "Megaagotar",
+    "Metal Sound": "Eco Metálico",
+    "Mind Blown": "Cabeza Sorpresa",
+    "Mirror Coat": "Manto Espejo",
+    "Mist Ball": "Bola Neblina",
+    "Mud Slap": "Bofetón Lodo",
+    "Nature's Madness": "Furia Natural",
+    "Obstruct": "Obstrucción",
+    "Octazooka": "Pulpocañón",
+    "Plasma Fists": "Puños Plasma",
+    "Poltergeist": "Poltergeist",
+    "Present": "Presente",
+    "Psycho Boost": "Psicoataque",
+    "Psywave": "Psicoonda",
+    "Pyro Ball": "Balón Ígneo",
+    "Rage Fist": "Puño Furia",
+    "Rest": "Descanso",
+    "Sandsear Storm": "Simún de Arena",
+    "Secret Sword": "Sable Místico",
+    "Seed Flare": "Fogonazo",
+    "Shadow Force": "Golpe Umbrío",
+    "Skull Bash": "Cabezazo",
+    "Snipe Shot": "Disparo Certero",
+    "Soak": "Anegar",
+    "Spirit Shackle": "Puntada Sombría",
+    "Struggle Bug": "Estoicismo",
+    "Surf": "Surf",
+    "Thunder Cage": "Electrojaula",
+    "Torch Song": "Canto Ardiente",
+    "Triple Axel": "Triple Axel",
+    "Upper Hand": "Palma Rauda",
+    "Vise Grip": "Agarre",
+    "Volt Tackle": "Placaje Eléctrico",
+    "Water Pulse": "Hidropulso",
+    "Water Shuriken": "Shuriken de Agua",
+    "Wildbolt Storm": "Electrotorm.",
+    "Wrap": "Constricción",
 }
 
 
@@ -568,6 +647,8 @@ def limpiar_nombre_ataque(nombre):
     limpio = re.sub(r"\s*\([^)]*\)\s*$", "", nombre).strip()
     if limpio in ATAQUES_ES:
         return ATAQUES_ES[limpio]
+    if limpio.endswith("+") and limpio[:-1].strip() in ATAQUES_ES:
+        return ATAQUES_ES[limpio[:-1].strip()] + "+"
     if "_" in limpio or (limpio.islower() and len(limpio) > 2):
         partes = re.sub(r"[_\-]+", " ", limpio).split()
         candidato = " ".join(p.capitalize() for p in partes)
@@ -811,10 +892,10 @@ def construir_textos_formato(slug, pc_copa=None, *, es_copa=False, activa=True, 
     elif meta.get("resumen"):
         partes.append(meta["resumen"])
     else:
-        partes.append("Restricciones según reglas oficiales de PvPoke.")
+        partes.append(f"Clasificación PvP de {titulo}: mejores Pokémon, ataques recomendados y opciones del meta.")
 
     if not activa:
-        partes.append("Formato de temporada anterior.")
+        partes.append(f"{titulo} (formato de temporada anterior).")
 
     vistas = set()
     finales = []
@@ -1029,7 +1110,7 @@ def calcular_nivel_rango1(base_stats, cap, top=50, min_iv=0):
     return res_val
 
 
-def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegibles=frozenset(), top_n=TOP, *, cp_limit=1500, obligatorio=False):
+def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegibles=frozenset(), top_n=None, *, cp_limit=1500, obligatorio=False):
     """Construye la lista de entradas de ranking para un archivo rankings-<pc>.json."""
     ruta_rk = Path(ruta_ranking)
     if not ruta_rk.exists():
@@ -1220,7 +1301,7 @@ def construir_liga(ruta_ranking, ruta_top_roles, pokemon_idx, moves_idx, inelegi
         resultado.append(entry)
 
     resultado.sort(key=_clave_orden_general, reverse=True)
-    return resultado[:top_n]
+    return resultado[:top_n] if top_n else resultado
 
 
 def construir_dex(gamemaster):
@@ -1865,6 +1946,25 @@ def _escribir_paginas_pokemon(
     base_url = f"{site_url.rstrip('/')}/"
     slugs_generados = []
 
+    FORMAS_DIFERENCIADAS = (
+        "alolan", "galarian", "hisuian", "paldean", "mega", "primal", "shadow",
+        "origin", "therian", "altered", "sky", "land", "crowned", "dusk", "dawn",
+        "zen", "unbound", "black", "white", "resolute", "ordinary", "aria",
+        "pirouette", "blade", "shield", "sunny", "rainy", "snowy", "libre",
+        "flying", "pop_star", "rock_star", "10", "50", "complete", "hero",
+        "ice", "burn", "chill", "douse", "shock",
+    )
+
+    def _tiene_forma_diferenciada(sp_id, pk_obj):
+        partes = set(re.split(r"[_-]+", str(sp_id).lower()))
+        if any(f in partes for f in FORMAS_DIFERENCIADAS):
+            return True
+        tags = {str(t).lower() for t in (pk_obj.get("tags") or []) if isinstance(t, str)}
+        if tags & {"mega", "shadow", "alolan", "galarian", "hisuian", "paldean"}:
+            return True
+        return False
+
+    candidatos_canonicos = []
     for sid, ap_list in sorted(apariciones_base.items()):
         pk_gm = gm_by_id.get(sid)
         if not pk_gm:
@@ -1875,9 +1975,21 @@ def _escribir_paginas_pokemon(
         bh = int(base_stats_dict.get("hp") or 0)
         if not (ba > 0 and bd > 0 and bh > 0):
             continue
-
-        nombre_es = nombre_especie(sid, pk_gm.get("speciesName") or sid)
         tipos_pk = [t.strip().lower() for t in (pk_gm.get("types") or []) if isinstance(t, str) and t.strip() and t.strip().lower() != "none"]
+        dex_num = pk_gm.get("dex")
+        huella = (dex_num, tuple(sorted(tipos_pk)), ba, bd, bh)
+        candidatos_canonicos.append((len(sid), sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella))
+
+    # Ordenar de más corto a más largo para que el slug canónico (ej. 'swalot') gane sobre alias internos (ej. 'swalotm')
+    candidatos_canonicos.sort(key=lambda c: (c[0], c[1]))
+    huellas_vistas = set()
+
+    for _, sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella in candidatos_canonicos:
+        if not _tiene_forma_diferenciada(sid, pk_gm):
+            if huella in huellas_vistas:
+                continue
+            huellas_vistas.add(huella)
+        nombre_es = nombre_especie(sid, pk_gm.get("speciesName") or sid)
         coste_2 = pk_gm.get("thirdMoveCost")
         coste_txt = f"{int(coste_2):,} de polvo estelar".replace(",", ".") if isinstance(coste_2, (int, float)) else "No disponible"
 
@@ -2548,7 +2660,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
             pokemon_idx,
             moves_idx,
             inelegibles_por_pc.get(pc, set()),
-            top_n=TOP,
+            top_n=None,
             cp_limit=pc,
             obligatorio=True,
         )
@@ -2669,7 +2781,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
             pokemon_idx,
             moves_idx,
             inelegibles_por_pc.get(pc_copa, set()),
-            top_n=TOP,
+            top_n=None,
             cp_limit=pc_copa,
             obligatorio=False,
         )
