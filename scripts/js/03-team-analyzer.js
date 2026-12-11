@@ -7,6 +7,8 @@ let SUG_STRATEGY="abc";
 let SUG_REPLACE_SLOT=null;
 let SUG_COMPARE=null;
 let TEAM_B_INPUT="";
+let EQ_FEATURED_OPEN=null;
+let EQ_FEATURED_LAST_KEY="";
 
 function domEl(tag,props={},...children){
   const node=document.createElement(tag);
@@ -212,6 +214,8 @@ function loadTeamOptions(){
   TEAM_MOVE_OVERRIDES=[{},{},{}];
   SUG_REPLACE_SLOT=null;
   SUG_COMPARE=null;
+  EQ_FEATURED_OPEN=null;
+  EQ_FEATURED_LAST_KEY="";
   [0,1,2].forEach(i=>{
     $("t"+i).value="";
     closeTeamDropdown(i);
@@ -334,10 +338,10 @@ function drawChip(ctx,x,y,text,dotColor,bgColor,borderColor,textColor){
   return w;
 }
 async function downloadTeamPng(btn){
-  const lg=$("tleague").value,list=DATA[lg]||[];
-  const ids=TEAM_SEL.filter(v=>v!=null);
-  if(ids.length<3||new Set(ids).size<3)return;
-  const T=ids.map((idx,slot)=>list[idx]?getTeamMonWithMoves(list[idx],slot):null).filter(Boolean);
+  const lg=$("tleague").value;
+  const resolved=TEAM_SEL.map((val,slot)=>val!=null?resolveTeamSlotItem(lg,val):null).filter(Boolean);
+  if(resolved.length<3||new Set(resolved.map(r=>r.mon.i)).size<3)return;
+  const T=resolved.map((r,slot)=>getTeamMonWithMoves(r.mon,slot)).filter(Boolean);
   if(T.length<3)return;
 
   const prevTxt=btn?btn.textContent:"";
@@ -404,7 +408,7 @@ async function downloadTeamPng(btn){
 
     const cardGap=20,cardW=(W-80-cardGap*2)/3,cardH=318,cardY=114;
     T.forEach((p,pos)=>{
-      const cx=40+pos*(cardW+cardGap),rk=ids[pos]+1;
+      const cx=40+pos*(cardW+cardGap),rkLbl=resolved[pos].rk?`#${resolved[pos].rk}`:"Dex";
       rrect(ctx,cx,cardY,cardW,cardH,16);
       ctx.fillStyle="#172742";
       ctx.fill();
@@ -415,7 +419,7 @@ async function downloadTeamPng(btn){
       ctx.font='800 18px "Bricolage Grotesque",system-ui,sans-serif';
       ctx.fillStyle="#6db2ff";
       ctx.textBaseline="alphabetic";
-      ctx.fillText(`#${rk}`,cx+20,cardY+36);
+      ctx.fillText(rkLbl,cx+20,cardY+36);
 
       const roleTag=rLead&&rLead.p.i===p.i?"Lead":rSwitch&&rSwitch.p.i===p.i?"Cambio seguro":rCloser&&rCloser.p.i===p.i?"Cerrador":evaluateMemberEnergyAndRole(p).primaryRole;
       if(roleTag){
@@ -1355,6 +1359,7 @@ function applyFeaturedTeam(lg,teamObj){
   const list=Array.isArray(DATA[lg])?DATA[lg]:[];
   SUG_REPLACE_SLOT=null;
   SUG_COMPARE=null;
+  EQ_FEATURED_OPEN=false;
   TEAM_MOVE_OVERRIDES=[{},{},{}];
   teamObj.pokemon.forEach((spec,slot)=>{
     const sid=String(spec&&spec.id?spec.id:"").trim();
@@ -1380,12 +1385,17 @@ function applyFeaturedTeam(lg,teamObj){
 async function renderFeaturedTeams(lg){
   const mount=$("eq-featured-mount");
   if(!mount)return;
+  const hasFullTrio=TEAM_SEL.filter(v=>v!=null).length===3;
+  const shouldOpen=EQ_FEATURED_OPEN!==null?EQ_FEATURED_OPEN:!hasFullTrio;
+  const renderKey=`${lg}|${shouldOpen?1:0}`;
+  if(EQ_FEATURED_LAST_KEY===renderKey&&!mount.hidden)return;
   const teams=await loadFeaturedTeams();
   const curLg=$("tleague")?$("tleague").value:lg;
   if(curLg!==lg)return;
   const normLg=String(lg||"").trim().toLowerCase();
   const matched=teams.filter(t=>t&&typeof t.liga==="string"&&t.liga.trim().toLowerCase()===normLg&&Array.isArray(t.pokemon)&&t.pokemon.length===3);
   if(!matched.length){
+    EQ_FEATURED_LAST_KEY=renderKey;
     mount.hidden=true;
     mount.replaceChildren();
     return;
@@ -1414,10 +1424,20 @@ async function renderFeaturedTeams(lg){
       t.coste_estimado?domEl("p",{className:"eq-featured-cost","data-testid":"featured-team-cost",text:`Coste estimado: ${t.coste_estimado}`}):null
     );
   });
-  const box=domEl("section",{className:"box eq-featured-box"},
-    domEl("h3",{text:"Equipos destacados"}),
+  const box=domEl("details",{className:"box eq-featured-box",open:shouldOpen},
+    domEl("summary",{className:"eq-featured-sum"},
+      domEl("h3",{className:"eq-featured-title",text:"Equipos destacados"}),
+      domEl("span",{className:"tag",text:`${cards.length} ${cards.length===1?"equipo":"equipos"}`})
+    ),
     domEl("div",{className:"eq-featured-grid"},cards)
   );
+  if(typeof box.addEventListener==="function"){
+    box.addEventListener("toggle",()=>{
+      EQ_FEATURED_OPEN=box.open;
+      EQ_FEATURED_LAST_KEY=`${lg}|${box.open?1:0}`;
+    });
+  }
+  EQ_FEATURED_LAST_KEY=renderKey;
   mount.replaceChildren(box);
   mount.hidden=false;
 }
@@ -1472,7 +1492,7 @@ function renderTeamEnergyPanel(T){
     return `<li><strong>${esc(p.n)}</strong> — ${esc(fSt.n)} (+${fSt.g}E / ${fSt.u}t): ${mvList||"sin cargados"}</li>`;
   }).join("");
   const pressureNote=fastestMon?`<p class="mu" style="margin:6px 0 0"><strong>Mayor presión temprana de escudos:</strong> ${esc(fastestMon)} (primer cargado en ${fastestTurns} turnos / ${(fastestTurns*0.5).toFixed(1).replace(".",",")} s).</p>`:"";
-  return `<section class="box" style="margin-top:12px"><h3>Ritmo de energía y conteo de básicos del trío</h3><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:4px">${rows}</ul>${pressureNote}</section>`;
+  return `<section class="box eq-energy-box"><h3>Ritmo de energía y conteo de básicos del trío</h3><ul class="eq-energy-list">${rows}</ul>${pressureNote}</section>`;
 }
 
 function pickDeterministicSafeSwap(T){
@@ -1603,8 +1623,8 @@ function team(){
       <div class="eq-card-z2"><div class="pills">${p.t.map(tpill).join("")}</div>${costBadge}${tagsHtml(p)}</div>
       <div class="eq-card-z3"><span class="tag ok">${esc(er.primaryRole)}</span><span class="eq-rhythm">${esc(eptTxt)}</span></div>
       <div class="eq-card-z4">
-        <div class="eq-move-line">${p.f?eqTypeSvg(p.f.t):""}<span class="tm-lbl">Rápido:</span>${fastSel}</div>
-        <div class="eq-move-line">${p.m[0]?eqTypeSvg(p.m[0].t):""}<span class="tm-lbl">Cargados:</span><div class="eq-charged-wrap">${chargedSel}</div></div>
+        <div class="eq-move-line"><span class="eq-move-head">${p.f?eqTypeSvg(p.f.t):""}<span class="tm-lbl">Rápido:</span></span>${fastSel}</div>
+        <div class="eq-move-line"><span class="eq-move-head">${p.m[0]?eqTypeSvg(p.m[0].t):""}<span class="tm-lbl">Cargados:</span></span><div class="eq-charged-wrap">${chargedSel}</div></div>
       </div>
     </article>`;
   }).join("");
@@ -1617,7 +1637,7 @@ function team(){
   const covCount=covTotalSet.size;
   const covGrade=covCount>=15?"Excelente (A)":covCount>=12?"Muy buena (B)":covCount>=9?"Mejorable (C)":"Baja (D)";
   const covPct=Math.round((covCount/18)*100);
-  const covGridHtml=`<div class="eq-cov-grid">${TY.map(t=>`<span class="eq-cov-pill ${covTotalSet.has(t)?"is-covered":"is-missing"}">${eqTypeSvg(t)}<span>${esc((TN[t]||t).slice(0,5))}</span></span>`).join("")}</div>`;
+  const covGridHtml=`<div class="eq-cov-grid">${TY.map(t=>`<span class="eq-cov-pill ${covTotalSet.has(t)?"is-covered":"is-missing"}">${eqTypeSvg(t)}<span class="eq-cov-name">${esc(TN[t]||t)}</span></span>`).join("")}</div>`;
   const covBarHtml=`<div class="eq-cov-bar-row"><strong>${covGrade}</strong><span>${covCount}/18</span></div><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="${covCount>=14?"top":""}" style="width:${covPct}%"></span></div>`;
   const resAll=TY.filter(t=>mv.length&&mv.every(m=>mx(m.t,[t])<1));
   const resDual=DUAL_META.filter(d=>!resAll.includes(d[0])&&!resAll.includes(d[1])&&mv.length&&mv.every(m=>mx(m.t,d)<1)).map(d=>esc(tn(d)));
@@ -1670,11 +1690,15 @@ function team(){
   const xlList=T.filter(p=>p.l>40);
   const shList=T.filter(p=>p.i.endsWith("_shadow"));
 
-  const summaryGrid=`<div class="team-summary" style="margin-top:12px">
-    <div class="box"><h3>Cobertura ofensiva diferenciada</h3>${covBarHtml}${covGridHtml}<p style="margin-top:8px"><strong>Ataques rápidos:</strong> ${covFast.length}/18 (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados:</strong> ${covCharged.length}/18 (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus cargados."}</p>${resDual.length?"<p>Combinaciones dobles: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas:</strong></p><div class="pills" style="margin:6px 0">${wkPills||'<span class="mu">Sin debilidades compartidas.</span>'}</div>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56)."}</p><p style="margin-top:6px"><strong>Resistencias compartidas:</strong></p><div class="pills" style="margin:4px 0">${resPills||'<span class="mu">Sin resistencias compartidas.</span>'}</div></div>
-    <div class="box"><h3>Roles y cambio seguro <span class="tag">${structureLbl}</span></h3>${rolesBody}${safeSwapNote}</div>
-    <div class="box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span>${eqIconDust} Polvos Estelares</span><strong>${fmt(cost)}${noCost?" *":""}</strong></div><div class="eq-cost-row"><span>${eqIconXl} Pokémon con Caramelos XL</span><strong>${xlList.length} de 3</strong></div><div class="eq-cost-row"><span>${eqIconShadow} Pokémon Oscuros</span><strong>${shList.length} de 3${shList.length?" (+20 %)":" "}</strong></div></div></div>
+  const energyPanelHtml=renderTeamEnergyPanel(T);
+  const summaryGrid=`<div class="team-summary eq-bento eq-bento-a">
+    <div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3>${covBarHtml}${covGridHtml}<p style="margin-top:8px"><strong>Ataques rápidos:</strong> ${covFast.length}/18 (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados:</strong> ${covCharged.length}/18 (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus cargados."}</p>${resDual.length?"<p>Combinaciones dobles: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
+    <div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas:</strong></p><div class="pills" style="margin:6px 0">${wkPills||'<span class="mu">Sin debilidades compartidas.</span>'}</div>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56)."}</p><p style="margin-top:6px"><strong>Resistencias compartidas:</strong></p><div class="pills" style="margin:4px 0">${resPills||'<span class="mu">Sin resistencias compartidas.</span>'}</div></div>
+  </div>
+  <div class="team-summary eq-bento eq-bento-b">
+    ${energyPanelHtml}
+    <div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">${structureLbl}</span></h3>${rolesBody}${safeSwapNote}</div>
+    <div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span>${eqIconDust} Polvos Estelares</span><strong>${fmt(cost)}${noCost?" *":""}</strong></div><div class="eq-cost-row"><span>${eqIconXl} Pokémon con Caramelos XL</span><strong>${xlList.length} de 3</strong></div><div class="eq-cost-row"><span>${eqIconShadow} Pokémon Oscuros</span><strong>${shList.length} de 3${shList.length?" (+20 %)":" "}</strong></div></div></div>
   </div>`;
 
   const threats=analyzeTeamThreats1v1(T,list).slice(0,8);
@@ -1699,7 +1723,6 @@ function team(){
 
   const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
-  const energyPanelHtml=renderTeamEnergyPanel(T);
   const cmpBRes=TEAM_B_INPUT?compareTeamsSideBySide(lg,T,TEAM_B_INPUT,list):null;
   let cmpBBody='<p class="mu">Pega 3 slugs (ej. <code>azumarill,stunfisk_galarian,altaria</code>) o una URL con <code>?team=...</code> para comparar.</p>';
   if(cmpBRes){
@@ -1713,7 +1736,7 @@ function team(){
   }
   const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
 
-  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three eq-trio-grid">${memberCards}</div>${energyPanelHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
+  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three eq-trio-grid">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){

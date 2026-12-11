@@ -233,6 +233,7 @@
   <section id="view-equipo" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
     <p class="sub">Elige la liga y tres Pokémon distintos. Se evalúan su cobertura ofensiva, debilidades defensivas, roles, amenazas del meta y coste de construcción.</p>
+    <div class="eq-controls">
     <div class="ctl"><label class="fld">Liga <select id="tleague" aria-label="Liga del equipo"></select></label></div>
     <div class="team">
       <div class="ac-wrap team-slot" data-slot="0">
@@ -257,8 +258,9 @@
         <div id="tl2" class="ac-list" role="listbox" hidden></div>
       </div>
     </div>
+    </div>
     <div id="eq-featured-mount" class="eq-featured-mount" data-testid="featured-teams-container" hidden></div>
-    <div id="res" class="scroll-pane"></div>
+    <div id="res" class="scroll-pane eq-res"></div>
     <details id="faq-equipo" class="box about-rk">
       <summary><strong>Preguntas frecuentes sobre el Analizador de equipo</strong></summary>
       <ul>
