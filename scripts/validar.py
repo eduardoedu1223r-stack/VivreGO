@@ -241,11 +241,12 @@ def validar_config(config_dir=CONFIG_DIR, lista_errores=None):
                 )
 
 
-def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_avisos=None):
+def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_avisos=None, *, ahora_utc=None):
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
     if not isinstance(eventos, list):
         errs.append(f"{etiqueta_archivo}: debe ser una lista [ ... ].")
         return
+    ref_fecha = (ahora_utc or datetime.now(timezone.utc)).date()
     provisionales = 0
     for i, ev in enumerate(eventos, 1):
         et = f"{etiqueta_archivo}, evento #{i}"
@@ -343,6 +344,21 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
                 errs.append(f"{et} ({titulo_ref}): «ultima_revision» no válida ({rev_msg}).")
         if ev.get("estado") == "confirmado" and not str(ev.get("ultima_revision") or "").strip():
             errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «ultima_revision» no vacía.")
+        if ev.get("estado") == "provisional" and "revisado_el" in ev:
+            rev_el = str(ev.get("revisado_el") or "").strip()
+            rev_el_ok, rev_el_msg = validar_ultima_revision_evento(rev_el)
+            if not rev_el_ok:
+                errs.append(f"{et} ({titulo_ref}): «revisado_el» no válida ({rev_el_msg}).")
+            elif rev_el:
+                try:
+                    dt_rev_el = datetime.strptime(rev_el, "%Y-%m-%d").date()
+                    dias_rev = (ref_fecha - dt_rev_el).days
+                    if dias_rev > 7:
+                        avs.append(
+                            f"{et} ({titulo_ref}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días)."
+                        )
+                except ValueError:
+                    pass
 
     if provisionales > 0:
         avs.append(
@@ -402,6 +418,67 @@ def validar_guias(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
         if not isinstance(enlaces, list) or not enlaces:
             errs.append(f"{et}: «enlaces» debe ser una lista no vacía.")
     return guias
+
+
+def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lista_errores=None, lista_avisos=None):
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
+    ruta = Path(config_dir) / "equipos_destacados.json"
+    if not ruta.is_file():
+        errs.append("config/equipos_destacados.json: no existe.")
+        return []
+    equipos = cargar_json(ruta, "config/equipos_destacados.json", lista_errores=errs)
+    if equipos is None:
+        return []
+    if not isinstance(equipos, list) or not equipos:
+        errs.append("config/equipos_destacados.json: debe ser una lista no vacía.")
+        return []
+
+    gm_path = Path(pvpoke_dir) / "gamemaster.json"
+    pk_idx, mv_idx = None, None
+    if gm_path.is_file():
+        gm_obj = cargar_json(gm_path, str(gm_path), lista_errores=[])
+        pk_idx, mv_idx = _construir_indice_jugables(gm_obj)
+
+    ligas_ok = {"super", "ultra", "master"}
+    for idx, eq in enumerate(equipos, 1):
+        et = f"config/equipos_destacados.json equipo #{idx}"
+        if not isinstance(eq, dict):
+            errs.append(f"{et}: debe ser un objeto JSON.")
+            continue
+        lg = eq.get("liga")
+        if lg not in ligas_ok:
+            errs.append(f"{et}: «liga» inválida ({lg!r}); permitidas: {', '.join(sorted(ligas_ok))}.")
+        for campo in ("titulo", "descripcion", "coste_estimado", "fecha_actualizacion"):
+            if not isinstance(eq.get(campo), str) or not eq[campo].strip():
+                errs.append(f"{et}: falta o está vacío el campo «{campo}».")
+        pks = eq.get("pokemon")
+        if not isinstance(pks, list) or len(pks) != 3:
+            errs.append(f"{et}: «pokemon» debe tener exactamente 3 especies.")
+            continue
+        for p_idx, mon in enumerate(pks, 1):
+            if not isinstance(mon, dict):
+                errs.append(f"{et} Pokémon #{p_idx}: debe ser un objeto JSON.")
+                continue
+            sid = mon.get("id")
+            if not isinstance(sid, str) or not sid.strip():
+                errs.append(f"{et} Pokémon #{p_idx}: falta «id».")
+            elif pk_idx is not None and sid not in pk_idx:
+                errs.append(f"{et} Pokémon #{p_idx}: especie «{sid}» no existe en gamemaster.json.")
+            if not isinstance(mon.get("rol"), str) or not mon["rol"].strip():
+                errs.append(f"{et} Pokémon #{p_idx}: falta «rol».")
+            fm = mon.get("fastMove")
+            if not isinstance(fm, str) or not fm.strip():
+                errs.append(f"{et} Pokémon #{p_idx}: falta «fastMove».")
+            elif mv_idx is not None and fm not in mv_idx:
+                errs.append(f"{et} Pokémon #{p_idx}: fastMove «{fm}» no existe en gamemaster.json.")
+            cm_list = mon.get("chargedMoves")
+            if not isinstance(cm_list, list) or not (1 <= len(cm_list) <= 2):
+                errs.append(f"{et} Pokémon #{p_idx}: «chargedMoves» debe tener 1 o 2 movimientos.")
+            elif mv_idx is not None:
+                for cm in cm_list:
+                    if cm not in mv_idx:
+                        errs.append(f"{et} Pokémon #{p_idx}: chargedMove «{cm}» no existe en gamemaster.json.")
+    return equipos
 
 
 def _resolver_copas_activas(base, cfg, lista_errores=None, lista_avisos=None):
@@ -1005,7 +1082,7 @@ def _validar_seo_urls_html(html_txt, etiqueta, errs):
         for req_type in ("Article", "BreadcrumbList"):
             if req_type not in tipos_encontrados:
                 errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo '{req_type}'.")
-    elif etiqueta.startswith(("dist/copa-", "dist/liga-", "dist/pokemon/", "dist/cambios-temporada/")):
+    elif etiqueta.startswith(("dist/copa-", "dist/liga-", "dist/pokemon/", "dist/cambios-temporada/", "dist/movimientos/")):
         if "BreadcrumbList" not in tipos_encontrados:
             errs.append(f"{etiqueta}: JSON-LD debe incluir el tipo 'BreadcrumbList'.")
     elif etiqueta.startswith("dist/") and etiqueta.endswith("/index.html"):
@@ -1393,6 +1470,45 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             else:
                 canonicals_vistos[c_url] = "dist/cambios-temporada/index.html"
 
+    for extra_json in ("equipos_destacados.json", "cambios_meta.json"):
+        ej_path = data_dir / extra_json
+        if not ej_path.is_file():
+            errs.append(f"dist/data/{extra_json}: no existe.")
+
+    mov_dir = dist_dir / "movimientos"
+    mov_idx_path = mov_dir / "index.html"
+    if not mov_idx_path.is_file():
+        errs.append("dist/movimientos/index.html: falta índice estático de movimientos.")
+    else:
+        mov_titles = {}
+        mov_descs = {}
+        mov_pages = [mov_idx_path] + sorted(mov_dir.glob("*/index.html"))
+        if len(mov_pages) <= 1:
+            errs.append("dist/movimientos/: no se generó ninguna ficha de movimiento.")
+        for mp in mov_pages:
+            rel_mp = f"dist/{mp.relative_to(dist_dir).as_posix()}"
+            mp_html = mp.read_text(encoding="utf-8")
+            m_t = re.search(r"<title>(.*?)</title>", mp_html, re.S | re.I)
+            m_d = re.search(r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']+)["\']', mp_html, re.I)
+            if m_t and m_t.group(1).strip():
+                t_val = m_t.group(1).strip()
+                if t_val in mov_titles:
+                    errs.append(f"{rel_mp}: <title> duplicado con {mov_titles[t_val]} ({t_val}).")
+                else:
+                    mov_titles[t_val] = rel_mp
+            if m_d and m_d.group(1).strip():
+                d_val = m_d.group(1).strip()
+                if d_val in mov_descs:
+                    errs.append(f"{rel_mp}: <meta description> duplicada con {mov_descs[d_val]}.")
+                else:
+                    mov_descs[d_val] = rel_mp
+            c_url = _validar_seo_urls_html(mp_html, rel_mp, errs)
+            if c_url:
+                if c_url in canonicals_vistos:
+                    errs.append(f"{rel_mp}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
+                else:
+                    canonicals_vistos[c_url] = rel_mp
+
     sitemap_path = dist_dir / "sitemap.xml"
     if not sitemap_path.is_file():
         errs.append("dist/sitemap.xml: no existe.")
@@ -1476,6 +1592,7 @@ def main():
             validar_config(CONFIG_DIR, lista_errores=errs)
             validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_guias(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_equipos_destacados(CONFIG_DIR, PVPOKE_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             if not (ROOT / "LICENSE.txt").is_file():
                 errs.append("Falta LICENSE.txt.")
@@ -1495,6 +1612,7 @@ def main():
         elif modo == "proyecto":
             validar_eventos(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_guias(CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
+            validar_equipos_destacados(CONFIG_DIR, PVPOKE_DIR, lista_errores=errs, lista_avisos=avs)
             validar_datos(PVPOKE_DIR, PVPOKE_DIR / "gamemaster.json", config_dir=CONFIG_DIR, lista_errores=errs, lista_avisos=avs)
             validar_metadatos_pvpoke(PVPOKE_DIR, estricto=strict_pvpoke, lista_errores=errs, lista_avisos=avs)
             tpl_path = next((SCRIPTS_DIR / n for n in TEMPLATE_CANDIDATES if (SCRIPTS_DIR / n).is_file()), None)

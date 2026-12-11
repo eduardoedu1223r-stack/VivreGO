@@ -140,8 +140,8 @@ jobs:
       - name: Validar proyecto (estricto con metadatos y frescura de PvPoke)
         run: python scripts/validar.py proyecto --strict-pvpoke
 
-      - name: Generar sitio en dist/
-        run: python scripts/build_data.py
+      - name: Generar sitio en dist/ y rotar snapshot en caché
+        run: python scripts/build_data.py --rotar-cache-snapshot
 
       - name: Validar salida generada en dist/
         run: python scripts/validar.py --check-dist

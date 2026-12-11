@@ -231,6 +231,92 @@ class Fase1PipelineTests(unittest.TestCase):
         dups = {k: v for k, v in descs.items() if len(v) > 1}
         self.assertEqual(dups, {}, f"Descripciones duplicadas en copas: {dups}")
 
+    def test_cambios_meta_diff_y_snapshot_compacto(self):
+        prev_snap = {
+            "formatos": {
+                "super": [
+                    {"rank": 1, "speciesId": "azumarill", "score": 95, "fastMove": "Burbuja", "chargedMoves": ["Rayo Hielo", "Carantoña"]},
+                    {"rank": 10, "speciesId": "medicham", "score": 90, "fastMove": "Contraataque", "chargedMoves": ["Puño Hielo", "Psíquico"]},
+                    {"rank": 100, "speciesId": "skarmory", "score": 82, "fastMove": "Tajo Aéreo", "chargedMoves": ["Ataque Aéreo", "Pájaro Osado"]},
+                ],
+                "copa_vieja": [],
+            }
+        }
+        cur_ligas = {
+            "super": (
+                [{"i": "azumarill", "f": {"n": "Burbuja"}, "m": [{"n": "Rayo Hielo"}, {"n": "Hidrobomba"}], "sc": {"general": 96}}]
+                + [{"i": f"filler_{k}", "f": {"n": "Placaje"}, "m": [{"n": "Golpe"}], "sc": {"general": 85}} for k in range(2, 16)]
+                + [{"i": "medicham", "f": {"n": "Contraataque"}, "m": [{"n": "Puño Hielo"}, {"n": "Psíquico"}], "sc": {"general": 84}}]
+                + [{"i": f"filler_{k}", "f": {"n": "Placaje"}, "m": [{"n": "Golpe"}], "sc": {"general": 80}} for k in range(17, 102)]
+                + [{"i": "skarmory", "f": {"n": "Tajo Aéreo"}, "m": [{"n": "Ataque Aéreo"}, {"n": "Pájaro Osado"}], "sc": {"general": 75}}]
+            ),
+            "copa_nueva": [],
+        }
+        diff = build_data.comparar_snapshot_meta(prev_snap, cur_ligas, fuente_snapshot="test")
+        self.assertEqual(diff["copas_nuevas"], ["copa_nueva"])
+        self.assertEqual(diff["copas_retiradas"], ["copa_vieja"])
+        sup = diff["formatos"]["super"]
+        self.assertTrue(any(x["speciesId"] == "skarmory" for x in sup["salidas_top100"]))
+        self.assertTrue(any(x["speciesId"] == "medicham" and x["delta"] == -6 for x in sup["cambios_rango_5"]))
+        self.assertTrue(any(x["speciesId"] == "azumarill" for x in sup["cambios_moveset"]))
+
+    def test_movimientos_dist_sin_duplicados_y_seo_unico(self):
+        import re
+        dist = ROOT / "dist"
+        if not dist.is_dir():
+            return
+        mov_dir = dist / "movimientos"
+        self.assertTrue((mov_dir / "index.html").is_file())
+        self.assertFalse((mov_dir / "struggle" / "index.html").exists())
+        self.assertFalse((mov_dir / "wrap-green" / "index.html").exists())
+        self.assertFalse((mov_dir / "hidden-power-fire" / "index.html").exists())
+        titles, descs = set(), set()
+        for p in sorted(mov_dir.glob("*/index.html")):
+            txt = p.read_text(encoding="utf-8")
+            mt = re.search(r"<title>(.*?)</title>", txt, re.S)
+            md = re.search(r'<meta\s+name="description"\s+content="([^"]+)"', txt)
+            self.assertIsNotNone(mt)
+            self.assertIsNotNone(md)
+            self.assertNotIn(mt.group(1), titles)
+            self.assertNotIn(md.group(1), descs)
+            titles.add(mt.group(1))
+            descs.add(md.group(1))
+
+    def test_alerta_provisional_mayor_7_dias_y_equipos_destacados(self):
+        import importlib
+        from datetime import datetime, timezone
+        validar = importlib.import_module("validar")
+        eventos_sample = [{
+            "titulo": "Evento Provisional Antiguo",
+            "tipo": "evento",
+            "inicio": "2026-12-01",
+            "fin": "2026-12-05",
+            "todo_el_dia": True,
+            "destacado": False,
+            "variocolor": False,
+            "descripcion": "Prueba",
+            "estado": "provisional",
+            "fuente_url": "",
+            "fuente_secundaria_url": None,
+            "ultima_revision": None,
+            "revisado_el": "2026-12-01",
+        }]
+        errs, avs = [], []
+        validar._validar_lista_eventos(
+            eventos_sample,
+            "test_eventos.json",
+            lista_errores=errs,
+            lista_avisos=avs,
+            ahora_utc=datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(errs, [])
+        self.assertTrue(any("> 7 días" in a for a in avs), f"Debía emitir aviso >7 días: {avs}")
+
+        errs_eq, avs_eq = [], []
+        eqs = validar.validar_equipos_destacados(ROOT / "config", ROOT / "datos_pvpoke", lista_errores=errs_eq, lista_avisos=avs_eq)
+        self.assertEqual(errs_eq, [], f"equipos_destacados.json inválido: {errs_eq}")
+        self.assertEqual(len(eqs), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

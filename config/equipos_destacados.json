@@ -1,0 +1,83 @@
+[
+  {
+    "liga": "super",
+    "titulo": "Núcleo Dragón-Agua-Acero clásico",
+    "descripcion": "Trío equilibrado (ABC) para Liga Súper con gran volumen defensivo y cobertura frente a Planta, Fuego y Hada.",
+    "pokemon": [
+      {
+        "id": "altaria",
+        "rol": "Inicio (Lead)",
+        "fastMove": "DRAGON_BREATH",
+        "chargedMoves": ["SKY_ATTACK", "MOONBLAST"]
+      },
+      {
+        "id": "azumarill",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "BUBBLE",
+        "chargedMoves": ["ICE_BEAM", "PLAY_ROUGH"]
+      },
+      {
+        "id": "stunfisk_galarian",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": ["ROCK_SLIDE", "EARTHQUAKE"]
+      }
+    ],
+    "coste_estimado": "135.000 de polvo estelar + Caramelos XL (Azumarill)",
+    "fecha_actualizacion": "2026-12-10"
+  },
+  {
+    "liga": "ultra",
+    "titulo": "Control Psíquico-Fantasma-Acero",
+    "descripcion": "Equipo de alta resistencia en 2500 PC centrado en presionar escudos con Giratina y cerrar con Registeel.",
+    "pokemon": [
+      {
+        "id": "cresselia",
+        "rol": "Inicio (Lead)",
+        "fastMove": "PSYCHO_CUT",
+        "chargedMoves": ["GRASS_KNOT", "MOONBLAST"]
+      },
+      {
+        "id": "giratina_altered",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "SHADOW_CLAW",
+        "chargedMoves": ["DRAGON_CLAW", "SHADOW_SNEAK"]
+      },
+      {
+        "id": "registeel",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "LOCK_ON",
+        "chargedMoves": ["FOCUS_BLAST", "ZAP_CANNON"]
+      }
+    ],
+    "coste_estimado": "300.000 de polvo estelar + Caramelos XL (Registeel)",
+    "fecha_actualizacion": "2026-12-10"
+  },
+  {
+    "liga": "master",
+    "titulo": "Trío Legendario Dragón-Psíquico-Agua",
+    "descripcion": "Composición clásica sin límite de PC que cubre Acero, Tierra y Dragón con presión neutra constante.",
+    "pokemon": [
+      {
+        "id": "dialga",
+        "rol": "Inicio (Lead)",
+        "fastMove": "DRAGON_BREATH",
+        "chargedMoves": ["IRON_HEAD", "DRACO_METEOR"]
+      },
+      {
+        "id": "mewtwo",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "PSYCHO_CUT",
+        "chargedMoves": ["ICE_BEAM", "FOCUS_BLAST"]
+      },
+      {
+        "id": "kyogre",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "WATERFALL",
+        "chargedMoves": ["SURF", "THUNDER"]
+      }
+    ],
+    "coste_estimado": "300.000 de polvo estelar + 296 Caramelos XL por Pokémon (Nv. 50)",
+    "fecha_actualizacion": "2026-12-10"
+  }
+]

@@ -1003,3 +1003,239 @@ test("Rankings y Analizador de Equipos: Skarmory #201+ en liga_super con movimie
   assert.match(eqNodes.res.innerHTML, new RegExp(sk.m[1].n));
   assert.doesNotMatch(eqNodes.res.innerHTML, /sin cargados/i);
 });
+
+test("Rankings: Novedades del meta (cambios, estable y fallo de red sin bloquear tabla)", async () => {
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const rkNodes = {
+    rfmt: { value: "super", innerHTML: "", options: [{ value: "super" }, { value: "ultra" }] },
+    rrole: { value: "general", innerHTML: "" },
+    q: { value: "", setAttribute() {} },
+    cnt: { checked: false },
+    "rk-no-xl": { checked: false },
+    "rk-low-cost": { checked: false },
+    "rk-no-legacy": { checked: false },
+    "rk-title": { textContent: "" },
+    "rk-desc": { textContent: "" },
+    "rk-hist-note": { textContent: "", hidden: true },
+    "rk-accessible-note": { textContent: "", hidden: true },
+    "rk-role-desc": { textContent: "" },
+    "rk-role-notice": { textContent: "", hidden: true },
+    "rk-meta-changes": { hidden: true },
+    "rk-meta-changes-badge": { textContent: "", className: "tag" },
+    "rk-meta-changes-body": { innerHTML: "" },
+    grid: { innerHTML: "", scrollTop: 0, children: [], querySelector: () => null },
+  };
+  const makeSandbox = (fetchFn) => ({
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
+    parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    __BOOT__: { rankingLimit: 200 },
+    EXTRA_LEAGUES: {},
+    PVPOKE_META: {},
+    DATA_TS: "10/12/2026 22:00",
+    DATA: {
+      super: [{ i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 92 }, l: 45, c: 50000 }],
+      ultra: [{ i: "cresselia", n: "Cresselia", t: ["psychic"], f: { n: "Psicocorte", t: "psychic", g: 9, u: 2 }, m: [{ n: "Hierba Lazo", t: "grass", e: 50 }], sc: { general: 94 }, l: 30, c: 100000 }],
+    },
+    DEX: [["azumarill", "Azumarill", 112, 152, 225, [], ["water", "fairy"], "Azumarill", 1]],
+    MOVES_META: { PSYCHO_CUT: { n: "Psicocorte" }, MOONBLAST: { n: "Fuerza Lunar" }, GRASS_KNOT: { n: "Hierba Lazo" } },
+    LEAGUE_STATE: { super: "ready", ultra: "ready" },
+    ACTIVE_VIEW: "ranking",
+    $: (id) => rkNodes[id] || null,
+    document: { getElementById: (id) => rkNodes[id] || null, querySelectorAll: () => [] },
+    getRankedList: (lg) => (lg === "ultra"
+      ? [{ p: { i: "cresselia", n: "Cresselia", t: ["psychic"], f: { n: "Psicocorte", t: "psychic", g: 9, u: 2 }, m: [{ n: "Hierba Lazo", t: "grass", e: 50 }], sc: { general: 94 }, l: 30, c: 100000 }, rk: 1 }]
+      : [{ p: { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 92 }, l: 45, c: 50000 }, rk: 1 }]),
+    fetchJson: fetchFn,
+    TN: { water: "Agua", fairy: "Hada", psychic: "Psíquico", ice: "Hielo", grass: "Planta" },
+    TC: {},
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    resolveSiteHref: (h) => h,
+  });
+
+  // 1. Con cambios en super y estable en ultra
+  const mockChanges = {
+    formatos: {
+      super: {
+        entradas_top100: [{ speciesId: "azumarill", rank: 12, prevRank: 105 }],
+        salidas_top100: [{ speciesId: "skarmory", prevRank: 95, rank: 130 }],
+        cambios_rango_5: [{ speciesId: "azumarill", prevRank: 20, rank: 12, delta: 8 }],
+        cambios_moveset: [{ speciesId: "azumarill", rank: 12, ahora: { fastMove: "PSYCHO_CUT", chargedMoves: ["GRASS_KNOT", "MOONBLAST"] } }],
+      },
+      ultra: { entradas_top100: [], salidas_top100: [], cambios_rango_5: [], cambios_moveset: [] },
+    },
+  };
+  const ctx1 = vm.createContext(makeSandbox(async () => mockChanges));
+  vm.runInContext(`${rkSrc}\nACTIVE_RANKING_LEAGUE="super"; grid();`, ctx1, { filename: "rk-meta-1.js" });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(rkNodes["rk-meta-changes"].hidden, false);
+  assert.equal(rkNodes["rk-meta-changes-badge"].textContent, "4 cambios");
+  assert.match(rkNodes["rk-meta-changes-body"].innerHTML, /data-testid="meta-changes-list"/);
+  assert.match(rkNodes["rk-meta-changes-body"].innerHTML, /Azumarill/);
+  assert.match(rkNodes["rk-meta-changes-body"].innerHTML, /Psicocorte/);
+
+  vm.runInContext(`ACTIVE_RANKING_LEAGUE="ultra"; grid();`, ctx1, { filename: "rk-meta-2.js" });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(rkNodes["rk-meta-changes"].hidden, false);
+  assert.equal(rkNodes["rk-meta-changes-badge"].textContent, "Sin cambios");
+  assert.match(rkNodes["rk-meta-changes-body"].innerHTML, /data-testid="meta-changes-empty"/);
+
+  // 2. Fallo de red no bloquea la tabla principal
+  rkNodes["rk-meta-changes"].hidden = true;
+  rkNodes.grid.innerHTML = "";
+  const ctxErr = vm.createContext(makeSandbox(async () => { throw new Error("Network down"); }));
+  vm.runInContext(`${rkSrc}\nACTIVE_RANKING_LEAGUE="super"; grid();`, ctxErr, { filename: "rk-meta-err.js" });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(rkNodes["rk-meta-changes"].hidden, true);
+  assert.match(rkNodes.grid.innerHTML, /Azumarill/, "La tabla principal debe seguir renderizándose tras fallo de red");
+});
+
+test("Analizador de Equipos: Equipos destacados carga trío y aplica movimientos exactos del JSON", async () => {
+  const teamSrc = fs.readFileSync(TEAM_JS_PATH, "utf8");
+  const featuredData = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "equipos_destacados.json"), "utf8"));
+  function makeMockNode(tag = "div") {
+    return {
+      tagName: tag.toUpperCase(),
+      className: "",
+      textContent: "",
+      hidden: false,
+      disabled: false,
+      checked: false,
+      open: false,
+      value: "",
+      style: {},
+      dataset: {},
+      attributes: {},
+      children: [],
+      onclick: null,
+      setAttribute(k, v) {
+        this.attributes[k] = String(v);
+        if (k === "data-testid") this.testid = String(v);
+      },
+      getAttribute(k) { return this.attributes[k] || null; },
+      appendChild(ch) { if (ch) this.children.push(ch); return ch; },
+      replaceChildren(...nodes) { this.children = nodes.filter(Boolean); },
+      findByTestId(id) {
+        if (this.testid === id || this.attributes["data-testid"] === id) return this;
+        for (const ch of this.children) {
+          if (ch && typeof ch.findByTestId === "function") {
+            const found = ch.findByTestId(id);
+            if (found) return found;
+          }
+        }
+        return null;
+      },
+    };
+  }
+  const eqNodes = {
+    tleague: { value: "super", innerHTML: "" },
+    t0: { value: "", setAttribute() {} }, t1: { value: "", setAttribute() {} }, t2: { value: "", setAttribute() {} },
+    tl0: { hidden: true }, tl1: { hidden: true }, tl2: { hidden: true },
+    "eq-featured-mount": makeMockNode("div"),
+    res: { innerHTML: "", scrollTop: 0, querySelectorAll: () => [] },
+  };
+  eqNodes["eq-featured-mount"].hidden = true;
+
+  // En DATA.super ponemos movimientos por defecto DISTINTOS a los del equipo destacado para verificar que no se sobrescriben
+  const mockSuper = [
+    { i: "altaria", n: "Altaria", t: ["dragon", "flying"], f: { n: "Picotazo", t: "flying", g: 5, u: 2 }, m: [{ n: "Brillo Mágico", t: "fairy", e: 70 }, { n: "Pulso Dragón", t: "dragon", e: 60 }], sc: { general: 88, inicios: 87, cambios: 85, cerradores: 84 }, l: 29, c: 10000 },
+    { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Golpe Roca", t: "fighting", g: 7, u: 3 }, m: [{ n: "Hidrobomba", t: "water", e: 75 }, { n: "Carantoña", t: "fairy", e: 60 }], sc: { general: 92, inicios: 90, cambios: 91, cerradores: 89 }, l: 45, c: 10000 },
+    { i: "stunfisk_galarian", n: "Stunfisk de Galar", t: ["ground", "steel"], f: { n: "Garra Metal", t: "steel", g: 7, u: 2 }, m: [{ n: "Foco Resplandor", t: "steel", e: 70 }, { n: "Agua Lodosa", t: "ground", e: 35 }], sc: { general: 91, inicios: 88, cambios: 90, cerradores: 92 }, l: 27, c: 75000 },
+  ];
+  const mockMoves = {
+    DRAGON_BREATH: { n: "Dragoaliento", t: "dragon", p: 4, g: 3, u: 1 },
+    SKY_ATTACK: { n: "Ataque Aéreo", t: "flying", p: 75, e: 50 },
+    MOONBLAST: { n: "Fuerza Lunar", t: "fairy", p: 110, e: 60 },
+    BUBBLE: { n: "Burbuja", t: "water", p: 7, g: 11, u: 3 },
+    ICE_BEAM: { n: "Rayo Hielo", t: "ice", p: 90, e: 55 },
+    PLAY_ROUGH: { n: "Carantoña", t: "fairy", p: 90, e: 60 },
+    MUD_SHOT: { n: "Disparo Lodo", t: "ground", p: 3, g: 9, u: 2 },
+    ROCK_SLIDE: { n: "Avalancha", t: "rock", p: 65, e: 45 },
+    EARTHQUAKE: { n: "Terremoto", t: "ground", p: 110, e: 65 },
+  };
+  const eqSandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
+    parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    location: { href: "https://vivrego.test/analizador-equipos/", pathname: "/analizador-equipos/", search: "", hash: "" },
+    history: { replaceState() {}, pushState() {} },
+    $: (id) => eqNodes[id] || null,
+    document: {
+      getElementById: (id) => eqNodes[id] || null,
+      createElement: (tag) => makeMockNode(tag),
+      createTextNode: (txt) => ({ textContent: String(txt) }),
+      querySelectorAll: () => [],
+      querySelector: () => null,
+    },
+    fetchJson: async (rel) => (rel === "data/equipos_destacados.json" ? featuredData : []),
+    TN: { dragon: "Dragón", flying: "Volador", water: "Agua", fairy: "Hada", ground: "Tierra", steel: "Acero", ice: "Hielo", rock: "Roca", fighting: "Lucha" },
+    TC: {},
+    TY: ["dragon", "flying", "water", "fairy", "ground", "steel", "ice", "rock", "fighting"],
+    mx: () => 1,
+    LEAGUES: { super: { cpLimit: 1500, label: "Liga Super" }, catch: { cpLimit: 1500, label: "Copa Catch" } },
+    DATA: { super: mockSuper, catch: mockSuper },
+    DEX: [
+      ["altaria", "Altaria", 141, 201, 181, [["DRAGON_BREATH"], ["SKY_ATTACK", "MOONBLAST"]], ["dragon", "flying"]],
+      ["azumarill", "Azumarill", 112, 152, 225, [["BUBBLE"], ["ICE_BEAM", "PLAY_ROUGH"]], ["water", "fairy"]],
+      ["stunfisk_galarian", "Stunfisk de Galar", 144, 171, 240, [["MUD_SHOT"], ["ROCK_SLIDE", "EARTHQUAKE"]], ["ground", "steel"]],
+    ],
+    DEX_STATE: "ready",
+    LEAGUE_STATE: { super: "ready", catch: "ready" },
+    META_TEAMS: {},
+    MOVES_META: mockMoves,
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: () => Promise.resolve(),
+    resolveSiteHref: (h) => h,
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    tagsHtml: () => "",
+    isDoubleWeak: () => false,
+  };
+  const eqCtx = vm.createContext(eqSandbox);
+  vm.runInContext(`${teamSrc}\nteam();`, eqCtx, { filename: "team-featured.js" });
+  await new Promise((r) => setTimeout(r, 15));
+
+  const mount = eqNodes["eq-featured-mount"];
+  assert.equal(mount.hidden, false);
+  const card = mount.findByTestId("featured-team-card");
+  assert.ok(card, "Debe renderizar tarjeta con data-testid='featured-team-card'");
+  assert.ok(card.findByTestId("featured-team-title"));
+  assert.ok(card.findByTestId("featured-team-desc"));
+  assert.ok(card.findByTestId("featured-team-members"));
+  assert.ok(card.findByTestId("featured-team-cost"));
+  const loadBtn = card.findByTestId("featured-team-load-btn");
+  assert.ok(loadBtn && typeof loadBtn.onclick === "function");
+
+  // Cargar equipo destacado y verificar que aplica los movimientos exactos del JSON
+  loadBtn.onclick();
+  const state1 = JSON.parse(vm.runInContext("JSON.stringify({TEAM_SEL, TEAM_MOVE_OVERRIDES})", eqCtx));
+  assert.deepEqual(state1.TEAM_SEL, [0, 1, 2]);
+  assert.equal(eqNodes.t0.value, "Altaria");
+  assert.equal(eqNodes.t1.value, "Azumarill");
+  assert.equal(eqNodes.t2.value, "Stunfisk de Galar");
+  assert.equal(state1.TEAM_MOVE_OVERRIDES[0].f, "Dragoaliento");
+  assert.equal(state1.TEAM_MOVE_OVERRIDES[0].c0, "Ataque Aéreo");
+  assert.equal(state1.TEAM_MOVE_OVERRIDES[0].c1, "Fuerza Lunar");
+  assert.match(eqNodes.res.innerHTML, /Dragoaliento/);
+  assert.match(eqNodes.res.innerHTML, /Rayo Hielo/);
+  assert.match(eqNodes.res.innerHTML, /Avalancha/);
+
+  // En una copa sin equipos destacados, se oculta el contenedor sin alterar TEAM_SEL
+  eqNodes.tleague.value = "catch";
+  vm.runInContext(`team();`, eqCtx, { filename: "team-featured-cup.js" });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(mount.hidden, true);
+  const state2 = JSON.parse(vm.runInContext("JSON.stringify({TEAM_SEL})", eqCtx));
+  assert.deepEqual(state2.TEAM_SEL, [0, 1, 2]);
+});

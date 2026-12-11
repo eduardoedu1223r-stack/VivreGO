@@ -551,6 +551,98 @@ function renderDexFallbackCard(hit,lg,totalRanked){
   </article>`;
 }
 
+let META_CHANGES_CACHE=null;
+let META_CHANGES_PROMISE=null;
+
+async function loadMetaChanges(){
+  if(META_CHANGES_CACHE)return META_CHANGES_CACHE;
+  if(META_CHANGES_PROMISE)return META_CHANGES_PROMISE;
+  META_CHANGES_PROMISE=(async()=>{
+    try{
+      if(typeof fetchJson!=="function")return null;
+      const data=await fetchJson("data/cambios_meta.json");
+      if(data&&typeof data==="object"&&!Array.isArray(data)){
+        META_CHANGES_CACHE=data;
+        return data;
+      }
+    }catch(_){}
+    return null;
+  })().finally(()=>{
+    META_CHANGES_PROMISE=null;
+  });
+  return META_CHANGES_PROMISE;
+}
+
+function resolveMetaSpeciesName(sid,lg){
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  const hit=list.find(p=>p&&p.i===sid);
+  if(hit&&hit.n)return hit.n;
+  if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+    const dRow=DEX.find(x=>Array.isArray(x)&&x[0]===sid);
+    if(dRow&&dRow[1])return dRow[1];
+  }
+  return String(sid||"");
+}
+
+function resolveMetaMoveName(mid){
+  if(!mid)return"";
+  const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  return (mvMap[mid]&&mvMap[mid].n)?mvMap[mid].n:String(mid);
+}
+
+async function renderMetaChangesPanel(lg){
+  const box=$("rk-meta-changes"),badge=$("rk-meta-changes-badge"),body=$("rk-meta-changes-body");
+  if(!box||!body)return;
+  const data=await loadMetaChanges();
+  if(ACTIVE_RANKING_LEAGUE!==lg)return;
+  if(!data||typeof data!=="object"){
+    box.hidden=true;
+    return;
+  }
+  const fmts=data.formatos&&typeof data.formatos==="object"?data.formatos:{};
+  const fmtData=fmts[lg]&&typeof fmts[lg]==="object"?fmts[lg]:null;
+  const entradas=fmtData&&Array.isArray(fmtData.entradas_top100)?fmtData.entradas_top100:[];
+  const salidas=fmtData&&Array.isArray(fmtData.salidas_top100)?fmtData.salidas_top100:[];
+  const rango5=fmtData&&Array.isArray(fmtData.cambios_rango_5)?fmtData.cambios_rango_5:[];
+  const moveset=fmtData&&Array.isArray(fmtData.cambios_moveset)?fmtData.cambios_moveset:[];
+  const total=entradas.length+salidas.length+rango5.length+moveset.length;
+  box.hidden=false;
+  if(total===0){
+    if(badge){badge.textContent="Sin cambios";badge.className="tag";}
+    body.innerHTML='<p class="mu" data-testid="meta-changes-empty" style="margin:0">El meta de este formato se mantiene estable sin variaciones recientes frente a la referencia anterior.</p>';
+    return;
+  }
+  if(badge){badge.textContent=`${total} ${total===1?"cambio":"cambios"}`;badge.className="tag ok";}
+  const sections=[];
+  if(entradas.length){
+    const items=entradas.slice(0,10).map(it=>`<li data-testid="meta-changes-item"><strong>${esc(resolveMetaSpeciesName(it.speciesId,lg))}</strong> entra al #${safeNum(it.rank)}${it.prevRank?` (antes #${safeNum(it.prevRank)})`:""}</li>`).join("");
+    sections.push(`<div class="rk-meta-cat"><h4>Entradas al Top 100 (${entradas.length})</h4><ul class="rk-meta-list" data-testid="meta-changes-list">${items}</ul></div>`);
+  }
+  if(salidas.length){
+    const items=salidas.slice(0,10).map(it=>`<li data-testid="meta-changes-item"><strong>${esc(resolveMetaSpeciesName(it.speciesId,lg))}</strong> sale del Top 100 (antes #${safeNum(it.prevRank)}${it.rank?`, ahora #${safeNum(it.rank)}`:""})</li>`).join("");
+    sections.push(`<div class="rk-meta-cat"><h4>Salidas del Top 100 (${salidas.length})</h4><ul class="rk-meta-list" data-testid="meta-changes-list">${items}</ul></div>`);
+  }
+  if(rango5.length){
+    const items=rango5.slice(0,10).map(it=>{
+      const d=Number(it.delta)||0;
+      const sign=d>0?`+${d}`:String(d);
+      const cls=d>0?"ok":"red";
+      return `<li data-testid="meta-changes-item"><strong>${esc(resolveMetaSpeciesName(it.speciesId,lg))}</strong> <span class="tag ${cls}">${esc(sign)}</span> (#${safeNum(it.prevRank)} → #${safeNum(it.rank)})</li>`;
+    }).join("");
+    sections.push(`<div class="rk-meta-cat"><h4>Movimientos de ≥5 puestos (${rango5.length})</h4><ul class="rk-meta-list" data-testid="meta-changes-list">${items}</ul></div>`);
+  }
+  if(moveset.length){
+    const items=moveset.slice(0,10).map(it=>{
+      const ah=it.ahora||{};
+      const fName=resolveMetaMoveName(ah.fastMove);
+      const cNames=(Array.isArray(ah.chargedMoves)?ah.chargedMoves:[]).map(resolveMetaMoveName).filter(Boolean).join(" / ");
+      return `<li data-testid="meta-changes-item"><strong>${esc(resolveMetaSpeciesName(it.speciesId,lg))}</strong> (#${safeNum(it.rank)}): ${esc(fName)}${cNames?" + "+esc(cNames):""}</li>`;
+    }).join("");
+    sections.push(`<div class="rk-meta-cat"><h4>Cambios de ataques recomendados (${moveset.length})</h4><ul class="rk-meta-list" data-testid="meta-changes-list">${items}</ul></div>`);
+  }
+  body.innerHTML=sections.join("");
+}
+
 function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
@@ -563,6 +655,7 @@ function grid(resetScroll=true){
   }
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
+  if($("rk-meta-changes"))renderMetaChangesPanel(lg);
   const accNote=$("rk-accessible-note");
   if(accNote){
     const acc=getAccessibleFilterFlags();

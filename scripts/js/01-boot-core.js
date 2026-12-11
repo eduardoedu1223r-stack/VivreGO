@@ -122,10 +122,13 @@ function getRankedList(lg,role){
 }
 
 function isExpectedDataShape(relUrl,data){
-  if(relUrl==="data/meta_teams.json"){
+  if(relUrl==="data/meta_teams.json"||relUrl==="data/cambios_meta.json"||relUrl==="data/moves_meta.json"){
     return Boolean(data&&typeof data==="object"&&!Array.isArray(data));
   }
   if(!Array.isArray(data))return false;
+  if(relUrl==="data/equipos_destacados.json"){
+    return data.every(e=>e&&typeof e==="object"&&typeof e.liga==="string"&&Array.isArray(e.pokemon));
+  }
   if(relUrl==="data/dex.json"){
     return data.every(x=>Array.isArray(x)&&x.length>=5&&typeof x[0]==="string"&&typeof x[1]==="string");
   }

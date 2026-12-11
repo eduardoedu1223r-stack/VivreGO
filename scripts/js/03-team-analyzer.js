@@ -184,6 +184,7 @@ function highlightTeamAc(slot,pos){
 function selectTeamPokemon(slot,item){
   if(!item)return;
   TEAM_SEL[slot]=item.idx;
+  if(TEAM_MOVE_OVERRIDES&&TEAM_MOVE_OVERRIDES[slot])TEAM_MOVE_OVERRIDES[slot]={};
   SUG_REPLACE_SLOT=null;
   $("t"+slot).value=item.p.n;
   closeTeamDropdown(slot);
@@ -193,6 +194,7 @@ function selectTeamPokemon(slot,item){
 
 function clearTeamSlot(slot,focusInput=true){
   TEAM_SEL[slot]=null;
+  if(TEAM_MOVE_OVERRIDES&&TEAM_MOVE_OVERRIDES[slot])TEAM_MOVE_OVERRIDES[slot]={};
   SUG_REPLACE_SLOT=null;
   const inp=$("t"+slot);
   inp.value="";
@@ -207,6 +209,7 @@ function clearTeamSlot(slot,focusInput=true){
 
 function loadTeamOptions(){
   TEAM_SEL=[null,null,null];
+  TEAM_MOVE_OVERRIDES=[{},{},{}];
   SUG_REPLACE_SLOT=null;
   SUG_COMPARE=null;
   [0,1,2].forEach(i=>{
@@ -1274,21 +1277,142 @@ function getTeamMonWithMoves(mon,slot){
   if(!mon||typeof mon!=="object")return mon;
   const ov=(TEAM_MOVE_OVERRIDES&&TEAM_MOVE_OVERRIDES[slot])||{};
   const pool=getSpeciesMovePoolFromDex(mon.i);
+  const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  const resolveByKey=key=>{
+    if(!key)return null;
+    if(mvMap[key])return Object.assign({id:key},mvMap[key]);
+    const entry=Object.entries(mvMap).find(([,v])=>v&&v.n===key);
+    return entry?Object.assign({id:entry[0]},entry[1]):null;
+  };
   let fast=mon.f;
-  if(ov.f&&pool.fast.length){
-    const found=pool.fast.find(m=>m.n===ov.f);
+  if(ov.f){
+    const found=pool.fast.find(m=>m.n===ov.f||m.id===ov.f)||resolveByKey(ov.f);
     if(found)fast=found;
   }
   const baseCharged=Array.isArray(mon.m)?mon.m:[];
-  const charged=baseCharged.map((m,idx)=>{
+  const slotCount=Math.max(baseCharged.length,(ov.c0?1:0)+(ov.c1?1:0));
+  const charged=[];
+  for(let idx=0;idx<slotCount;idx++){
     const key=idx===0?"c0":"c1";
-    if(ov[key]&&pool.charged.length){
-      const found=pool.charged.find(cm=>cm.n===ov[key]);
-      if(found)return found;
+    const ovVal=ov[key];
+    if(ovVal){
+      const found=pool.charged.find(cm=>cm.n===ovVal||cm.id===ovVal)||resolveByKey(ovVal);
+      if(found){charged.push(found);continue;}
     }
-    return m;
-  });
+    if(baseCharged[idx])charged.push(baseCharged[idx]);
+  }
   return Object.assign({},mon,{f:fast,m:charged});
+}
+
+let FEATURED_TEAMS_CACHE=null;
+let FEATURED_TEAMS_PROMISE=null;
+
+async function loadFeaturedTeams(){
+  if(FEATURED_TEAMS_CACHE)return FEATURED_TEAMS_CACHE;
+  if(FEATURED_TEAMS_PROMISE)return FEATURED_TEAMS_PROMISE;
+  FEATURED_TEAMS_PROMISE=(async()=>{
+    try{
+      if(typeof fetchJson!=="function")return[];
+      const data=await fetchJson("data/equipos_destacados.json");
+      if(Array.isArray(data)){
+        FEATURED_TEAMS_CACHE=data;
+        return data;
+      }
+    }catch(_){}
+    return[];
+  })().finally(()=>{
+    FEATURED_TEAMS_PROMISE=null;
+  });
+  return FEATURED_TEAMS_PROMISE;
+}
+
+function resolveFeaturedSpeciesName(sid,lg){
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  const hit=list.find(p=>p&&p.i===sid);
+  if(hit&&hit.n)return hit.n;
+  if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+    const dRow=DEX.find(x=>Array.isArray(x)&&x[0]===sid);
+    if(dRow&&dRow[1])return dRow[1];
+  }
+  return String(sid||"");
+}
+
+function resolveFeaturedMoveName(mid){
+  if(!mid)return"";
+  const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  return(mvMap[mid]&&mvMap[mid].n)?mvMap[mid].n:String(mid);
+}
+
+function applyFeaturedTeam(lg,teamObj){
+  if(!teamObj||!Array.isArray(teamObj.pokemon)||teamObj.pokemon.length!==3)return;
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  SUG_REPLACE_SLOT=null;
+  SUG_COMPARE=null;
+  TEAM_MOVE_OVERRIDES=[{},{},{}];
+  teamObj.pokemon.forEach((spec,slot)=>{
+    const sid=String(spec&&spec.id?spec.id:"").trim();
+    const listIdx=list.findIndex(x=>x&&x.i===sid);
+    TEAM_SEL[slot]=listIdx>=0?listIdx:sid;
+    const inp=$("t"+slot);
+    if(inp)inp.value=resolveFeaturedSpeciesName(sid,lg);
+    closeTeamDropdown(slot);
+    const ov={};
+    if(spec&&spec.fastMove)ov.f=resolveFeaturedMoveName(spec.fastMove);
+    if(spec&&Array.isArray(spec.chargedMoves)){
+      if(spec.chargedMoves[0])ov.c0=resolveFeaturedMoveName(spec.chargedMoves[0]);
+      if(spec.chargedMoves[1])ov.c1=resolveFeaturedMoveName(spec.chargedMoves[1]);
+    }
+    TEAM_MOVE_OVERRIDES[slot]=ov;
+  });
+  updateTeamClearButtons();
+  const resEl=$("res");
+  if(resEl)resEl.scrollTop=0;
+  team();
+}
+
+async function renderFeaturedTeams(lg){
+  const mount=$("eq-featured-mount");
+  if(!mount)return;
+  const teams=await loadFeaturedTeams();
+  const curLg=$("tleague")?$("tleague").value:lg;
+  if(curLg!==lg)return;
+  const normLg=String(lg||"").trim().toLowerCase();
+  const matched=teams.filter(t=>t&&typeof t.liga==="string"&&t.liga.trim().toLowerCase()===normLg&&Array.isArray(t.pokemon)&&t.pokemon.length===3);
+  if(!matched.length){
+    mount.hidden=true;
+    mount.replaceChildren();
+    return;
+  }
+  const cards=matched.map(t=>{
+    const memberNodes=t.pokemon.map(spec=>{
+      const name=resolveFeaturedSpeciesName(spec.id,lg);
+      const fTxt=resolveFeaturedMoveName(spec.fastMove);
+      const cTxt=(Array.isArray(spec.chargedMoves)?spec.chargedMoves:[]).map(resolveFeaturedMoveName).filter(Boolean).join(" / ");
+      return domEl("div",{className:"eq-featured-member"},
+        domEl("strong",{text:`${name}${spec.rol?" · "+spec.rol:""}`}),
+        domEl("span",{className:"mu",style:{margin:"0"},text:`${fTxt}${cTxt?" + "+cTxt:""}`})
+      );
+    });
+    const loadBtn=domEl("button",{type:"button",className:"btn-sm","data-testid":"featured-team-load-btn",text:"Cargar en el analizador"});
+    loadBtn.onclick=()=>applyFeaturedTeam(lg,t);
+    return domEl("article",{className:"eq-featured-card","data-testid":"featured-team-card"},
+      domEl("div",{className:"eq-featured-head"},
+        domEl("div",{},
+          domEl("strong",{"data-testid":"featured-team-title",text:t.titulo||"Equipo destacado"}),
+          t.descripcion?domEl("p",{className:"mu","data-testid":"featured-team-desc",style:{margin:"3px 0 0"},text:t.descripcion}):null
+        ),
+        loadBtn
+      ),
+      domEl("div",{className:"eq-featured-members","data-testid":"featured-team-members"},memberNodes),
+      t.coste_estimado?domEl("p",{className:"eq-featured-cost","data-testid":"featured-team-cost",text:`Coste estimado: ${t.coste_estimado}`}):null
+    );
+  });
+  const box=domEl("section",{className:"box eq-featured-box"},
+    domEl("h3",{text:"Equipos destacados"}),
+    domEl("div",{className:"eq-featured-grid"},cards)
+  );
+  mount.replaceChildren(box);
+  mount.hidden=false;
 }
 
 function calcFastMovesSequence(gain,cost,turns,throws=2){
@@ -1390,6 +1514,7 @@ function compareTeamsSideBySide(lg,teamA,rawBInput,list){
 
 function team(){
   const lg=$("tleague").value,o=$("res");
+  if($("eq-featured-mount"))renderFeaturedTeams(lg);
   if(LEAGUE_STATE[lg]==="loading"){
     o.innerHTML='<p class="mu" style="margin-top:0">Cargando datos de la liga...</p>';
     return;

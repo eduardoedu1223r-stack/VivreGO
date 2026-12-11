@@ -52,6 +52,7 @@
       <a href="#equipo" data-nav="equipo">Equipo</a>
       <a href="#tipos" data-nav="tipos">Tipos</a>
       <a href="#ranking" data-nav="ranking">Ranking</a>
+      <a href="/movimientos/">Movimientos</a>
       <a href="/guias/">Guías</a>
     </nav>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
@@ -224,6 +225,7 @@
         <div id="tl2" class="ac-list" role="listbox" hidden></div>
       </div>
     </div>
+    <div id="eq-featured-mount" class="eq-featured-mount" data-testid="featured-teams-container" hidden></div>
     <div id="res" class="scroll-pane"></div>
     <details id="faq-equipo" class="box about-rk">
       <summary><strong>Preguntas frecuentes sobre el Analizador de equipo</strong></summary>
@@ -281,6 +283,10 @@
     <p id="rk-role-desc" class="rk-role-desc"></p>
     <p id="rk-accessible-note" class="mu" style="margin:-4px 0 8px" hidden></p>
     <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
+    <details id="rk-meta-changes" class="box rk-meta-changes" data-testid="meta-changes-box" hidden>
+      <summary class="rk-meta-changes-sum"><strong>Novedades del meta</strong> <span id="rk-meta-changes-badge" class="tag" data-testid="meta-changes-badge"></span></summary>
+      <div id="rk-meta-changes-body" class="rk-meta-changes-body" data-testid="meta-changes-body"></div>
+    </details>
     <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
     <details class="box about-rk">
       <summary><strong>Acerca de las clasificaciones</strong></summary>
@@ -308,7 +314,7 @@
   <div class="evm-body" id="evm-content"></div>
 </dialog>
 
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span id="pvpoke-meta-info">Datos actualizados el __TS__.</span>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <a href="/movimientos/">Movimientos PvP</a> · <a href="/guias/">Guías</a> · <span id="pvpoke-meta-info">Datos actualizados el __TS__.</span>
 <details><summary>Licencia de PvPoke (MIT)</summary><p id="pvpoke-tech-meta" class="mu" style="margin:8px 0"></p><pre>__LIC__</pre></details></div></footer>
 
 <!--__APP_JS__-->

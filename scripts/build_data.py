@@ -1991,7 +1991,14 @@ def _escribir_paginas_pokemon(
             huellas_vistas.add(huella)
         nombre_es = nombre_especie(sid, pk_gm.get("speciesName") or sid)
         coste_2 = pk_gm.get("thirdMoveCost")
-        coste_txt = f"{int(coste_2):,} de polvo estelar".replace(",", ".") if isinstance(coste_2, (int, float)) else "No disponible"
+        candy_2 = pk_gm.get("thirdMoveCandy")
+        if candy_2 is None and isinstance(coste_2, (int, float)):
+            candy_2 = {10000: 25, 50000: 50, 75000: 75, 100000: 100}.get(int(coste_2))
+        if isinstance(coste_2, (int, float)):
+            polvo_fmt = f"{int(coste_2):,}".replace(",", ".")
+            coste_txt = f"{polvo_fmt} de polvo estelar" + (f" · {int(candy_2)} caramelos" if isinstance(candy_2, (int, float)) else "")
+        else:
+            coste_txt = "No disponible"
 
         tipos_pills = "".join(
             f'<span class="pill"><i style="background:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))}</span>'
@@ -2051,6 +2058,11 @@ def _escribir_paginas_pokemon(
             )
 
         # Tabla determinista de Conteo de Básicos (1.º, 2.º y 3.º lanzamiento)
+        elite_moves_pk = {
+            str(m).strip()
+            for m in list(pk_gm.get("eliteMoves") or []) + list(pk_gm.get("legacyMoves") or [])
+            if m
+        }
         fast_pool = [moves_idx[m] for m in (pk_gm.get("fastMoves") or []) if m in moves_idx]
         charged_pool = [moves_idx[m] for m in (pk_gm.get("chargedMoves") or []) if m in moves_idx]
         count_rows = []
@@ -2058,16 +2070,46 @@ def _escribir_paginas_pokemon(
             g = fm.get("energyGain") or 0
             cd = fm.get("cooldown")
             u = max(1, round(float(cd) / 500.0)) if isinstance(cd, (int, float)) and cd > 0 else 1
-            fm_nom = limpiar_nombre_ataque(fm.get("name") or fm.get("moveId") or "")
+            fm_id = str(fm.get("moveId") or "")
+            fm_nom = limpiar_nombre_ataque(fm.get("name") or fm_id)
+            fm_leg = ' <span class="pill-legacy">MT Élite / Legacy</span>' if (fm.get("legacy") or fm_id in elite_moves_pk) else ""
             for cm in charged_pool[:5]:
                 e = cm.get("energy") or 0
-                cm_nom = limpiar_nombre_ataque(cm.get("name") or cm.get("moveId") or "")
+                cm_id = str(cm.get("moveId") or "")
+                cm_nom = limpiar_nombre_ataque(cm.get("name") or cm_id)
+                cm_leg = ' <span class="pill-legacy">MT Élite / Legacy</span>' if (cm.get("legacy") or cm_id in elite_moves_pk) else ""
                 throws = calcular_conteo_basicos(g, e, u, throws=3)
                 if not throws:
                     continue
                 t_cells = "".join(f"<td>{t['basicos']} ({t['turnos']}t)</td>" for t in throws)
                 count_rows.append(
-                    f"<tr><td>{h(fm_nom)} (+{g}E, {u}t)</td><td>{h(cm_nom)} ({e}E)</td>{t_cells}</tr>"
+                    f"<tr><td>{h(fm_nom)}{fm_leg} (+{g}E, {u}t)</td><td>{h(cm_nom)}{cm_leg} ({e}E)</td>{t_cells}</tr>"
+                )
+
+        # Counters disponibles en rankings (omitir sin error si la especie #201+ no los trae)
+        counters_html = ""
+        best_mu = None
+        for lg_key, rk, item in sorted(ap_list, key=lambda x: (x[1], x[0])):
+            mu_map = item.get("mu") if isinstance(item, dict) else None
+            if isinstance(mu_map, dict) and mu_map:
+                best_mu = (lg_key, mu_map)
+                break
+        if best_mu:
+            mu_lg, mu_map = best_mu
+            mu_lg_lbl = FORMATOS_ES.get(mu_lg) or (extra_leagues_meta.get(mu_lg, {}).get("label")) or mu_lg
+            top_counters = sorted(
+                ((opp, int(rt)) for opp, rt in mu_map.items() if isinstance(rt, (int, float)) and int(rt) < 500),
+                key=lambda x: x[1],
+            )[:5]
+            if top_counters:
+                c_items = "".join(
+                    f"<li><strong>{h(nombre_especie(opp, opp))}</strong> (valoración 1v1: {rt})</li>"
+                    for opp, rt in top_counters
+                )
+                counters_html = (
+                    f'<section class="box" style="margin-top:14px"><h2>Principales counters ({h(mu_lg_lbl)})</h2>'
+                    '<p class="mu">Enfrentamientos 1v1 desfavorables registrados en los datos de ranking de PvPoke.</p>'
+                    f'<ul>{c_items}</ul></section>'
                 )
 
         art_dir = pokemon_dir / sid
@@ -2096,6 +2138,7 @@ def _escribir_paginas_pokemon(
                 if lg_rows else '<p class="mu">Destaca principalmente en su variante Oscura (ver sección inferior).</p></section>'
             )
             + shadow_html
+            + counters_html
             + (
                 '<section class="box" style="margin-top:14px"><h2>Conteo de básicos (tope 100 de energía)</h2>'
                 '<p class="mu">Básicos necesarios y turnos para el 1.º, 2.º y 3.º lanzamiento arrastrando energía sobrante.</p>'
@@ -2132,6 +2175,233 @@ def _escribir_paginas_pokemon(
             encoding="utf-8",
         )
         slugs_generados.append(sid)
+    return slugs_generados
+
+
+_MOVIMIENTOS_EXCLUIDOS = frozenset({
+    "STRUGGLE",
+    "WRAP_GREEN",
+    "WRAP_PINK",
+    "TRANSFORM",
+    "HYDRO_PUMP_BLASTOISE",
+    "WATER_GUN_FAST_BLASTOISE",
+    "SCALD_BLASTOISE",
+})
+
+
+def _formatear_buffs_es(mv):
+    buffs = mv.get("buffs")
+    if not isinstance(buffs, list) or len(buffs) < 2 or not any(buffs):
+        return "Sin efectos de estado"
+    atk_d, def_d = int(buffs[0] or 0), int(buffs[1] or 0)
+    target = "al usuario" if str(mv.get("buffTarget") or "").lower() == "self" else "al rival"
+    try:
+        prob = round(float(mv.get("buffApplyChance") or 1) * 100)
+    except (TypeError, ValueError):
+        prob = 100
+    partes = []
+    if atk_d:
+        partes.append(f"{'+' if atk_d > 0 else ''}{atk_d} Ataque")
+    if def_d:
+        partes.append(f"{'+' if def_d > 0 else ''}{def_d} Defensa")
+    return f"{prob} % prob.: {', '.join(partes)} {target}"
+
+
+def _escribir_paginas_movimientos(
+    dist_dir,
+    gamemaster,
+    moves_idx,
+    ligas_construidas,
+    pokemon_slugs_set,
+    css_name,
+    ts,
+    licencia,
+    *,
+    site_url=DEFAULT_SITE_URL,
+):
+    """Genera dist/movimientos/index.html y dist/movimientos/<slug>/index.html solo para movimientos PvP reales."""
+    mov_dir = dist_dir / "movimientos"
+    if mov_dir.exists():
+        shutil.rmtree(mov_dir)
+    mov_dir.mkdir(parents=True, exist_ok=True)
+
+    aprendidos = set()
+    for pk in (gamemaster.get("pokemon") if isinstance(gamemaster, dict) else []) or []:
+        if not isinstance(pk, dict):
+            continue
+        for field in ("fastMoves", "chargedMoves", "eliteMoves", "legacyMoves"):
+            for mid in (pk.get(field) or []):
+                if isinstance(mid, str) and mid.strip():
+                    aprendidos.add(mid.strip())
+
+    # Indexar Pokémon que usan cada movimiento en ligas principales
+    usos_por_mov_id = {}
+    for lg_key in ("super", "ultra", "master"):
+        entries = ligas_construidas.get(lg_key) or []
+        for rk, item in enumerate(entries[:150], 1):
+            if not isinstance(item, dict) or not item.get("i"):
+                continue
+            sid = str(item["i"])
+            base_sid = re.sub(r"(?:_shadow|-shadow)$", "", sid)
+            nombre_pk = str(item.get("n") or sid)
+            f_mv = item.get("f") or {}
+            if isinstance(f_mv, dict) and f_mv.get("n"):
+                usos_por_mov_id.setdefault(f_mv["n"], []).append((lg_key, rk, sid, base_sid, nombre_pk))
+            for cm in (item.get("m") or []):
+                if isinstance(cm, dict) and cm.get("n"):
+                    usos_por_mov_id.setdefault(cm["n"], []).append((lg_key, rk, sid, base_sid, nombre_pk))
+
+    base_url = f"{site_url.rstrip('/')}/"
+    movs_url = f"{base_url}movimientos/"
+    slugs_generados = []
+    filas_indice_rapidos = []
+    filas_indice_cargados = []
+
+    movs_filtrados = []
+    conteo_nombres = {}
+    for mid, mv in sorted(moves_idx.items()):
+        if not isinstance(mid, str) or not isinstance(mv, dict):
+            continue
+        if mid not in aprendidos:
+            continue
+        if mid in _MOVIMIENTOS_EXCLUIDOS or mid.startswith(("HIDDEN_POWER_", "AEGISLASH_CHARGE_")):
+            continue
+        nom_en = str(mv.get("name") or mid)
+        nom_es = limpiar_nombre_ataque(nom_en)
+        energy_gain = int(mv.get("energyGain") or 0)
+        energy_cost = int(mv.get("energy") or 0)
+        es_rapido = energy_gain > 0 and energy_cost == 0
+        clave_nom = (nom_es, es_rapido)
+        conteo_nombres[clave_nom] = conteo_nombres.get(clave_nom, 0) + 1
+        movs_filtrados.append((mid, mv, nom_en, nom_es, es_rapido))
+
+    for mid, mv, nom_en, nom_es, es_rapido in movs_filtrados:
+        slug = mid.lower().replace("_", "-")
+        tipo = str(mv.get("type") or "normal").lower()
+        tipo_es = TIPOS_ES.get(tipo, tipo)
+        tipo_clr = TIPOS_COLOR.get(tipo, "#888")
+        power = int(mv.get("power") or 0)
+        energy_gain = int(mv.get("energyGain") or 0)
+        energy_cost = int(mv.get("energy") or 0)
+        cd = mv.get("cooldown")
+        turns = max(1, round(float(cd) / 500.0)) if isinstance(cd, (int, float)) and cd > 0 else 1
+        cat_label = "Ataque rápido" if es_rapido else "Ataque cargado"
+        buff_txt = _formatear_buffs_es(mv)
+        duplicado_nombre = conteo_nombres.get((nom_es, es_rapido), 0) > 1
+        nom_es_unq = f"{nom_es} [{tipo_es}]" if duplicado_nombre else nom_es
+
+        if es_rapido:
+            ept = round(energy_gain / turns, 2)
+            dpt = round(power / turns, 2)
+            metrica_extra = f"DPT: <strong>{dpt}</strong> · EPT: <strong>{ept}</strong>"
+            energia_txt = f"+{energy_gain} energía"
+            filas_indice_rapidos.append(
+                f"<tr><td><a href=\"/movimientos/{h(slug)}/\"><strong>{h(nom_es_unq)}</strong></a> <span class=\"mu\">({h(nom_en)})</span></td>"
+                f"<td><span class=\"pill\"><i style=\"background:{h(tipo_clr)}\"></i>{h(tipo_es)}</span></td>"
+                f"<td>{power}</td><td>+{energy_gain}</td><td>{turns}</td><td>{ept}</td></tr>"
+            )
+        else:
+            dpe = round(power / energy_cost, 2) if energy_cost > 0 else 0
+            metrica_extra = f"DPE (daño/energía): <strong>{dpe}</strong>"
+            energia_txt = f"{energy_cost} energía"
+            filas_indice_cargados.append(
+                f"<tr><td><a href=\"/movimientos/{h(slug)}/\"><strong>{h(nom_es_unq)}</strong></a> <span class=\"mu\">({h(nom_en)})</span></td>"
+                f"<td><span class=\"pill\"><i style=\"background:{h(tipo_clr)}\"></i>{h(tipo_es)}</span></td>"
+                f"<td>{power}</td><td>{energy_cost}</td><td>{dpe}</td><td>{h(buff_txt)}</td></tr>"
+            )
+
+        usos = sorted(usos_por_mov_id.get(nom_es, []), key=lambda x: (x[1], x[0]))[:12]
+        usos_rows = []
+        for lg_k, rk, sid, base_sid, nombre_pk in usos:
+            lg_lbl = FORMATOS_ES.get(lg_k, lg_k)
+            pk_cell = (
+                f'<a href="/pokemon/{h(base_sid)}/">{h(nombre_pk)}</a>'
+                if base_sid in pokemon_slugs_set else h(nombre_pk)
+            )
+            usos_rows.append(f"<tr><td>{h(lg_lbl)}</td><td>#{rk}</td><td>{pk_cell}</td></tr>")
+
+        canonical_url = f"{movs_url}{slug}/"
+        title_mv = f"{nom_es_unq} ({nom_en}) — {cat_label} PvP · VivreGO"
+        desc_mv = f"{nom_es_unq} ({nom_en}) en Pokémon GO PvP: tipo {tipo_es}, {power} de daño, {energia_txt}, {turns} turno(s) y mejores Pokémon que lo usan."
+        body_mv = (
+            '<article class="view">'
+            '<a href="/movimientos/" class="back">← Todos los movimientos PvP</a>'
+            f'<h1>{h(nom_es_unq)} ({h(nom_en)})</h1>'
+            f'<div class="pills" style="margin-bottom:12px"><span class="pill"><i style="background:{h(tipo_clr)}"></i>{h(tipo_es)}</span><span class="tag">{h(cat_label)}</span></div>'
+            '<section class="box"><h2>Estadísticas en PvP</h2>'
+            f'<p>Daño base: <strong>{power}</strong> · Energía: <strong>{h(energia_txt)}</strong> · Duración: <strong>{turns}</strong> turno(s) ({turns * 0.5:g} s)</p>'
+            f'<p>{metrica_extra}</p>'
+            f'<p class="mu">Efectos de estado: <strong>{h(buff_txt)}</strong>.</p></section>'
+            + (
+                '<section class="box" style="margin-top:14px"><h2>Principales Pokémon que lo usan en PvP</h2>'
+                '<div class="tw"><table><thead><tr><th>Liga</th><th>Puesto</th><th>Pokémon</th></tr></thead>'
+                f'<tbody>{"".join(usos_rows)}</tbody></table></div></section>'
+                if usos_rows else '<section class="box" style="margin-top:14px"><h2>Uso en el meta</h2><p class="mu">Sin presencia destacada en el Top 150 de las ligas principales actuales.</p></section>'
+            )
+            + '</article>'
+        )
+        mv_ld = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+                {"@type": "ListItem", "position": 2, "name": "Movimientos PvP", "item": movs_url},
+                {"@type": "ListItem", "position": 3, "name": nom_es, "item": canonical_url},
+            ],
+        }
+        art_dir = mov_dir / slug
+        art_dir.mkdir(parents=True, exist_ok=True)
+        (art_dir / "index.html").write_text(
+            _render_editorial_shell(
+                title=title_mv,
+                desc=desc_mv,
+                canonical_url=canonical_url,
+                css_href=f"../../assets/{css_name}",
+                json_ld_dict=mv_ld,
+                body_html=body_mv,
+                ts=ts,
+                licencia=licencia,
+                site_url=site_url,
+            ),
+            encoding="utf-8",
+        )
+        slugs_generados.append(slug)
+
+    idx_body = (
+        '<section class="view">'
+        '<a href="/" class="back">← Volver al inicio</a>'
+        '<h1>Movimientos PvP de Pokémon GO</h1>'
+        f'<p class="sub">Catálogo técnico con {len(slugs_generados)} ataques rápidos y cargados activos en Pokémon GO PvP: daño, energía, turnos, DPE/EPT y efectos de estado.</p>'
+        '<section class="box"><h2>Ataques rápidos</h2>'
+        '<div class="tw"><table><thead><tr><th>Movimiento</th><th>Tipo</th><th>Daño</th><th>Energía</th><th>Turnos</th><th>EPT</th></tr></thead>'
+        f'<tbody>{"".join(filas_indice_rapidos)}</tbody></table></div></section>'
+        '<section class="box" style="margin-top:14px"><h2>Ataques cargados</h2>'
+        '<div class="tw"><table><thead><tr><th>Movimiento</th><th>Tipo</th><th>Daño</th><th>Energía</th><th>DPE</th><th>Efecto</th></tr></thead>'
+        f'<tbody>{"".join(filas_indice_cargados)}</tbody></table></div></section>'
+        '</section>'
+    )
+    idx_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
+            {"@type": "ListItem", "position": 2, "name": "Movimientos PvP", "item": movs_url},
+        ],
+    }
+    (mov_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Movimientos PvP de Pokémon GO: Daño, Energía, DPE y EPT — VivreGO",
+            desc="Consulta estadísticas PvP completas de ataques rápidos y cargados en Pokémon GO: daño, energía, turnos, DPE, EPT, buffs y Pokémon usuarios.",
+            canonical_url=movs_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=idx_ld,
+            body_html=idx_body,
+            ts=ts,
+            licencia=licencia,
+            site_url=site_url,
+        ),
+        encoding="utf-8",
+    )
     return slugs_generados
 
 
@@ -2401,6 +2671,7 @@ def _render_editorial_shell(
       <a href="/analizador-equipos/">Equipo</a>
       <a href="/calculadora-tipos/">Tipos</a>
       <a href="/#ranking">Ranking</a>
+      <a href="/movimientos/">Movimientos</a>
       <a href="/guias/" aria-current="page">Guías</a>
     </nav>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
@@ -2409,7 +2680,7 @@ def _render_editorial_shell(
 <main class="wrap">
 {body_html}
 </main>
-<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <span>Datos actualizados el {h(ts)}.</span>
+<footer><div class="wrap">VivreGO es un proyecto independiente creado por un fan, sin fines de lucro. No está afiliada ni respaldada por Niantic, Nintendo ni The Pokémon Company. Pokémon y Pokémon GO son marcas de sus dueños. <a href="/movimientos/">Movimientos PvP</a> · <a href="/guias/">Guías</a> · <span>Datos actualizados el {h(ts)}.</span>
 <details><summary>Licencia de PvPoke (MIT)</summary><pre>{h(licencia)}</pre></details></div></footer>
 <script>
 (()=>{{
@@ -2619,7 +2890,123 @@ def _verificar_regresion_liga_abierta(ruta_prev, nueva_lista, liga_key, force=Fa
         )
 
 
-def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
+def construir_snapshot_meta(ligas_construidas, top_n=150):
+    """Construye instantánea compacta (Top 150) para detectar cambios del meta entre compilaciones."""
+    formatos = {}
+    for lg_key, entries in sorted(ligas_construidas.items()):
+        if not isinstance(entries, list):
+            continue
+        filas = []
+        for rk, it in enumerate(entries[:top_n], 1):
+            if not isinstance(it, dict) or not it.get("i"):
+                continue
+            f_mv = it.get("f") or {}
+            m_list = it.get("m") or []
+            sc_gen = (it.get("sc") or {}).get("general", 0)
+            filas.append({
+                "rank": rk,
+                "speciesId": it["i"],
+                "score": sc_gen,
+                "fastMove": f_mv.get("n") or "",
+                "chargedMoves": [cm.get("n") or "" for cm in m_list[:2]],
+            })
+        formatos[lg_key] = filas
+    return {
+        "generado_utc": datetime.now(timezone.utc).isoformat(),
+        "formatos": formatos,
+    }
+
+
+def comparar_snapshot_meta(prev_snap, ligas_construidas, *, fuente_snapshot=""):
+    """Compara snapshot previo contra ligas_construidas y devuelve cambios_meta."""
+    prev_fmts = (prev_snap.get("formatos") if isinstance(prev_snap, dict) else None) or {}
+    cur_keys = set(ligas_construidas.keys())
+    prev_keys = set(prev_fmts.keys())
+    copas_nuevas = sorted(k for k in (cur_keys - prev_keys) if k not in LIGAS_PRINCIPALES)
+    copas_retiradas = sorted(k for k in (prev_keys - cur_keys) if k not in LIGAS_PRINCIPALES)
+
+    cambios_fmts = {}
+    for lg_key in sorted(cur_keys & prev_keys):
+        prev_list = prev_fmts.get(lg_key) or []
+        prev_by_id = {
+            row["speciesId"]: row
+            for row in prev_list
+            if isinstance(row, dict) and row.get("speciesId")
+        }
+        cur_list = ligas_construidas.get(lg_key) or []
+        cur_by_id = {}
+        for rk, it in enumerate(cur_list[:150], 1):
+            if not isinstance(it, dict) or not it.get("i"):
+                continue
+            f_mv = it.get("f") or {}
+            m_list = it.get("m") or []
+            cur_by_id[it["i"]] = {
+                "rank": rk,
+                "speciesId": it["i"],
+                "fastMove": f_mv.get("n") or "",
+                "chargedMoves": [cm.get("n") or "" for cm in m_list[:2]],
+            }
+
+        entradas_top100 = []
+        cambios_rango_5 = []
+        cambios_moveset = []
+        for sid, cur_row in cur_by_id.items():
+            prev_row = prev_by_id.get(sid)
+            if cur_row["rank"] <= 100 and (not prev_row or int(prev_row.get("rank") or 999) > 100):
+                entradas_top100.append({
+                    "speciesId": sid,
+                    "rank": cur_row["rank"],
+                    "prevRank": prev_row.get("rank") if prev_row else None,
+                })
+            if prev_row and isinstance(prev_row.get("rank"), int):
+                delta = prev_row["rank"] - cur_row["rank"]
+                if abs(delta) >= 5:
+                    cambios_rango_5.append({
+                        "speciesId": sid,
+                        "prevRank": prev_row["rank"],
+                        "rank": cur_row["rank"],
+                        "delta": delta,
+                    })
+                if (
+                    prev_row.get("fastMove") != cur_row["fastMove"]
+                    or prev_row.get("chargedMoves") != cur_row["chargedMoves"]
+                ):
+                    cambios_moveset.append({
+                        "speciesId": sid,
+                        "rank": cur_row["rank"],
+                        "antes": {"fastMove": prev_row.get("fastMove"), "chargedMoves": prev_row.get("chargedMoves")},
+                        "ahora": {"fastMove": cur_row["fastMove"], "chargedMoves": cur_row["chargedMoves"]},
+                    })
+
+        salidas_top100 = [
+            {
+                "speciesId": sid,
+                "prevRank": prev_row["rank"],
+                "rank": cur_by_id[sid]["rank"] if sid in cur_by_id else None,
+            }
+            for sid, prev_row in prev_by_id.items()
+            if isinstance(prev_row.get("rank"), int)
+            and prev_row["rank"] <= 100
+            and (sid not in cur_by_id or cur_by_id[sid]["rank"] > 100)
+        ]
+
+        cambios_fmts[lg_key] = {
+            "entradas_top100": sorted(entradas_top100, key=lambda x: x["rank"]),
+            "salidas_top100": sorted(salidas_top100, key=lambda x: x["prevRank"]),
+            "cambios_rango_5": sorted(cambios_rango_5, key=lambda x: abs(x["delta"]), reverse=True),
+            "cambios_moveset": sorted(cambios_moveset, key=lambda x: x["rank"]),
+        }
+
+    return {
+        "generado_utc": datetime.now(timezone.utc).isoformat(),
+        "fuente_snapshot": fuente_snapshot or "inicial",
+        "copas_nuevas": copas_nuevas,
+        "copas_retiradas": copas_retiradas,
+        "formatos": cambios_fmts,
+    }
+
+
+def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_snapshot=False, rotar_cache_snapshot=False):
     cfg = cargar_config(cfg_path)
     ranking_limit = limite_ranking_desde_config(cfg, DEFAULT_RANKING_VISIBLE_LIMIT)
     gamemaster = leer_json(Path(src_dir) / "gamemaster.json", reportar_error=True) or {}
@@ -2862,6 +3249,34 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
     dex_json_txt = json.dumps(dex, ensure_ascii=False, separators=(",", ":"))
     dex_ver = hashlib.sha256(dex_json_txt.encode("utf-8")).hexdigest()[:8]
     (data_dir / "dex.json").write_text(dex_json_txt, encoding="utf-8")
+
+    equipos_dest_path = Path(cfg_path).resolve().parent / "equipos_destacados.json"
+    equipos_dest = leer_json(equipos_dest_path, reportar_error=False)
+    if not isinstance(equipos_dest, list):
+        equipos_dest = []
+    (data_dir / "equipos_destacados.json").write_text(
+        json.dumps(equipos_dest, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    # Comparar snapshot compacto (prioridad: datos_pvpoke/.snapshot_anterior.json -> config/snapshot_meta.json solo lectura)
+    snap_cache_path = Path(src_dir) / ".snapshot_anterior.json"
+    snap_cfg_path = Path(cfg_path).resolve().parent / "snapshot_meta.json"
+    prev_snap = None
+    fuente_snap = "inicial"
+    if snap_cache_path.is_file():
+        prev_snap = leer_json(snap_cache_path, reportar_error=False)
+        if isinstance(prev_snap, dict):
+            fuente_snap = "datos_pvpoke/.snapshot_anterior.json"
+    if not isinstance(prev_snap, dict) and snap_cfg_path.is_file():
+        prev_snap = leer_json(snap_cfg_path, reportar_error=False)
+        if isinstance(prev_snap, dict):
+            fuente_snap = "config/snapshot_meta.json"
+    cambios_meta = comparar_snapshot_meta(prev_snap, ligas_construidas, fuente_snapshot=fuente_snap)
+    (data_dir / "cambios_meta.json").write_text(
+        json.dumps(cambios_meta, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
 
     moves_meta = {}
     for mid, m in moves_idx.items():
@@ -3225,6 +3640,18 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
         copas_activas=copas_activas_cfg,
     )
 
+    movimientos_slugs = _escribir_paginas_movimientos(
+        out_dist,
+        gamemaster,
+        moves_idx,
+        ligas_construidas,
+        set(pokemon_slugs),
+        css_name,
+        ts,
+        licencia,
+        site_url=site_url,
+    )
+
     for slug, meta in extra_leagues_meta.items():
         _escribir_pagina_copa(
             shell_html,
@@ -3252,10 +3679,12 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
         + [f"{site_url}/liga-{lg_m}/" for lg_m in ("super", "ultra", "master")]
         + [f"{site_url}/{t['slug']}/" for t in PAGINAS_HERRAMIENTAS]
         + [f"{site_url}/guias/"]
+        + [f"{site_url}/movimientos/"]
         + [f"{site_url}/cambios-temporada/"]
         + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
         + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
         + [f"{site_url}/pokemon/{sid}/" for sid in pokemon_slugs]
+        + [f"{site_url}/movimientos/{mslug}/" for mslug in movimientos_slugs]
     )
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -3287,10 +3716,24 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
         "  Cache-Control: public, max-age=300, must-revalidate\n"
         "/data/moves_meta.json\n"
         "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/equipos_destacados.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
+        "/data/cambios_meta.json\n"
+        "  Cache-Control: public, max-age=300, must-revalidate\n"
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n"
     )
     (out_dist / "_headers").write_text(headers_txt, encoding="utf-8")
+
+    if actualizar_snapshot or rotar_cache_snapshot:
+        snap_payload = construir_snapshot_meta(ligas_construidas, top_n=150)
+        snap_txt = json.dumps(snap_payload, ensure_ascii=False, separators=(",", ":"))
+        if actualizar_snapshot:
+            snap_cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            snap_cfg_path.write_text(snap_txt, encoding="utf-8")
+        if rotar_cache_snapshot:
+            snap_cache_path.parent.mkdir(parents=True, exist_ok=True)
+            snap_cache_path.write_text(snap_txt, encoding="utf-8")
 
     print(
         f"Build completado en {out_dist}: "
@@ -3300,9 +3743,19 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False):
 
 
 def main():
-    force = "--force" in sys.argv[1:]
+    args = sys.argv[1:]
+    force = "--force" in args
+    actualizar_snapshot = "--actualizar-snapshot" in args
+    rotar_cache_snapshot = "--rotar-cache-snapshot" in args
     try:
-        _main(CFG, SRC, DIST, force=force)
+        _main(
+            CFG,
+            SRC,
+            DIST,
+            force=force,
+            actualizar_snapshot=actualizar_snapshot,
+            rotar_cache_snapshot=rotar_cache_snapshot,
+        )
     except RuntimeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
