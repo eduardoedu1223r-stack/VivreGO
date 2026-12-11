@@ -1,6 +1,8 @@
 /* CALCULADORA DE TIPOS CONECTADA A RANKINGS */
 let TYPES_LEAGUE="super";
 let TYPES_MODE="def";
+let TYPES_GO_MODE=true;
+let TYPES_SELECTED_SPECIES=null;
 let TYPES_COMPARE_OPEN=false;
 let TYPES_SPECIES_CMP=["","",""];
 let TYPES_SPECIES_CMP_OPEN=false;
@@ -225,9 +227,182 @@ function compareTypeCombinations(mode,comboA,comboB){
   return{profA,profB,diffs};
 }
 
+function typeIconSvg(t){
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("width","14");
+  svg.setAttribute("height","14");
+  svg.setAttribute("viewBox","0 0 14 14");
+  svg.setAttribute("aria-hidden","true");
+  const c=document.createElementNS(ns,"circle");
+  c.setAttribute("cx","7");
+  c.setAttribute("cy","7");
+  c.setAttribute("r","6");
+  c.setAttribute("fill",TC[t]||"#888");
+  svg.appendChild(c);
+  return svg;
+}
+
 function buildTypePillNode(t){
+  if(typeof document!=="undefined"&&typeof document.createElementNS==="function"){
+    return typeDomEl("span",{className:"pill"},typeIconSvg(t),TN[t]||t);
+  }
   const dot=typeDomEl("i",{style:{background:TC[t]||"#888"}});
   return typeDomEl("span",{className:"pill"},dot,TN[t]||t);
+}
+
+function calcPairMultiplier(atk,defTypes,goMode=true){
+  const eff=goMode?1.6:2.0;
+  const res=goMode?0.625:0.5;
+  const imm=goMode?0.390625:0.0;
+  let mult=1;
+  let hasMainImmunity=false;
+  defTypes.forEach(d=>{
+    if(CH[atk][0].includes(d))mult*=eff;
+    else if(CH[atk][1].includes(d))mult*=res;
+    else if(CH[atk][2].includes(d)){mult*=imm;hasMainImmunity=true;}
+  });
+  return{mult,hasMainImmunity};
+}
+
+function evaluateBentoTypeProfile(mode,t1,t2,goMode=true){
+  const isAtk=mode==="atk";
+  const combo=normalizeTypePair(t1,t2);
+  if(isAtk){
+    const atkType=combo[0];
+    const groups=[
+      {key:"sup",title:"Súper Efectivo",multText:goMode?"×1,60":"×2",tagCls:"red",types:[]},
+      {key:"neu",title:"Daño Normal",multText:goMode?"×1,00":"×1",tagCls:"",types:[]},
+      {key:"res",title:"Poco Efectivo",multText:goMode?"×0,625":"×0,5",tagCls:"ok",types:[]},
+      {key:"imm",title:goMode?"Inmunidad en GO":"Inmunidad (Sin efecto)",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
+    ];
+    const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
+    TY.forEach(def=>{
+      const{mult,hasMainImmunity}=calcPairMultiplier(atkType,[def],goMode);
+      if(hasMainImmunity)byKey.imm.types.push(def);
+      else if(mult>1.05)byKey.sup.types.push(def);
+      else if(mult<0.95)byKey.res.types.push(def);
+      else byKey.neu.types.push(def);
+    });
+    return{mode:"atk",goMode,combo:[atkType],groups};
+  }
+  const groups=[
+    {key:"dblWk",title:"Doble Debilidad",multText:goMode?"×2,56":"×4",tagCls:"red",types:[]},
+    {key:"wk",title:"Debilidad",multText:goMode?"×1,60":"×2",tagCls:"red",types:[]},
+    {key:"neu",title:"Daño Normal",multText:goMode?"×1,00":"×1",tagCls:"",types:[]},
+    {key:"res",title:"Resistencia",multText:goMode?"×0,625":"×0,5",tagCls:"ok",types:[]},
+    {key:"dblRes",title:"Doble Resistencia",multText:goMode?"×0,39":"×0,25",tagCls:"ok",types:[]},
+    {key:"imm",title:goMode?"Inmunidad en GO":"Inmunidad",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
+  ];
+  const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
+  TY.forEach(atk=>{
+    const{mult,hasMainImmunity}=calcPairMultiplier(atk,combo,goMode);
+    if(hasMainImmunity&&(!goMode||mult<0.55)){
+      byKey.imm.types.push(atk);
+    }else if(mult>=2.55){
+      byKey.dblWk.types.push(atk);
+    }else if(mult>1.05){
+      byKey.wk.types.push(atk);
+    }else if(mult>=0.95){
+      byKey.neu.types.push(atk);
+    }else if(mult>=0.5){
+      byKey.res.types.push(atk);
+    }else{
+      byKey.dblRes.types.push(atk);
+    }
+  });
+  return{mode:"def",goMode,combo,groups};
+}
+
+function getRecommendedCountersForTypes(combo,lg="super"){
+  const list=Array.isArray(DATA[lg])&&DATA[lg].length?DATA[lg]:(Array.isArray(DATA.super)?DATA.super:[]);
+  const seenBase=new Set();
+  const hits=[];
+  list.forEach((p,idx)=>{
+    if(!p||!p.i||!Array.isArray(p.t))return;
+    const baseId=String(p.i).replace(/(?:_shadow|-shadow)$/,"");
+    if(seenBase.has(baseId))return;
+    const moves=[p.f,...(Array.isArray(p.m)?p.m:[])].filter(Boolean);
+    const bestAtk=moves.reduce((best,m)=>Math.max(best,mx(m.t,combo)),1);
+    const resistsDef=combo.some(ct=>mx(ct,p.t)<1);
+    if(bestAtk<=1.05&&!resistsDef)return;
+    seenBase.add(baseId);
+    const score=(bestAtk>=2.5?5:bestAtk>1.05?3:0)+(resistsDef?1.5:0)-(idx*0.01);
+    hits.push({p,rk:idx+1,lg,baseId,bestAtk,score});
+  });
+  return hits.sort((a,b)=>b.score-a.score).slice(0,5);
+}
+
+function buildTacticalTip(combo,goMode){
+  const bentoDef=evaluateBentoTypeProfile("def",combo[0],combo[1]||"",goMode);
+  const dblWk=bentoDef.groups.find(g=>g.key==="dblWk")?.types||[];
+  const wk=bentoDef.groups.find(g=>g.key==="wk")?.types||[];
+  const imm=bentoDef.groups.find(g=>g.key==="imm")?.types||[];
+  if(dblWk.length){
+    return `Cuidado con ${dblWk.map(t=>TN[t]||t).join(", ")}: ${tn(combo)} recibe daño doble (${goMode?"×2,56":"×4"}). Acompáñalo con un compañero que resista ese tipo y guarde escudos para sus cargados.`;
+  }
+  if(imm.length&&goMode){
+    return `En Pokémon GO, ${tn(combo)} convierte las inmunidades a ${imm.map(t=>TN[t]||t).join(", ")} en resistencia doble (×0,39), ideal para absorber energía sin gastar escudo.`;
+  }
+  if(wk.length){
+    return `${tn(combo)} solo tiene debilidades simples frente a ${wk.map(t=>TN[t]||t).join(", ")}. Un cambio seguro que castigue esos tipos equilibrará el trío.`;
+  }
+  return `${tn(combo)} presenta un perfil defensivo muy sólido sin debilidades explotables fácilmente.`;
+}
+
+function renderBentoMatrix(goMode){
+  const wrap=$("tp-matrix-wrap");
+  if(!wrap)return;
+  const eff=goMode?1.6:2.0,res=goMode?0.625:0.5,imm=goMode?0.39:0;
+  const fmtCell=v=>{
+    if(v>=1.5)return[goMode?"1,6":"2","tp-mx-wk"];
+    if(v===0)return["0","tp-mx-imm"];
+    if(v<0.45)return[goMode?"0,39":"0","tp-mx-imm"];
+    if(v<0.9)return[goMode?"0,63":"0,5","tp-mx-res"];
+    return["1",""];
+  };
+  const headRow=typeDomEl("tr",{},
+    typeDomEl("th",{text:"Atq \\ Def"}),
+    TY.map((def,cIdx)=>typeDomEl("th",{title:TN[def]||def,dataset:{mxCol:cIdx}},typeIconSvg(def)))
+  );
+  const bodyRows=TY.map((atk,rIdx)=>typeDomEl("tr",{dataset:{mxRow:rIdx}},
+    typeDomEl("th",{title:TN[atk]||atk,dataset:{mxRowHead:rIdx}},typeIconSvg(atk)," ",(TN[atk]||atk).slice(0,4)),
+    TY.map((def,cIdx)=>{
+      const{mult,hasMainImmunity}=calcPairMultiplier(atk,[def],goMode);
+      const val=hasMainImmunity?imm:(mult>1?eff:(mult<1?res:1));
+      const[txt,cls]=fmtCell(val);
+      return typeDomEl("td",{className:cls,dataset:{mxRow:rIdx,mxCol:cIdx},title:`${TN[atk]||atk} → ${TN[def]||def}: ×${txt}`,text:txt});
+    })
+  ));
+  const tbl=typeDomEl("table",{className:"tp-mx"},
+    typeDomEl("thead",{},headRow),
+    typeDomEl("tbody",{},bodyRows)
+  );
+  const clearHl=()=>tbl.querySelectorAll(".tp-mx-hl").forEach(el=>el.classList.remove("tp-mx-hl"));
+  const applyHl=(r,c)=>{
+    clearHl();
+    if(r!=null)tbl.querySelectorAll(`[data-mx-row="${r}"]`).forEach(el=>el.classList.add("tp-mx-hl"));
+    if(c!=null)tbl.querySelectorAll(`[data-mx-col="${c}"]`).forEach(el=>el.classList.add("tp-mx-hl"));
+  };
+  tbl.onmouseover=e=>{
+    const cell=e.target.closest("[data-mx-col],[data-mx-row]");
+    if(!cell)return;
+    applyHl(cell.dataset.mxRow??null,cell.dataset.mxCol??null);
+  };
+  tbl.onmouseleave=clearHl;
+  tbl.onclick=e=>{
+    const cell=e.target.closest("[data-mx-col],[data-mx-row]");
+    if(!cell)return;
+    applyHl(cell.dataset.mxRow??null,cell.dataset.mxCol??null);
+  };
+
+  wrap.replaceChildren(
+    typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:"8px"}},
+      typeDomEl("h3",{style:{margin:"0"},text:`Tabla Interactiva de Relación de Tipos (18×18 · ${goMode?"Pokémon GO":"Saga principal"})`}),
+      typeDomEl("span",{className:"mu",style:{margin:"0"},text:"Pasa el cursor o toca una celda para resaltar fila y columna"})
+    ),
+    typeDomEl("div",{className:"tp-matrix-scroll"},tbl)
+  );
 }
 
 function fillTypeSelect(selectEl,items,defaultVal){
@@ -264,6 +439,9 @@ function renderTypes(){
   const t1=$("ty1")?$("ty1").value:"water";
   const t2=$("ty2")?$("ty2").value:"";
   const isAtk=TYPES_MODE==="atk";
+  const goToggle=$("types-go-toggle");
+  const goMode=goToggle?Boolean(goToggle.checked):TYPES_GO_MODE;
+  TYPES_GO_MODE=goMode;
   if($("ty2"))$("ty2").disabled=false;
 
   const btnDef=$("types-mode-def"),btnAtk=$("types-mode-atk"),btnCmp=$("types-compare-toggle"),cmpCtl=$("types-compare-ctl");
@@ -274,43 +452,109 @@ function renderTypes(){
 
   const profile=evaluateTypeProfile(TYPES_MODE,t1,t2);
   const combo=profile.combo;
+  const bentoProf=evaluateBentoTypeProfile(TYPES_MODE,t1,t2,goMode);
+
+  // Columna izquierda: ficha tipográfica compacta (sin imágenes)
+  const sumCard=$("tp-summary-card");
+  if(sumCard){
+    const sp=TYPES_SELECTED_SPECIES;
+    const spLabel=sp?`#${sp.dexNum||"–"} · ${sp.name}`:tn(combo);
+    sumCard.replaceChildren(
+      typeDomEl("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"8px"}},
+        typeDomEl("strong",{text:spLabel}),
+        typeDomEl("span",{className:"tag",text:goMode?"Pokémon GO":"Saga principal"})
+      ),
+      typeDomEl("div",{className:"pills",style:{margin:"0"}},combo.map(buildTypePillNode))
+    );
+  }
+
+  // Columna central: Análisis de Efectividad (6 tarjetas en Defensor, 4 en Atacante)
+  const centerCol=$("tp-center-col");
+  if(centerCol){
+    const cards=bentoProf.groups.map(g=>{
+      const isDblHighlight=g.key==="dblWk"&&g.types.length>0;
+      const body=g.types.length
+        ?typeDomEl("div",{className:"pills"},g.types.map(buildTypePillNode))
+        :typeDomEl("p",{className:"mu",style:{margin:"0"},text:"Ningún tipo"});
+      return typeDomEl("div",{className:`type-group${isDblHighlight?" tp-card-dbl":""}`},
+        typeDomEl("div",{className:"type-group-head"},
+          typeDomEl("h4",{style:{margin:"0",fontSize:".86rem"},text:`${g.title} (${g.types.length})`}),
+          typeDomEl("span",{className:`tag ${g.tagCls}`,text:g.multText})
+        ),
+        body
+      );
+    });
+    centerCol.replaceChildren(
+      typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:"8px"}},
+        typeDomEl("h3",{style:{margin:"0"},text:isAtk?`Análisis de Efectividad (${TN[combo[0]]||combo[0]} atacando)`:`Análisis de Efectividad (${tn(combo)} defendiendo)`}),
+        typeDomEl("span",{className:"mu",style:{margin:"0"},text:goMode?"Multiplicadores GO":"Multiplicadores clásicos"})
+      ),
+      typeDomEl("div",{className:"tp-cards-grid"},cards)
+    );
+  }
+
+  // Columna derecha 1: Efectividad Ofensiva
+  const offBox=$("tp-offense-box");
+  if(offBox){
+    const offProf=evaluateTypeProfile("atk",combo[0],combo[1]||"");
+    const supTypes=offProf.groups.find(g=>g.key==="wk")?.types||[];
+    const resTypes=[
+      ...(offProf.groups.find(g=>g.key==="res")?.types||[]),
+      ...(offProf.groups.find(g=>g.key==="dblRes")?.types||[]),
+      ...(offProf.groups.find(g=>g.key==="trpRes")?.types||[])
+    ];
+    offBox.replaceChildren(
+      typeDomEl("h3",{text:"Efectividad Ofensiva (Ataque)"}),
+      typeDomEl("p",{className:"mu",style:{margin:"0"},text:`Golpea ${goMode?"×1,60":"×2"} a (${supTypes.length}):`}),
+      supTypes.length?typeDomEl("div",{className:"pills"},supTypes.map(buildTypePillNode)):typeDomEl("p",{className:"mu",style:{margin:"0"},text:"Ninguno"}),
+      typeDomEl("p",{className:"mu",style:{margin:"4px 0 0"},text:`Poco eficaz ${goMode?"×0,625":"×0,5"} ante (${resTypes.length}):`}),
+      resTypes.length?typeDomEl("div",{className:"pills"},resTypes.map(buildTypePillNode)):typeDomEl("p",{className:"mu",style:{margin:"0"},text:"Ninguno"})
+    );
+  }
+
+  // Columna derecha 2: Counters Recomendados (sin imágenes)
+  const cntBox=$("tp-counters");
+  if(cntBox){
+    const lg=TYPES_LEAGUE||"super";
+    const cands=getRecommendedCountersForTypes(combo,lg);
+    const lgLbl=(LEAGUES[lg]&&LEAGUES[lg].short)||lg;
+    const body=cands.length
+      ?cands.map(({p,rk,baseId})=>{
+        const nameNode=hasStaticPokemonPage(baseId)
+          ?typeDomEl("a",{href:resolveSiteHref(`/pokemon/${encodeURIComponent(baseId)}/`),text:p.n})
+          :typeDomEl("strong",{text:p.n});
+        const movesTxt=[p.f&&p.f.n,...(Array.isArray(p.m)?p.m.map(m=>m&&m.n):[])].filter(Boolean).join(" · ");
+        return typeDomEl("div",{className:"tp-counter-item"},
+          typeDomEl("div",{className:"pills"},
+            typeDomEl("span",{className:"tm-rk",text:`${lgLbl} #${rk}`}),
+            nameNode,
+            (p.t||[]).map(buildTypePillNode)
+          ),
+          movesTxt?typeDomEl("span",{className:"mu",style:{margin:"0"},text:movesTxt}):null
+        );
+      })
+      :[typeDomEl("p",{className:"mu",style:{margin:"0"},text:LEAGUE_STATE[lg]==="loading"?"Cargando counters del ranking…":"Sin counters cargados para esta liga."})];
+    cntBox.replaceChildren(
+      typeDomEl("h3",{text:`Counters Recomendados (${lgLbl})`}),
+      ...body
+    );
+  }
+
+  // Columna derecha 3: Consejo de Combate
+  const tipBox=$("tp-tip");
+  if(tipBox){
+    tipBox.replaceChildren(
+      typeDomEl("h3",{text:"Consejo de Combate"}),
+      typeDomEl("p",{className:"mu",style:{margin:"0"},text:buildTacticalTip(combo,goMode)})
+    );
+  }
+
+  // Matriz inferior 18x18
+  if($("tp-matrix-wrap"))renderBentoMatrix(goMode);
 
   const resEl=$("types-res");
   if(!resEl)return;
   const nodes=[];
-
-  const hasSavedTeam=TEAM_SEL.some(v=>v!=null);
-  const modeActions=typeDomEl("div",{style:{display:"flex",flexWrap:"wrap",gap:"8px",alignItems:"center"}},
-    hasSavedTeam?typeDomEl("a",{href:"#equipo",className:"btn-sm",style:{textDecoration:"none"},text:"← Volver al equipo"}):null,
-    typeDomEl("button",{type:"button",className:"btn-sm",dataset:{toggleTypesMode:"1"},text:isAtk?"Cambiar a modo Defensa":"Cambiar a modo Ataque"})
-  );
-  const headerTitle=isAtk
-    ?typeDomEl("div",{},typeDomEl("strong",{text:"Modo Ataque (ofensivo): "}),tn(combo)," ",typeDomEl("span",{className:"tag red",text:"Ofensivo"}))
-    :typeDomEl("div",{},typeDomEl("strong",{text:"Modo Defensa (defensor): "}),tn(combo));
-
-  nodes.push(typeDomEl("div",{className:"box",style:{margin:"0 0 12px",padding:"12px 16px",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"8px 14px"}},
-    headerTitle,
-    typeDomEl("div",{className:"pills",style:{margin:"0"}},combo.map(buildTypePillNode),modeActions)
-  ));
-
-  nodes.push(typeDomEl("div",{className:"box type-summary"},
-    typeDomEl("p",{style:{margin:"0 0 4px"},text:profile.summaryText}),
-    typeDomEl("p",{className:"mu type-note",text:"Nota de Pokémon GO: no existe daño ×0; las inmunidades de la saga principal equivalen a resistencia doble (0,625² ≈ ×0,39)."})
-  ));
-
-  const gridChildren=profile.groups.map(g=>{
-    const body=g.types.length
-      ?typeDomEl("div",{className:"pills"},g.types.map(buildTypePillNode))
-      :typeDomEl("p",{className:"mu",style:{margin:"0"},text:"Ningún tipo"});
-    return typeDomEl("div",{className:`type-group ${g.cls}`},
-      typeDomEl("div",{className:"type-group-head"},
-        typeDomEl("h3",{text:`${g.title} (${g.types.length})`}),
-        typeDomEl("span",{className:`tag ${g.tagCls}`,text:g.multText})
-      ),
-      body
-    );
-  });
-  nodes.push(typeDomEl("div",{className:"type-grid"},gridChildren));
 
   if(TYPES_COMPARE_OPEN){
     const tb1=$("tyb1")?$("tyb1").value:"steel";

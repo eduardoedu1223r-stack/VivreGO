@@ -545,13 +545,66 @@ bindEl("tleague","onchange",()=>{
   if(tl)syncTeamSelector(tl.value);
   loadTeamOptions();
 });
-bindEl("ty1","onchange",()=>{syncType2Options();renderTypes()});
-bindEl("ty2","onchange",renderTypes);
+bindEl("ty1","onchange",()=>{TYPES_SELECTED_SPECIES=null;syncType2Options();renderTypes()});
+bindEl("ty2","onchange",()=>{TYPES_SELECTED_SPECIES=null;renderTypes()});
 bindEl("tyb1","onchange",()=>{syncCompareType2Options();renderTypes()});
 bindEl("tyb2","onchange",renderTypes);
 bindEl("types-mode-def","onclick",()=>{TYPES_MODE="def";renderTypes()});
 bindEl("types-mode-atk","onclick",()=>{TYPES_MODE="atk";renderTypes()});
+bindEl("types-go-toggle","onchange",()=>{TYPES_GO_MODE=Boolean($("types-go-toggle")&&$("types-go-toggle").checked);renderTypes()});
 bindEl("types-compare-toggle","onclick",()=>{TYPES_COMPARE_OPEN=!TYPES_COMPARE_OPEN;renderTypes()});
+(()=>{
+  const tpInp=$("tp-pokemon-q"),tpAc=$("tp-pokemon-ac");
+  if(!tpInp||!tpAc)return;
+  let tpHits=[];
+  const closeTpAc=()=>{tpAc.hidden=true;tpInp.setAttribute("aria-expanded","false");};
+  const renderTpAc=()=>{
+    const q=norm(tpInp.value.trim());
+    if(!q){tpHits=[];closeTpAc();return;}
+    if(typeof DEX==="undefined"||!Array.isArray(DEX)||!DEX.length){
+      tpAc.innerHTML='<div class="mu" style="padding:8px 12px">Cargando Pokédex…</div>';
+      tpAc.hidden=false;
+      return;
+    }
+    tpHits=DEX.filter(r=>Array.isArray(r)&&r[0]&&(norm(r[1]).includes(q)||norm(r[7]||"").includes(q)||norm(r[0]).includes(q))).slice(0,20);
+    if(!tpHits.length){tpAc.innerHTML='<div class="mu" style="padding:8px 12px">Sin coincidencias</div>';tpAc.hidden=false;return;}
+    tpAc.innerHTML=tpHits.map((r,i)=>`<button type="button" class="ac-item" role="option" data-tp-pk="${i}"><span>${esc(r[1])}</span><small>${esc(tn(Array.isArray(r[6])?r[6]:["normal"]))}</small></button>`).join("");
+    tpAc.hidden=false;
+    tpInp.setAttribute("aria-expanded","true");
+  };
+  const pickTp=(idx)=>{
+    const r=tpHits[idx];
+    if(!r)return;
+    const types=Array.isArray(r[6])&&r[6].length?r[6]:["normal"];
+    TYPES_SELECTED_SPECIES={id:r[0],name:r[1],types,dexNum:r[9]||""};
+    if($("ty1"))$("ty1").value=types[0];
+    syncType2Options();
+    if($("ty2"))$("ty2").value=types[1]||"";
+    tpInp.value=r[1];
+    closeTpAc();
+    renderTypes();
+  };
+  tpInp.onfocus=()=>{
+    if(typeof ensureDex==="function"&&typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"){
+      ensureDex().then(()=>{if(tpInp.value.trim())renderTpAc();}).catch(()=>{});
+    }
+    if(tpInp.value.trim())renderTpAc();
+  };
+  tpInp.oninput=()=>{
+    if(typeof ensureDex==="function"&&typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"){
+      ensureDex().then(()=>{if(tpInp.value.trim())renderTpAc();}).catch(()=>{});
+    }
+    renderTpAc();
+  };
+  tpInp.onkeydown=e=>{
+    if(e.key==="Escape")closeTpAc();
+    else if(e.key==="Enter"&&tpHits.length){e.preventDefault();pickTp(0);}
+  };
+  tpAc.onclick=e=>{
+    const btn=e.target.closest("[data-tp-pk]");
+    if(btn)pickTp(Number(btn.dataset.tpPk));
+  };
+})();
 bindEl("types-res","onclick",e=>{
   const lgBtn=e.target.closest("[data-type-lg]");
   if(lgBtn){

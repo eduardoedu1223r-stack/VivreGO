@@ -334,3 +334,123 @@ test("Bloque 4 Tipos: Top 8 PvP con enlace estático solo si dexRow[8]===1 y com
   const grassRow = cmp.rows.find((r) => r.atkType === "grass");
   assert.equal(grassRow.cells[1].mult, 2.56);
 });
+
+test("Bento Calculadora de Tipos: Fuego/Volador ×2,56 ante Roca, inmunidad Tierra ×0,39, sin <img> y matriz 18×18", () => {
+  const src = fs.readFileSync(TYPES_JS_PATH, "utf8");
+  const TY = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+  ];
+  const TN = Object.fromEntries(TY.map((t) => [t, t]));
+  const CH = Object.fromEntries(
+    Object.entries({
+      normal: "|rock steel|ghost",
+      fire: "grass ice bug steel|fire water rock dragon|",
+      water: "fire ground rock|water grass dragon|",
+      electric: "water flying|electric grass dragon|ground",
+      grass: "water ground rock|fire grass poison flying bug dragon steel|",
+      ice: "grass ground flying dragon|fire water ice steel|",
+      fighting: "normal ice rock dark steel|poison flying psychic bug fairy|ghost",
+      poison: "grass fairy|poison ground rock ghost|steel",
+      ground: "fire electric poison rock steel|grass bug|flying",
+      flying: "grass fighting bug|electric rock steel|",
+      psychic: "fighting poison|psychic steel|dark",
+      bug: "grass psychic dark|fire fighting poison flying ghost steel fairy|",
+      rock: "fire ice flying bug|fighting ground steel|",
+      ghost: "psychic ghost|dark|normal",
+      dragon: "dragon|steel|fairy",
+      dark: "psychic ghost|fighting dark fairy|",
+      steel: "ice rock fairy|fire water electric steel|",
+      fairy: "fighting dragon dark|fire poison steel|",
+    }).map(([k, v]) => [k, v.split("|").map((x) => x.split(" ").filter(Boolean))])
+  );
+  const mx = (a, d) => d.reduce((m, x) => CH[a][0].includes(x) ? m * 1.6 : CH[a][1].includes(x) ? m * 0.625 : CH[a][2].includes(x) ? m * 0.390625 : m, 1);
+
+  function makeEl(tag) {
+    return {
+      tagName: tag.toUpperCase(),
+      className: "",
+      textContent: "",
+      style: {},
+      dataset: {},
+      children: [],
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      appendChild(c) { if (c) this.children.push(c); return c; },
+      replaceChildren(...ns) { this.children = ns.filter(Boolean); },
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = (n) => {
+          if (!n || !n.children) return;
+          for (const ch of n.children) {
+            if (sel === "img" && ch.tagName === "IMG") out.push(ch);
+            else if (sel === "tbody tr" && ch.tagName === "TR" && n.tagName === "TBODY") out.push(ch);
+            walk(ch);
+          }
+        };
+        walk(this);
+        return out;
+      },
+    };
+  }
+  const nodes = {
+    ty1: { value: "fire", disabled: false },
+    ty2: { value: "flying", disabled: false },
+    "types-go-toggle": { checked: true },
+    "types-mode-def": { setAttribute() {} },
+    "types-mode-atk": { setAttribute() {} },
+    "types-compare-toggle": { setAttribute() {} },
+    "types-compare-ctl": { hidden: true },
+    "tp-summary-card": makeEl("div"),
+    "tp-center-col": makeEl("div"),
+    "tp-offense-box": makeEl("div"),
+    "tp-counters": makeEl("div"),
+    "tp-tip": makeEl("div"),
+    "tp-matrix-wrap": makeEl("div"),
+    "types-res": makeEl("div"),
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Set, Map,
+    TY, TN, TC: {}, CH, mx,
+    tn: (a) => a.join(" / "),
+    $: (id) => nodes[id] || null,
+    document: {
+      createElement: (t) => makeEl(t),
+      createElementNS: (_ns, t) => makeEl(t),
+      createTextNode: (t) => ({ textContent: String(t) }),
+    },
+    DATA: { super: [] },
+    LEAGUES: { super: { short: "Super", label: "Liga Super" } },
+    LEAGUE_STATE: { super: "ready" },
+    TEAM_SEL: [null, null, null],
+    DEX: [],
+    getRankedList: () => [],
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${src}\nrenderTypes();\nglobalThis.__BENTO__ = { evaluateBentoTypeProfile };`, ctx, { filename: "bento.js" });
+
+  // Fuego/Volador en Modo Defensor (GO): Roca en Doble Debilidad (×2,56) y Tierra en Resistencia (×0,625)
+  const defGo = ctx.__BENTO__.evaluateBentoTypeProfile("def", "fire", "flying", true);
+  assert.equal(defGo.groups.length, 6);
+  assert.deepEqual([...defGo.groups.find((g) => g.key === "dblWk").types], ["rock"]);
+  assert.equal(defGo.groups.find((g) => g.key === "res").types.includes("ground"), true);
+
+  // Agua/Volador o Volador puro en Modo Defensor (GO): Tierra en Inmunidad en GO (×0,39)
+  const defFlyGo = ctx.__BENTO__.evaluateBentoTypeProfile("def", "flying", "", true);
+  assert.deepEqual([...defFlyGo.groups.find((g) => g.key === "imm").types], ["ground"]);
+
+  // Modo Atacante (Tierra): Eléctrico en Inmunidad en GO (×0,39) en GO, ×0 en clásico
+  const atkGo = ctx.__BENTO__.evaluateBentoTypeProfile("atk", "ground", "", true);
+  assert.equal(atkGo.groups.find((g) => g.key === "imm").multText, "×0,39");
+  assert.deepEqual([...atkGo.groups.find((g) => g.key === "imm").types], ["flying"]);
+
+  const atkClassic = ctx.__BENTO__.evaluateBentoTypeProfile("atk", "ground", "", false);
+  assert.equal(atkClassic.groups.find((g) => g.key === "imm").multText, "×0");
+
+  // Sin etiquetas <img> en todo el DOM de la calculadora y matriz 18x18 renderizada
+  assert.equal(nodes["tp-summary-card"].querySelectorAll("img").length, 0);
+  assert.equal(nodes["tp-center-col"].querySelectorAll("img").length, 0);
+  assert.equal(nodes["tp-counters"].querySelectorAll("img").length, 0);
+  assert.equal(nodes["tp-matrix-wrap"].querySelectorAll("tbody tr").length, 18);
+});

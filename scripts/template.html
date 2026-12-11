@@ -81,6 +81,7 @@
           <a href="/liga-super/" class="btn-sm">Liga Súper</a>
           <a href="/analizador-equipos/" class="btn-sm">Analizador</a>
           <a href="/calculadora-iv/" class="btn-sm">Calculadora IV</a>
+          <a href="/calculadora-tipos/" class="btn-sm">Tipos</a>
           <a href="/calendario-eventos/" class="btn-sm">Calendario</a>
           <a href="/movimientos/" class="btn-sm">Movimientos</a>
         </div>
@@ -272,23 +273,44 @@
   <!-- VISTA CALCULADORA DE TIPOS -->
   <section id="view-tipos" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
-    <p class="sub">Evalúa multiplicadores defensivos u ofensivos en Pokémon GO, revisa inmunidades convertidas en resistencia doble y descubre qué Pokémon destacan en PvP.</p>
-    <div class="ctl">
-      <div class="cal-filters" role="group" aria-label="Modo de la calculadora de tipos" style="margin:0">
-        <button type="button" class="flt-btn" id="types-mode-def" aria-pressed="true">Defensa</button>
-        <button type="button" class="flt-btn" id="types-mode-atk" aria-pressed="false">Ataque</button>
+    <p class="sub">Evalúa multiplicadores defensivos u ofensivos en Pokémon GO, revisa inmunidades convertidas en resistencia doble, consulta counters reales y explora la matriz 18×18.</p>
+    <div class="tp-bento">
+      <div class="box tp-bento-col" data-testid="type-calc-controls">
+        <h3>Selección de Pokémon o Tipos</h3>
+        <div class="ac-wrap" style="margin-top:6px">
+          <input type="search" id="tp-pokemon-q" placeholder="Buscar Pokémon en la Pokédex…" aria-label="Buscar Pokémon para rellenar tipos" aria-autocomplete="list" aria-controls="tp-pokemon-ac" aria-expanded="false" autocomplete="off">
+          <div id="tp-pokemon-ac" class="ac-list" role="listbox" hidden></div>
+        </div>
+        <div class="tp-sel-grid">
+          <label class="fld">Tipo Primario <select id="ty1" aria-label="Tipo Primario"></select></label>
+          <label class="fld">Tipo Secundario <select id="ty2" aria-label="Tipo Secundario"></select></label>
+        </div>
+        <div id="tp-summary-card" class="tp-summary-card" data-testid="type-calc-summary-card"></div>
+        <div class="cal-filters" role="group" aria-label="Modo de la calculadora de tipos" style="margin:6px 0 0">
+          <button type="button" class="flt-btn" id="types-mode-def" aria-pressed="true">Modo Defensor (Recibe Daño)</button>
+          <button type="button" class="flt-btn" id="types-mode-atk" aria-pressed="false">Modo Atacante (Inflige Daño)</button>
+        </div>
+        <label class="tp-go-toggle"><input type="checkbox" id="types-go-toggle" checked> Multiplicadores Pokémon GO (×1,6 / ×2,56 / ×0,39)</label>
+        <button type="button" class="flt-btn" id="types-compare-toggle" aria-pressed="false" style="justify-self:start">Comparar combinaciones (A vs. B)</button>
+        <div class="box" id="types-compare-ctl" style="margin:4px 0 0;padding:10px 12px" hidden>
+          <div class="ctl" style="margin-bottom:0">
+            <strong>Combinación B:</strong>
+            <label class="fld">Tipo 1 (B) <select id="tyb1" aria-label="Tipo 1 de combinación B"></select></label>
+            <label class="fld">Tipo 2 (B) <select id="tyb2" aria-label="Tipo 2 de combinación B"></select></label>
+          </div>
+        </div>
       </div>
-      <label class="fld">Tipo 1 <select id="ty1" aria-label="Tipo 1"></select></label>
-      <label class="fld">Tipo 2 <select id="ty2" aria-label="Tipo 2"></select></label>
-      <button type="button" class="flt-btn" id="types-compare-toggle" aria-pressed="false">Comparar combinaciones (A vs. B)</button>
-    </div>
-    <div class="box" id="types-compare-ctl" style="margin:0 0 14px;padding:12px 14px" hidden>
-      <div class="ctl" style="margin-bottom:0">
-        <strong>Combinación B:</strong>
-        <label class="fld">Tipo 1 (B) <select id="tyb1" aria-label="Tipo 1 de combinación B"></select></label>
-        <label class="fld">Tipo 2 (B) <select id="tyb2" aria-label="Tipo 2 de combinación B"></select></label>
+
+      <div class="box tp-bento-col" id="tp-center-col" data-testid="type-calc-results"></div>
+
+      <div class="tp-bento-right">
+        <div class="box tp-bento-col" id="tp-offense-box"></div>
+        <div class="box tp-bento-col" id="tp-counters" data-testid="type-calc-counters"></div>
+        <div class="box tp-bento-col" id="tp-tip" data-testid="type-calc-tip"></div>
       </div>
     </div>
+
+    <div class="box tp-matrix-box" id="tp-matrix-wrap" data-testid="type-matrix-table"></div>
     <div id="types-res"></div>
   </section>
 

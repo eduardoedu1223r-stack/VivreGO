@@ -19,6 +19,7 @@ DEFAULT_PATHS = (
     "/liga-super/",
     "/analizador-equipos/",
     "/calculadora-iv/",
+    "/calculadora-tipos/",
     "/calendario-eventos/",
     "/movimientos/",
     "/sitemap.xml",

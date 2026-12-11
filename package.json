@@ -2,6 +2,12 @@
   "name": "vivrego",
   "private": true,
   "scripts": {
-    "test": "node --test \"tests/*.mjs\""
+    "test": "node --test \"tests/*.mjs\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.49.1",
+    "wrangler": "^3.99.0"
   }
 }
