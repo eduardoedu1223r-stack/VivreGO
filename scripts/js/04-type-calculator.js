@@ -435,7 +435,24 @@ function syncCompareType2Options(){
   syncType2Options("tyb1","tyb2");
 }
 
+function syncBentoSlotPositions(){
+  if(typeof document==="undefined"||typeof document.querySelector!=="function")return;
+  const bento=document.querySelector(".tp-bento");
+  if(!bento)return;
+  const leftCol=bento.querySelector(".tp-bento-col");
+  const tipBox=$("tp-tip");
+  const cntBox=$("tp-counters");
+  if(leftCol&&tipBox&&tipBox.parentElement!==leftCol){
+    leftCol.appendChild(tipBox);
+  }
+  if(cntBox&&cntBox.parentElement===bento.querySelector(".tp-bento-right")&&typeof bento.insertAdjacentElement==="function"){
+    bento.insertAdjacentElement("afterend",cntBox);
+  }
+}
+
 function renderTypes(){
+  syncBentoSlotPositions();
+
   const t1=$("ty1")?$("ty1").value:"water";
   const t2=$("ty2")?$("ty2").value:"";
   const isAtk=TYPES_MODE==="atk";
@@ -454,7 +471,7 @@ function renderTypes(){
   const combo=profile.combo;
   const bentoProf=evaluateBentoTypeProfile(TYPES_MODE,t1,t2,goMode);
 
-  // Columna izquierda: ficha tipográfica compacta (sin imágenes)
+  // Columna izquierda 1: ficha tipográfica compacta (sin imágenes)
   const sumCard=$("tp-summary-card");
   if(sumCard){
     const sp=TYPES_SELECTED_SPECIES;
@@ -465,6 +482,15 @@ function renderTypes(){
         typeDomEl("span",{className:"tag",text:goMode?"Pokémon GO":"Saga principal"})
       ),
       typeDomEl("div",{className:"pills",style:{margin:"0"}},combo.map(buildTypePillNode))
+    );
+  }
+
+  // Columna izquierda 2 (recuadro rojo): Consejo de Combate
+  const tipBox=$("tp-tip");
+  if(tipBox){
+    tipBox.replaceChildren(
+      typeDomEl("h3",{text:"Consejo de Combate"}),
+      typeDomEl("p",{className:"mu",style:{margin:"0"},text:buildTacticalTip(combo,goMode)})
     );
   }
 
@@ -493,7 +519,7 @@ function renderTypes(){
     );
   }
 
-  // Columna derecha 1: Efectividad Ofensiva
+  // Columna derecha (recuadro verde): Efectividad Ofensiva
   const offBox=$("tp-offense-box");
   if(offBox){
     const offProf=evaluateTypeProfile("atk",combo[0],combo[1]||"");
@@ -512,14 +538,14 @@ function renderTypes(){
     );
   }
 
-  // Columna derecha 2: Counters Recomendados (sin imágenes)
+  // Fila horizontal inferior (recuadro amarillo): Counters Recomendados
   const cntBox=$("tp-counters");
   if(cntBox){
     const lg=TYPES_LEAGUE||"super";
     const cands=getRecommendedCountersForTypes(combo,lg);
     const lgLbl=(LEAGUES[lg]&&LEAGUES[lg].short)||lg;
     const body=cands.length
-      ?cands.map(({p,rk,baseId})=>{
+      ?typeDomEl("div",{className:"tp-counters-grid"},cands.map(({p,rk,baseId})=>{
         const nameNode=hasStaticPokemonPage(baseId)
           ?typeDomEl("a",{href:resolveSiteHref(`/pokemon/${encodeURIComponent(baseId)}/`),text:p.n})
           :typeDomEl("strong",{text:p.n});
@@ -527,25 +553,19 @@ function renderTypes(){
         return typeDomEl("div",{className:"tp-counter-item"},
           typeDomEl("div",{className:"pills"},
             typeDomEl("span",{className:"tm-rk",text:`${lgLbl} #${rk}`}),
-            nameNode,
-            (p.t||[]).map(buildTypePillNode)
+            nameNode
           ),
+          typeDomEl("div",{className:"pills"},(p.t||[]).map(buildTypePillNode)),
           movesTxt?typeDomEl("span",{className:"mu",style:{margin:"0"},text:movesTxt}):null
         );
-      })
-      :[typeDomEl("p",{className:"mu",style:{margin:"0"},text:LEAGUE_STATE[lg]==="loading"?"Cargando counters del ranking…":"Sin counters cargados para esta liga."})];
+      }))
+      :typeDomEl("p",{className:"mu",style:{margin:"0"},text:LEAGUE_STATE[lg]==="loading"?"Cargando counters del ranking…":"Sin counters cargados para esta liga."});
     cntBox.replaceChildren(
-      typeDomEl("h3",{text:`Counters Recomendados (${lgLbl})`}),
-      ...body
-    );
-  }
-
-  // Columna derecha 3: Consejo de Combate
-  const tipBox=$("tp-tip");
-  if(tipBox){
-    tipBox.replaceChildren(
-      typeDomEl("h3",{text:"Consejo de Combate"}),
-      typeDomEl("p",{className:"mu",style:{margin:"0"},text:buildTacticalTip(combo,goMode)})
+      typeDomEl("div",{className:"tp-counters-head"},
+        typeDomEl("h3",{style:{margin:"0"},text:`Counters Recomendados (${lgLbl})`}),
+        typeDomEl("span",{className:"mu",style:{margin:"0"},text:`Mejores opciones frente a ${tn(combo)}`})
+      ),
+      body
     );
   }
 
