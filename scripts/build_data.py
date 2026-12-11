@@ -2616,6 +2616,8 @@ def _render_editorial_shell(
     site_url=DEFAULT_SITE_URL,
 ):
     """Plantilla editorial ligera para /guias/ sin paneles SPA ocultos ni window.__VIVREGO_BOOT__."""
+    nav_mov = ' aria-current="page"' if '/movimientos/' in canonical_url else ''
+    nav_guias = ' aria-current="page"' if '/guias/' in canonical_url else ''
     json_ld_html = _json_ld_script(json_ld_dict)
     og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     raw_html = f"""<!DOCTYPE html>
@@ -2671,8 +2673,8 @@ def _render_editorial_shell(
       <a href="/analizador-equipos/">Equipo</a>
       <a href="/calculadora-tipos/">Tipos</a>
       <a href="/#ranking">Ranking</a>
-      <a href="/movimientos/">Movimientos</a>
-      <a href="/guias/" aria-current="page">Guías</a>
+      <a href="/movimientos/"{nav_mov}>Movimientos</a>
+      <a href="/guias/"{nav_guias}>Guías</a>
     </nav>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
   </div>
