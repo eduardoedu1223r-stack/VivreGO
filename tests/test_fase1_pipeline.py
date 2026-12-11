@@ -189,6 +189,30 @@ class Fase1PipelineTests(unittest.TestCase):
             validar.validar_dist(dist, lista_errores=errores_bad)
             self.assertTrue(any("marcador de plantilla" in e for e in errores_bad), f"Debía detectar marcador sin reemplazar: {errores_bad}")
 
+    def test_validar_metadatos_pvpoke_valido_y_faltante(self):
+        import importlib
+        from datetime import datetime, timezone
+        validar = importlib.import_module("validar")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pvp_dir = Path(tmpdir)
+            errs, avs = [], []
+            res_none = validar.validar_metadatos_pvpoke(pvp_dir, estricto=True, lista_errores=errs, lista_avisos=avs)
+            self.assertIsNone(res_none)
+            self.assertTrue(any("metadatos_pvpoke.json" in e for e in errs))
+
+            meta_ok = {
+                "fecha_descarga_utc": datetime.now(timezone.utc).isoformat(),
+                "commit_sha": "1f32c43c31d7beb7c88889c9f1bd7504921d6a80",
+                "estado": "descarga_directa",
+                "formatos_validos": 13,
+                "origen_formatos": "formats.php",
+            }
+            (pvp_dir / "metadatos_pvpoke.json").write_text(json.dumps(meta_ok), encoding="utf-8")
+            errs2, avs2 = [], []
+            res_ok = validar.validar_metadatos_pvpoke(pvp_dir, estricto=True, lista_errores=errs2, lista_avisos=avs2)
+            self.assertEqual(errs2, [])
+            self.assertEqual(res_ok["estado"], "descarga_directa")
+
 
 if __name__ == "__main__":
     unittest.main()

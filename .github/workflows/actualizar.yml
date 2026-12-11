@@ -10,11 +10,15 @@ on:
       - "config/**"
       - "scripts/**"
       - "tests/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/actualizar.yml"
   pull_request:                   # al proponer cambios en una rama: validar completo sin publicar
     paths:
       - "config/**"
       - "scripts/**"
       - "tests/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/actualizar.yml"
 
 permissions:
   contents: read
@@ -150,19 +154,21 @@ jobs:
           path: dist
           retention-days: 1
 
-  publicar:
+  desplegar:
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     concurrency:
-      group: vivrego-publish
+      group: vivrego-deploy
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          ref: main
+          node-version: "22"
 
       - name: Descargar artefacto dist/
         uses: actions/download-artifact@v4
@@ -170,45 +176,15 @@ jobs:
           name: vivrego-dist
           path: dist
 
-      # Solo se versiona dist/ (salida pública). "add -A -- dist/" ya registra también los
-      # archivos que build_data.py haya eliminado dentro de dist/ (ligas o copas huérfanas).
-      - name: Commit y push (solo dist/)
+      - name: Desplegar en Cloudflare Workers (wrangler)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           set -euo pipefail
-          git config user.name "vivrego-bot"
-          git config user.email "bot@users.noreply.github.com"
-
-          cambios_fuera_dist="$(git status --porcelain --untracked-files=no -- . ':!dist' ':!dist/**')"
-          if [ -n "$cambios_fuera_dist" ]; then
-            echo "::warning::Cambios inesperados en archivos versionados fuera de dist/; se descartan antes de comprometer dist/:"
-            printf '%s\n' "$cambios_fuera_dist" | head -40
-            git restore -- . ':!dist' ':!dist/**'
-          fi
-
-          untracked_fuera="$(git ls-files --others --exclude-standard -- ':!dist' ':!dist/**' ':!datos_pvpoke' ':!datos_pvpoke/**')"
-          if [ -n "$untracked_fuera" ]; then
-            echo "::warning::Archivos sin seguimiento fuera de dist/ y datos_pvpoke/; se eliminan antes de comprometer dist/:"
-            printf '%s\n' "$untracked_fuera" | head -40
-            printf '%s\n' "$untracked_fuera" | while IFS= read -r ruta_untracked; do
-              [ -n "$ruta_untracked" ] && rm -rf -- "$ruta_untracked"
-            done
-          fi
-
-          git add -A -- dist/
-
-          if git diff --cached --quiet; then
-            echo "Sin cambios que publicar."
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN no está configurado en Secrets; se omite el despliegue con wrangler."
             exit 0
           fi
-          git commit -m "Actualización automática de dist/"
-
-          for intento in 1 2 3; do
-            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "Push fallido (intento $intento/3); reintentando..."
-            git rebase --abort 2>/dev/null || true
-            sleep 5
-          done
-          echo "::error::No se pudo hacer push tras 3 intentos."
-          exit 1
+          npx --yes wrangler deploy

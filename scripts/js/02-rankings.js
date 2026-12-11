@@ -349,6 +349,208 @@ function getFilteredRankedSlice(lg,role,q,speciesFilter){
   return res;
 }
 
+function normRkStr(s){
+  return String(s||"")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/[()_-]+/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+let RK_AC={list:[],idx:-1};
+
+function getRankingAcCandidates(query){
+  const lg=ACTIVE_RANKING_LEAGUE||"super";
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  const q=normRkStr(query);
+  if(!q)return[];
+  const rankedIds=new Set();
+  const rankedHits=[];
+  list.forEach((p,idx)=>{
+    if(!p||!p.i)return;
+    rankedIds.add(p.i);
+    const nEs=normRkStr(p.n);
+    const nId=normRkStr(p.i);
+    const dexRow=typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.find(x=>Array.isArray(x)&&x[0]===p.i):null;
+    const nEn=dexRow&&dexRow[7]?normRkStr(dexRow[7]):"";
+    const blob=typeof getSearchBlob==="function"?normRkStr(getSearchBlob(p)):`${nEs} ${nEn} ${nId}`;
+    const score=(nEs.startsWith(q)||nEn.startsWith(q))?2:((nEs.includes(q)||nEn.includes(q)||nId.includes(q)||blob.includes(q))?1:0);
+    if(score>0){
+      rankedHits.push({id:p.i,name:p.n,en:dexRow&&dexRow[7]?dexRow[7]:"",types:Array.isArray(p.t)?p.t:[],rk:idx+1,fromDex:false,score});
+    }
+  });
+  rankedHits.sort((a,b)=>b.score-a.score||a.rk-b.rk);
+
+  const dexHits=[];
+  if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+    DEX.forEach(row=>{
+      if(!Array.isArray(row)||!row[0]||rankedIds.has(row[0]))return;
+      const nEs=normRkStr(row[1]);
+      const nEn=normRkStr(row[7]||"");
+      const nId=normRkStr(row[0]);
+      const score=(nEs.startsWith(q)||nEn.startsWith(q))?2:((nEs.includes(q)||nEn.includes(q)||nId.includes(q))?1:0);
+      if(score>0){
+        dexHits.push({id:row[0],name:row[1],en:row[7]||"",types:Array.isArray(row[6])?row[6]:["normal"],rk:null,fromDex:true,score});
+      }
+    });
+    dexHits.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,"es"));
+  }
+  return rankedHits.concat(dexHits).slice(0,40);
+}
+
+function closeRankingDropdown(){
+  const box=$("rk-ac"),inp=$("q");
+  if(box)box.hidden=true;
+  if(inp)inp.setAttribute("aria-expanded","false");
+  RK_AC.idx=-1;
+}
+
+function highlightRankingAc(idx){
+  const box=$("rk-ac");
+  if(!box||box.hidden||!RK_AC.list.length)return;
+  const max=RK_AC.list.length-1;
+  RK_AC.idx=idx<0?max:(idx>max?0:idx);
+  const items=box.querySelectorAll(".ac-item");
+  items.forEach((el,i)=>{
+    const act=i===RK_AC.idx;
+    el.setAttribute("aria-selected",act?"true":"false");
+    if(act&&typeof el.scrollIntoView==="function")el.scrollIntoView({block:"nearest"});
+  });
+}
+
+function renderRankingDropdown(query){
+  const box=$("rk-ac"),inp=$("q");
+  if(!box||!inp)return;
+  const q=String(query||"").trim();
+  if(!q){
+    RK_AC.list=[];
+    closeRankingDropdown();
+    return;
+  }
+  if(typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"&&typeof ensureDex==="function"){
+    ensureDex().then(()=>{if($("q")&&$("q").value.trim()&&box&&!box.hidden)renderRankingDropdown($("q").value)}).catch(()=>{});
+  }
+  const cands=getRankingAcCandidates(q);
+  RK_AC.list=cands;
+  RK_AC.idx=-1;
+  if(!cands.length){
+    closeRankingDropdown();
+    return;
+  }
+  box.innerHTML=cands.map((it,pos)=>{
+    const tLabel=it.types.map(t=>TN[t]||t).join(" / ");
+    const rkTag=it.fromDex?"Fuera del Top":`#${it.rk}`;
+    const enPart=it.en&&normRkStr(it.en)!==normRkStr(it.name)?` (${esc(it.en)})`:"";
+    return `<button type="button" class="ac-item" role="option" data-rk-pos="${pos}" aria-selected="false"><span class="rk-ac-meta"><span><strong>${esc(it.name)}</strong>${enPart} · ${esc(tLabel)}</span><span class="rk-ac-sub">${esc(rkTag)}</span></span></button>`;
+  }).join("");
+  box.hidden=false;
+  inp.setAttribute("aria-expanded","true");
+}
+
+function selectRankingAc(item){
+  if(!item)return;
+  const inp=$("q");
+  if(inp)inp.value=item.name;
+  ACTIVE_SPECIES_FILTER=item.id;
+  closeRankingDropdown();
+  grid(true);
+}
+
+function findDexFallbackMatches(query,speciesFilter,lg){
+  if(typeof DEX==="undefined"||!Array.isArray(DEX)||!DEX.length)return[];
+  const list=Array.isArray(DATA[lg])?DATA[lg]:[];
+  const rankedIds=new Set(list.map(p=>p&&p.i).filter(Boolean));
+  const q=normRkStr(query);
+  const sp=normRkStr(speciesFilter);
+  const info=LEAGUES[lg]||{cpLimit:1500,label:lg};
+  const cpLimit=Number.isFinite(Number(info.cpLimit))&&Number(info.cpLimit)>0?Number(info.cpLimit):1500;
+  const hits=[];
+  DEX.forEach(row=>{
+    if(!Array.isArray(row)||!row[0]||rankedIds.has(row[0]))return;
+    const id=String(row[0]);
+    const name=String(row[1]||id);
+    const en=String(row[7]||"");
+    const nEs=normRkStr(name);
+    const nEn=normRkStr(en);
+    const nId=normRkStr(id);
+    let score=0;
+    if(sp){
+      score=(nId===sp||id.toLowerCase()===speciesFilter.toLowerCase())?3:0;
+    }else if(q){
+      score=(nEs.startsWith(q)||nEn.startsWith(q)||nId===q)?2:((nEs.includes(q)||nEn.includes(q)||nId.includes(q))?1:0);
+    }
+    if(!score)return;
+    const stats=[Number(row[2])||0,Number(row[3])||0,Number(row[4])||0];
+    let bestIv=null;
+    if(typeof league==="function"){
+      const r=league(stats,cpLimit,[0,15,15],50,0);
+      if(!r||!r.best)return;
+      bestIv=r.best;
+    }else{
+      bestIv={a:0,d:15,h:15,cp:cpLimit>=10000?4000:cpLimit,l:cpLimit>=10000?50:25};
+    }
+    hits.push({row,bestIv,score});
+  });
+  hits.sort((a,b)=>b.score-a.score||String(a.row[1]).localeCompare(String(b.row[1]),"es"));
+  return hits.slice(0,5);
+}
+
+function renderDexFallbackCard(hit,lg,totalRanked){
+  const row=hit.row,best=hit.bestIv;
+  const sid=String(row[0]);
+  const name=String(row[1]||sid);
+  const types=Array.isArray(row[6])&&row[6].length?row[6]:["normal"];
+  const baseSid=sid.replace(/(?:_shadow|-shadow)$/,"");
+  const hasStaticPage=row[8]===1;
+  const info=LEAGUES[lg]||{label:lg,cpLimit:1500};
+  const lgLabel=info.label||lg;
+  const titleHtml=hasStaticPage
+    ?`<a href="${esc(resolveSiteHref("/pokemon/"+baseSid+"/"))}">${esc(name)}</a>`
+    :`<strong>${esc(name)}</strong>`;
+
+  const movesMeta=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  const rawMoves=Array.isArray(row[5])?row[5]:[[],[]];
+  const fastIds=Array.isArray(rawMoves[0])?rawMoves[0]:[];
+  const chargedIds=Array.isArray(rawMoves[1])?rawMoves[1]:[];
+  const fastObj=fastIds.length?(movesMeta[fastIds[0]]||{n:fastIds[0],t:"normal",g:5,u:1}):null;
+  const fastHtml=fastObj
+    ?`<span>${esc(fastObj.n||fastIds[0])} (+${safeNum(fastObj.g)}E / ${safeNum(fastObj.u)}t)</span>`
+    :`<span class="mu">Sin datos de movimiento rápido</span>`;
+  const g=fastObj&&Number(fastObj.g)>0?Number(fastObj.g):5;
+  const chargedHtml=chargedIds.length
+    ?chargedIds.slice(0,3).map(mid=>{
+      const cm=movesMeta[mid]||{n:mid,t:"normal",e:50};
+      const cCount=cm.e?calcFastMovesNeeded(cm.e,g):"–";
+      return `<span><strong>${esc(cm.n||mid)}</strong> (${safeNum(cm.e)}E · ${cCount} rápidos)</span>`;
+    }).join(" · ")
+    :`<span class="mu">Sin datos de cargados</span>`;
+
+  const ivUrl=resolveSiteHref("/calculadora-iv/?pokemon="+encodeURIComponent(sid));
+  const eqUrl=resolveSiteHref("/analizador-equipos/?add="+encodeURIComponent(sid));
+
+  return `<article class="rk-fb-card">
+    <div class="rk-fb-head">
+      <div class="rk-fb-title"><span class="tag gold">Fuera del Top ${fmt(totalRanked)} en ${esc(lgLabel)}</span>${titleHtml}</div>
+      <div class="pills">${types.map(tpill).join("")}</div>
+    </div>
+    <div class="rk-fb-stats">
+      <span><strong>Mejor IV:</strong> ${best.a}/${best.d}/${best.h}</span>
+      <span><strong>PC máx.:</strong> ${fmt(best.cp)} PC (Nv. ${esc(String(best.l))})</span>
+      <span><strong>Base:</strong> ${safeNum(row[2])} Atq · ${safeNum(row[3])} Def · ${safeNum(row[4])} PS</span>
+    </div>
+    <div class="rk-fb-moves">
+      <div><strong>Rápido:</strong> ${fastHtml}</div>
+      <div><strong>Cargados:</strong> ${chargedHtml}</div>
+    </div>
+    <div class="rk-fb-actions">
+      <a class="btn-sm" href="${esc(ivUrl)}">Ver IVs</a>
+      <a class="btn-sm" href="${esc(eqUrl)}">Añadir a Equipo</a>
+    </div>
+  </article>`;
+}
+
 function grid(resetScroll=true){
   const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
@@ -415,6 +617,20 @@ function grid(resetScroll=true){
       $("grid").innerHTML=`<div class="below-top-box"><div class="below-top-head"><p style="margin:0">El ranking muestra el <strong>Top ${RANKING_VISIBLE_LIMIT}</strong> por defecto para el rol <strong>${esc(roleLabel)}</strong>, pero encontramos coincidencias fuera de ese corte con su ficha completa y puesto real:</p><button type="button" class="btn-sm" data-clear-rk-q="1">Limpiar búsqueda</button></div><div class="grid">${cardsHtml}</div>${extraNote}</div>`;
       if(resetScroll)$("grid").scrollTop=0;
       return;
+    }
+    const accCheck=getAccessibleFilterFlags();
+    const hasAccCheck=accCheck.noXl||accCheck.lowCost||accCheck.noLegacy;
+    if(!hasAccCheck){
+      if(typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"&&typeof ensureDex==="function"){
+        ensureDex().then(()=>{if(typeof ACTIVE_VIEW==="undefined"||ACTIVE_VIEW==="ranking")grid(false)}).catch(()=>{});
+      }
+      const dexHits=findDexFallbackMatches(q,speciesFilter,lg);
+      if(dexHits.length){
+        const cardsHtml=dexHits.map(hit=>renderDexFallbackCard(hit,lg,fullRanked.length)).join("");
+        $("grid").innerHTML=`<div class="below-top-box"><div class="below-top-head"><p style="margin:0"><strong>${esc(dexHits.length===1?"1 especie encontrada":"Especies encontradas")}</strong> en la Pokédex fuera del Top ${fmt(fullRanked.length)} cargado para este formato:</p><button type="button" class="btn-sm" data-clear-rk-q="1">Limpiar búsqueda</button></div><div class="grid">${cardsHtml}</div></div>`;
+        if(resetScroll)$("grid").scrollTop=0;
+        return;
+      }
     }
   }
 

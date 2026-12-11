@@ -811,3 +811,71 @@ test("Bloque 3 Analizador de Equipos: autocompletado completo desde DEX cuando n
   assert.match(nodes.res.innerHTML, /Skarmory/);
   assert.match(nodes.res.innerHTML, /eq-trio-placeholder/);
 });
+
+test("Rankings: autocompletado sobre todo DEX y tarjeta de respaldo fuera del Top cargado", () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const nodes = {
+    rfmt: { value: "super", innerHTML: "", options: [{ value: "super" }] },
+    rrole: { value: "general", innerHTML: "" },
+    cnt: { checked: false },
+    "rk-no-xl": { checked: false },
+    "rk-low-cost": { checked: false },
+    "rk-no-legacy": { checked: false },
+    q: { value: "skarmory", setAttribute() {} },
+    "rk-ac": { innerHTML: "", hidden: true, querySelectorAll: () => [] },
+    "rk-title": { textContent: "" },
+    "rk-desc": { textContent: "" },
+    "rk-hist-note": { textContent: "", hidden: true },
+    "rk-accessible-note": { textContent: "", hidden: true },
+    "rk-role-notice": { textContent: "", hidden: true },
+    "rk-role-desc": { textContent: "" },
+    grid: { innerHTML: "", scrollTop: 0, children: [], querySelector: () => null },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, WeakMap, Promise, Error, JSON, RegExp, parseInt, isNaN, encodeURIComponent,
+    __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 },
+    window: { __VIVREGO_BOOT__: { ts: "10/12/2026 00:00", dataBase: "", rankingLimit: 200 }, location: { protocol: "https:", pathname: "/", hash: "", search: "" } },
+    document: { hidden: false, documentElement: { dataset: {} }, getElementById: (id) => nodes[id] || null },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async () => ({ ok: true, json: async () => [] }),
+    TN: { steel: "Acero", flying: "Volador", water: "Agua" },
+    TC: {},
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(
+    `${bootSrc}\n${rkSrc}\nDEX_STATE = "ready";\nDEX = [["azumarill","Azumarill",112,152,225,[["BUBBLE"],["ICE_BEAM"]],["water"],"Azumarill",1],["skarmory","Skarmory",148,226,163,[["STEEL_WING"],["SKY_ATTACK"]],["steel","flying"],"Skarmory",1]];\nMOVES_META = { STEEL_WING: { n: "Ala de Acero", t: "steel", g: 7, u: 2 }, SKY_ATTACK: { n: "Ataque Aéreo", t: "flying", e: 55 } };\nDATA.super = [{ i: "azumarill", n: "Azumarill", t: ["water"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 94 }, l: 45.5, c: 50000 }];\nLEAGUE_STATE.super = "ready";\nglobalThis.__RK_FB__ = { renderRankingDropdown, getRankingAcCandidates, grid };`,
+    ctx,
+    { filename: "rk-fallback-test.js" }
+  );
+
+  // 1. Autocompletado encuentra Skarmory fuera del Top
+  const cands = ctx.__RK_FB__.getRankingAcCandidates("skarmory");
+  assert.equal(cands.length, 1);
+  assert.equal(cands[0].id, "skarmory");
+  assert.equal(cands[0].fromDex, true);
+
+  ctx.__RK_FB__.renderRankingDropdown("skarmory");
+  assert.equal(nodes["rk-ac"].hidden, false);
+  assert.match(nodes["rk-ac"].innerHTML, /Fuera del Top/);
+  assert.match(nodes["rk-ac"].innerHTML, /Skarmory/);
+
+  // 2. grid() muestra tarjeta de respaldo con enlaces Ver IVs y Añadir a Equipo
+  ctx.__RK_FB__.grid();
+  assert.match(nodes.grid.innerHTML, /rk-fb-card/);
+  assert.match(nodes.grid.innerHTML, /Fuera del Top 1 en Liga Super/);
+  assert.match(nodes.grid.innerHTML, /Skarmory/);
+  assert.match(nodes.grid.innerHTML, /Ala de Acero/);
+  assert.match(nodes.grid.innerHTML, /Ataque Aéreo/);
+  assert.match(nodes.grid.innerHTML, /\/calculadora-iv\/\?pokemon=skarmory/);
+  assert.match(nodes.grid.innerHTML, /\/analizador-equipos\/\?add=skarmory/);
+});

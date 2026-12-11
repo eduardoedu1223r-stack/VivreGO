@@ -269,7 +269,10 @@
       <label class="fld">Formato <select id="rfmt" aria-label="Formato de liga"></select></label>
       <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
-      <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo">
+      <div class="ac-wrap rk-search-wrap">
+        <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo" aria-autocomplete="list" aria-controls="rk-ac" aria-expanded="false" autocomplete="off">
+        <div id="rk-ac" class="ac-list" role="listbox" hidden></div>
+      </div>
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
       <label><input type="checkbox" id="rk-no-xl"> Sin XL</label>
       <label><input type="checkbox" id="rk-low-cost"> 2.º ataque ≤ 50k</label>

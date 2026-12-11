@@ -273,3 +273,14 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 .tp-species-cmp{margin-top:14px}
 .tp-cmp-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;margin-top:10px;align-items:center}
 @media (max-width:639px){.tp-cmp-inputs{grid-template-columns:1fr}}
+.rk-search-wrap{flex:1 1 260px;min-width:220px}
+.rk-ac-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+.rk-ac-sub{font-size:.78rem;color:var(--mu);white-space:nowrap}
+.rk-fb-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.rk-fb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rk-fb-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rk-fb-title a{color:var(--acc);font-weight:700;text-decoration:none}
+.rk-fb-title a:hover{text-decoration:underline}
+.rk-fb-stats{display:flex;flex-wrap:wrap;gap:10px;font-size:.86rem;color:var(--mu)}
+.rk-fb-moves{display:grid;gap:4px;font-size:.86rem}
+.rk-fb-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}

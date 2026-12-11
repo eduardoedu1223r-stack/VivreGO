@@ -480,9 +480,42 @@ bindEl("rrole","onchange",()=>{
   syncRoleDesc();
   grid(true);
 });
+bindEl("q","onfocus",()=>{
+  const qEl=$("q");
+  if(qEl&&qEl.value.trim())renderRankingDropdown(qEl.value);
+});
 bindEl("q","oninput",()=>{
   ACTIVE_SPECIES_FILTER="";
+  const qEl=$("q");
+  if(qEl)renderRankingDropdown(qEl.value);
   debouncedGrid();
+});
+bindEl("q","onkeydown",e=>{
+  const box=$("rk-ac"),qEl=$("q");
+  if(!box||!qEl)return;
+  if(e.key==="ArrowDown"){
+    e.preventDefault();
+    if(box.hidden&&qEl.value.trim())renderRankingDropdown(qEl.value);
+    highlightRankingAc(RK_AC.idx+1);
+  }else if(e.key==="ArrowUp"){
+    e.preventDefault();
+    if(box.hidden&&qEl.value.trim())renderRankingDropdown(qEl.value);
+    highlightRankingAc(RK_AC.idx-1);
+  }else if(e.key==="Enter"){
+    if(!box.hidden&&RK_AC.list.length){
+      e.preventDefault();
+      selectRankingAc(RK_AC.list[RK_AC.idx>=0?RK_AC.idx:0]);
+    }
+  }else if(e.key==="Escape"){
+    closeRankingDropdown();
+  }
+});
+bindEl("rk-ac","onmousedown",e=>{
+  const item=e.target.closest(".ac-item");
+  if(item){
+    e.preventDefault();
+    selectRankingAc(RK_AC.list[Number(item.dataset.rkPos)]);
+  }
 });
 bindEl("grid","onclick",e=>{
   const clrBtn=e.target.closest("[data-clear-rk-q]");
@@ -491,6 +524,7 @@ bindEl("grid","onclick",e=>{
     ACTIVE_SPECIES_FILTER="";
     const qEl=$("q");
     if(qEl)qEl.value="";
+    closeRankingDropdown();
     grid(true);
     if(qEl)qEl.focus();
     return;
@@ -861,6 +895,8 @@ document.addEventListener("click",e=>{
   }
   const acWrap=$("dq")?$("dq").closest(".ac-wrap"):null;
   if(acWrap&&!acWrap.contains(e.target))closeDropdown();
+  const rkWrap=$("q")?$("q").closest(".ac-wrap"):null;
+  if(rkWrap&&!rkWrap.contains(e.target))closeRankingDropdown();
   if(!e.target.closest(".team-slot"))closeAllTeamDropdowns(-1);
 });
 ["a","dd","p"].forEach(i=>bindEl(i,"oninput",ivcalc));
