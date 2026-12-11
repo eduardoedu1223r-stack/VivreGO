@@ -1239,3 +1239,180 @@ test("Analizador de Equipos: Equipos destacados carga trío y aplica movimientos
   const state2 = JSON.parse(vm.runInContext("JSON.stringify({TEAM_SEL})", eqCtx));
   assert.deepEqual(state2.TEAM_SEL, [0, 1, 2]);
 });
+
+test("Boot cache: pruneStorage() conserva datos cacheados con CACHE_PREFIX (BUILD_HASH !== DATA_TS) sin re-fetch", async () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "01-boot-core.js"), "utf8");
+  const store = new Map();
+  const buildHash = "abc12345";
+  const dexSample = [["azumarill", "Azumarill", 112, 152, 225, [[], []], ["water", "fairy"], "Azumarill", 1]];
+  const superSample = [{ i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 92 }, l: 45, c: 50000 }];
+  store.set(`vivrego:${buildHash}:data/dex.json`, JSON.stringify(dexSample));
+  store.set(`vivrego:${buildHash}:data/liga_super.json`, JSON.stringify(superSample));
+  store.set(`vivrego:oldhash99:data/dex.json`, JSON.stringify(dexSample));
+
+  let fetchCalls = 0;
+  const localStorageMock = {
+    get length() { return store.size; },
+    key(i) { return Array.from(store.keys())[i] ?? null; },
+    getItem(k) { return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { store.set(k, String(v)); },
+    removeItem(k) { store.delete(k); },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
+    parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    window: { __VIVREGO_BOOT__: { ts: "10/12/2026 23:00", buildHash, dataBase: "/", dexVer: "v1" }, location: { protocol: "https:" } },
+    document: { documentElement: { dataset: {} }, getElementById: () => null },
+    localStorage: localStorageMock,
+    fetch: async () => { fetchCalls++; throw new Error("No debe invocar fetch en acierto de caché"); },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(bootSrc, ctx, { filename: "boot-cache.js" });
+
+  // pruneStorage() corrió al cargar boot-core.js: debe conservar el hash actual y purgar el viejo
+  assert.equal(store.has(`vivrego:${buildHash}:data/dex.json`), true);
+  assert.equal(store.has(`vivrego:${buildHash}:data/liga_super.json`), true);
+  assert.equal(store.has(`vivrego:oldhash99:data/dex.json`), false);
+
+  const dexRes = await vm.runInContext(`fetchJson("data/dex.json")`, ctx);
+  const superRes = await vm.runInContext(`fetchJson("data/liga_super.json")`, ctx);
+  assert.equal(fetchCalls, 0);
+  assert.equal(dexRes[0][0], "azumarill");
+  assert.equal(superRes[0].i, "azumarill");
+});
+
+test("Rankings: rotación con copa inexistente o lista vacía aplica respaldo seguro a 'super'", () => {
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const rfmt = { value: "copa_inexistente", innerHTML: "", options: [{ value: "super" }] };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, parseInt, parseFloat, isNaN,
+    __BOOT__: {
+      rankingLimit: 200,
+      rotacionCopas: [
+        { inicio: "2026-12-08T13:00:00-08:00", fin: "2026-12-15T13:00:00-08:00", copas: ["copa_inexistente"] },
+        { inicio: "2026-12-08T13:00:00-08:00", fin: "2026-12-15T13:00:00-08:00", copas: [] },
+      ],
+      copasActivas: [],
+    },
+    EXTRA_LEAGUES: {},
+    PVPOKE_META: {},
+    DATA_TS: "10/12/2026 23:00",
+    DATA: {},
+    LEAGUE_STATE: {},
+    $: (id) => (id === "rfmt" ? rfmt : null),
+    esc: (s) => String(s ?? ""),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(rkSrc, ctx, { filename: "rk-safe-fallback.js" });
+  const activeSet = vm.runInContext(`getActiveCupsSet(Date.parse("2026-12-10T12:00:00-08:00"))`, ctx);
+  assert.equal(activeSet.size, 0);
+  assert.equal(vm.runInContext(`resolveSafeLeagueKey("copa_inexistente")`, ctx), "super");
+  vm.runInContext(`syncRankingSelector("copa_inexistente")`, ctx);
+  assert.equal(rfmt.value, "super");
+});
+
+test("Analizador de Equipos: distingue Simulación PvPoke vs Estimación heurística y muestra nota de alcance", () => {
+  const teamSrc = fs.readFileSync(TEAM_JS_PATH, "utf8");
+  function makeMockNode(tag = "div") {
+    return {
+      tagName: tag.toUpperCase(),
+      className: "",
+      textContent: "",
+      hidden: false,
+      open: false,
+      value: "",
+      style: {},
+      dataset: {},
+      attributes: {},
+      children: [],
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      getAttribute(k) { return this.attributes[k] || null; },
+      appendChild(ch) { if (ch) this.children.push(ch); return ch; },
+      replaceChildren(...nodes) { this.children = nodes.filter(Boolean); },
+      findAllByTestId(id, out = []) {
+        if (this.attributes["data-testid"] === id) out.push(this);
+        for (const ch of this.children) {
+          if (ch && typeof ch.findAllByTestId === "function") ch.findAllByTestId(id, out);
+        }
+        return out;
+      },
+    };
+  }
+  const resNode = {
+    _html: "",
+    scrollTop: 0,
+    set innerHTML(v) { this._html = v; },
+    get innerHTML() { return this._html; },
+    querySelectorAll: () => [],
+  };
+  const threatsMount = makeMockNode("div");
+  const eqNodes = {
+    tleague: { value: "super", innerHTML: "" },
+    t0: { value: "" }, t1: { value: "" }, t2: { value: "" },
+    "team-threats-mount": threatsMount,
+    res: resNode,
+  };
+  const mockSuper = [
+    { i: "altaria", n: "Altaria", t: ["dragon", "flying"], f: { n: "Dragoaliento", t: "dragon", g: 3, u: 1 }, m: [{ n: "Ataque Aéreo", t: "flying", e: 50 }], sc: { general: 88, inicios: 87, cambios: 85, cerradores: 84 }, l: 29, c: 10000, mu: { azumarill_pvp: 620 } },
+    { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", g: 11, u: 3 }, m: [{ n: "Rayo Hielo", t: "ice", e: 55 }], sc: { general: 92, inicios: 90, cambios: 91, cerradores: 89 }, l: 45, c: 10000, mu: { azumarill_pvp: 380 } },
+    { i: "stunfisk_galarian", n: "Stunfisk de Galar", t: ["ground", "steel"], f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 }, m: [{ n: "Avalancha", t: "rock", e: 45 }], sc: { general: 91, inicios: 88, cambios: 90, cerradores: 92 }, l: 27, c: 75000, mu: { azumarill_pvp: 410 } },
+    // Amenaza con datos reales PvPoke (mu presente en los 3)
+    { i: "azumarill_pvp", n: "Amenaza PvPoke", t: ["ice"], f: { n: "Rayo Hielo", t: "ice", g: 5, u: 2 }, m: [{ n: "Ventisca", t: "ice", e: 75 }], sc: { general: 95 }, l: 40, c: 50000 },
+    // Amenaza SIN datos PvPoke -> debe etiquetarse como Estimación heurística
+    { i: "amenaza_heur", n: "Amenaza Heurística", t: ["ice"], f: { n: "Vaho Gélido", t: "ice", g: 5, u: 2 }, m: [{ n: "Alud", t: "ice", e: 45 }], sc: { general: 90 }, l: 40, c: 50000 },
+  ];
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp,
+    parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    location: { href: "https://vivrego.test/analizador-equipos/", pathname: "/analizador-equipos/", search: "", hash: "" },
+    history: { replaceState() {}, pushState() {} },
+    $: (id) => eqNodes[id] || null,
+    document: {
+      getElementById: (id) => eqNodes[id] || null,
+      createElement: (tag) => makeMockNode(tag),
+      createTextNode: (txt) => ({ textContent: String(txt) }),
+      querySelectorAll: () => [],
+    },
+    TN: { dragon: "Dragón", flying: "Volador", water: "Agua", fairy: "Hada", ground: "Tierra", steel: "Acero", ice: "Hielo", rock: "Roca" },
+    TC: {},
+    TY: ["dragon", "flying", "water", "fairy", "ground", "steel", "ice", "rock"],
+    mx: (a, d) => (a === "ice" && (d.includes("dragon") || d.includes("flying") || d.includes("ground")) ? 1.6 : 1),
+    LEAGUES: { super: { cpLimit: 1500, label: "Liga Super" } },
+    DATA: { super: mockSuper },
+    DEX: [],
+    DEX_STATE: "ready",
+    LEAGUE_STATE: { super: "ready" },
+    META_TEAMS: {},
+    MOVES_META: {},
+    ensureDex: () => Promise.resolve(),
+    ensureLeague: () => Promise.resolve(),
+    resolveSiteHref: (h) => h,
+    tn: (a) => a.join(" / "),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    fmt: (n) => String(n),
+    mn: (m) => m.n,
+    esc: (s) => String(s ?? ""),
+    safeNum: (v) => String(v ?? "–"),
+    pill: (m) => `<span>${m ? m.n : ""}</span>`,
+    tpill: (t) => `<span>${t}</span>`,
+    tagsHtml: () => "",
+    isDoubleWeak: () => false,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${teamSrc}\nTEAM_SEL = [0, 1, 2];\nteam();`, ctx, { filename: "team-transparency.js" });
+
+  const scopeNotes = threatsMount.findAllByTestId("team-scope-note");
+  assert.equal(scopeNotes.length, 1);
+  assert.match(scopeNotes[0].textContent, /Top 30/);
+  assert.match(scopeNotes[0].textContent, /Top 100/);
+
+  const items = threatsMount.findAllByTestId("threat-item");
+  const pvpItem = items.find((n) => n.attributes["data-source"] === "pvpoke");
+  const heurItem = items.find((n) => n.attributes["data-source"] === "heuristica");
+  assert.ok(pvpItem, "Debe marcar amenaza con datos PvPoke como data-source='pvpoke'");
+  assert.ok(heurItem, "Debe marcar amenaza sin datos PvPoke como data-source='heuristica'");
+  assert.equal(pvpItem.findAllByTestId("threat-source-badge")[0].textContent, "Simulación PvPoke");
+  assert.equal(heurItem.findAllByTestId("threat-source-badge")[0].textContent, "Estimación heurística");
+});

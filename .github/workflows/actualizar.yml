@@ -27,6 +27,7 @@ env:
   # Cambia la variable SITE_URL en Settings > Secrets and variables > Actions > Variables
   # si el dominio de Cloudflare es otro.
   VIVREGO_SITE_URL: ${{ vars.SITE_URL || 'https://vivrego.eduardoedu1223r.workers.dev' }}
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   build:
@@ -170,6 +171,10 @@ jobs:
         with:
           node-version: "22"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Descargar artefacto dist/
         uses: actions/download-artifact@v4
         with:
@@ -183,8 +188,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::warning::CLOUDFLARE_API_TOKEN no está configurado en Secrets; se omite el despliegue con wrangler."
-            exit 0
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID en Secrets para desplegar en Cloudflare Workers."
+            exit 1
           fi
           npx --yes wrangler deploy
+
+      - name: Verificar sitio desplegado (monitor HTTP)
+        run: python scripts/monitor_web.py --url "${{ env.VIVREGO_SITE_URL }}"

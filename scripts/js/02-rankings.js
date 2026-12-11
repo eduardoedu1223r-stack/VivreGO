@@ -35,7 +35,8 @@ function getLeagueKeys(){
 
 function getActiveCupsSet(nowMs=Date.now()){
   const boot=typeof __BOOT__==="object"&&__BOOT__?__BOOT__:{};
-  const manual=Array.isArray(boot.copasActivas)?boot.copasActivas.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().toLowerCase()):[];
+  const knownKeys=typeof LEAGUES==="object"&&LEAGUES?new Set(Object.keys(LEAGUES).map(k=>k.toLowerCase())):null;
+  const manual=Array.isArray(boot.copasActivas)?boot.copasActivas.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().toLowerCase()).filter(x=>!knownKeys||knownKeys.has(x)):[];
   if(manual.length)return new Set(manual);
   if(!Array.isArray(boot.rotacionCopas))return null;
   const active=new Set();
@@ -43,14 +44,25 @@ function getActiveCupsSet(nowMs=Date.now()){
     if(!tramo||typeof tramo!=="object")return;
     const ini=Date.parse(tramo.inicio);
     const fin=Date.parse(tramo.fin);
-    if(!Number.isFinite(ini)||!Number.isFinite(fin))return;
-    if(ini<=nowMs&&nowMs<fin&&Array.isArray(tramo.copas)){
+    if(!Number.isFinite(ini)||!Number.isFinite(fin)||ini>=fin)return;
+    if(!Array.isArray(tramo.copas)||!tramo.copas.length)return;
+    if(ini<=nowMs&&nowMs<fin){
       tramo.copas.forEach(c=>{
-        if(typeof c==="string"&&c.trim())active.add(c.trim().toLowerCase());
+        const slug=typeof c==="string"?c.trim().toLowerCase():"";
+        if(!slug)return;
+        if(knownKeys&&!knownKeys.has(slug))return;
+        active.add(slug);
       });
     }
   });
   return active;
+}
+
+function resolveSafeLeagueKey(lg){
+  if(typeof lg==="string"&&lg&&typeof LEAGUES==="object"&&LEAGUES&&Object.prototype.hasOwnProperty.call(LEAGUES,lg)){
+    return lg;
+  }
+  return "super";
 }
 
 function syncDynamicCupRotation(nowMs=Date.now()){
@@ -138,7 +150,7 @@ function buildGroupedLeagueOptionsHtml({useShortLabel=false,includeInactive=fals
 function syncRankingSelector(selectedKey=null){
   const rfmt=$("rfmt");
   if(!rfmt)return;
-  const target=selectedKey||rfmt.value||"super";
+  const target=resolveSafeLeagueKey(selectedKey||rfmt.value||"super");
   const isInactive=Boolean(LEAGUES[target]&&LEAGUES[target].isCup&&!LEAGUES[target].active);
   rfmt.innerHTML=buildGroupedLeagueOptionsHtml({
     useShortLabel:false,
@@ -644,7 +656,8 @@ async function renderMetaChangesPanel(lg){
 }
 
 function grid(resetScroll=true){
-  const lg=ACTIVE_RANKING_LEAGUE,role=$("rrole").value||"general",q=norm($("q").value.trim());
+  const lg=resolveSafeLeagueKey(ACTIVE_RANKING_LEAGUE),role=$("rrole").value||"general",q=norm($("q").value.trim());
+  ACTIVE_RANKING_LEAGUE=lg;
   const speciesFilter=ACTIVE_SPECIES_FILTER?ACTIVE_SPECIES_FILTER.toLowerCase():"";
   const info=LEAGUES[lg];
   const rkTitle=$("rk-title");

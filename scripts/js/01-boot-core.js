@@ -1,6 +1,7 @@
 const __BOOT__=(typeof window!=="undefined"&&window.__VIVREGO_BOOT__)||{};
 const DATA_TS=__BOOT__.ts||"__TS__";
 const BUILD_HASH=__BOOT__.buildHash||DATA_TS;
+const CACHE_PREFIX=`vivrego:${BUILD_HASH}:`;
 const DATA_BASE=__BOOT__.dataBase!==undefined?__BOOT__.dataBase:"__DATA_BASE__";
 const INIT_VIEW=__BOOT__.initView||"__INIT_VIEW__";
 const DATA={};
@@ -142,7 +143,7 @@ function isExpectedDataShape(relUrl,data){
    más caché LRU con las últimas 3 copas temáticas visitadas. */
 const BASE_PERSIST_REL_URLS=new Set(["data/dex.json","data/eventos.json","data/meta_teams.json","data/liga_super.json","data/liga_ultra.json","data/liga_master.json"]);
 const MAX_CACHED_CUPS=3;
-const CUP_LRU_KEY=`vivrego:${BUILD_HASH}:cup_lru`;
+const CUP_LRU_KEY=`${CACHE_PREFIX}cup_lru`;
 const isCupRelUrl=relUrl=>typeof relUrl==="string"&&/^data\/liga_[A-Za-z0-9_-]+\.json$/.test(relUrl)&&!BASE_PERSIST_REL_URLS.has(relUrl);
 const isPersistable=relUrl=>BASE_PERSIST_REL_URLS.has(relUrl)||isCupRelUrl(relUrl);
 function isQuotaError(err){
@@ -175,7 +176,7 @@ function writeCupLru(list){
 function touchCupLru(relUrl){
   if(!isCupRelUrl(relUrl))return;
   try{
-    const currentPrefix=`vivrego:${DATA_TS}:`;
+    const currentPrefix=CACHE_PREFIX;
     const lru=readCupLru().filter(u=>u!==relUrl);
     lru.push(relUrl);
     while(lru.length>MAX_CACHED_CUPS){
@@ -189,7 +190,7 @@ function touchCupLru(relUrl){
 }
 function pruneStorage(){
   try{
-    const current=`vivrego:${DATA_TS}:`;
+    const current=CACHE_PREFIX;
     const rawLru=readCupLru();
     const validLru=[];
     rawLru.forEach(rel=>{
@@ -229,7 +230,7 @@ function saveToStorage(storageKey,data,relUrl=""){
   const isCup=isCupRelUrl(relUrl);
   if(isCup){
     try{
-      const currentPrefix=`vivrego:${DATA_TS}:`;
+      const currentPrefix=CACHE_PREFIX;
       const preLru=readCupLru().filter(u=>u!==relUrl);
       while(preLru.length>=MAX_CACHED_CUPS){
         const oldest=preLru.shift();
@@ -245,7 +246,7 @@ function saveToStorage(storageKey,data,relUrl=""){
   }catch(err){
     if(!isQuotaError(err))return false;
     try{
-      const currentPrefix=`vivrego:${DATA_TS}:`;
+      const currentPrefix=CACHE_PREFIX;
       const lru=readCupLru().filter(u=>u!==relUrl);
       while(lru.length){
         const oldest=lru.shift();
@@ -281,7 +282,7 @@ function fetchJson(relUrl,opts={}){
     ?(forceReload?`?v=${encodeURIComponent(dexVer||"r")}&cb=${Date.now()}`:(dexVer?`?v=${encodeURIComponent(dexVer)}`:""))
     :"";
   const url=resolveDataRoot()+relUrl+qs;
-  const storageKey=`vivrego:${BUILD_HASH}:${relUrl}`;
+  const storageKey=`${CACHE_PREFIX}${relUrl}`;
   if(forceReload){
     FETCH_CACHE.delete(url);
     try{localStorage.removeItem(storageKey)}catch(_){}
@@ -422,7 +423,7 @@ function retryDex(){
   for(const k of Array.from(FETCH_CACHE.keys())){
     if(k.includes("data/dex.json"))FETCH_CACHE.delete(k);
   }
-  try{localStorage.removeItem(`vivrego:${BUILD_HASH}:data/dex.json`)}catch(_){}
+  try{localStorage.removeItem(`${CACHE_PREFIX}data/dex.json`)}catch(_){}
   refreshDexDependentViews();
   ensureDex({forceReload:true}).catch(()=>{});
 }

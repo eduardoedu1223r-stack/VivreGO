@@ -658,11 +658,13 @@ function getMatchupRating(attMon,defMon){
 function evaluate1v1Outcome(myMon,threatMon){
   const r=getMatchupRating(myMon,threatMon);
   if(r!==null){
-    return{rating:r,wins:r>500,loses:r<500,source:"pvpoke"};
+    return{rating:r,wins:r>500,loses:r<500,source:"pvpoke",isHeuristic:false};
   }
   const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
-  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica"};
+  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica",isHeuristic:true};
 }
+const TEAM_THREAT_TOP_N=30;
+const TEAM_SUGGEST_TOP_M=100;
 const TEAM_THREAT_CACHE=new Map();
 
 function analyzeTeamThreats1v1(T,list){
@@ -671,7 +673,7 @@ function analyzeTeamThreats1v1(T,list){
   const cacheKey=`${teamKey}|${listLen}|${listLen>0&&list[0]?list[0].i:""}`;
   if(TEAM_THREAT_CACHE.has(cacheKey))return TEAM_THREAT_CACHE.get(cacheKey);
   const chosenIds=new Set(T.map(p=>p.i));
-  const res=list.slice(0,30)
+  const res=list.slice(0,TEAM_THREAT_TOP_N)
     .map((p,idx)=>({p,rk:idx+1}))
     .filter(({p})=>!chosenIds.has(p.i))
     .map(({p,rk})=>{
@@ -1023,7 +1025,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
   const maxCloser=baseTopRole("cerradores");
 
   const critThreats=topThreats.slice(0,6);
-  const poolSize=Math.min(list.length,100);
+  const poolSize=Math.min(list.length,TEAM_SUGGEST_TOP_M);
   const metaTop=list.slice(0,poolSize);
 
   const candidates=metaTop
@@ -1712,33 +1714,44 @@ function team(){
   if(threatsMount){
     const det=domEl("details",{className:"box",open:unansweredCount>0});
     const sum=domEl("summary",{},
-      domEl("strong",{text:`Análisis de amenazas 1v1 del Top 30 (${threats.length})`}),
+      domEl("strong",{text:`Análisis de amenazas 1v1 del Top ${TEAM_THREAT_TOP_N} (${threats.length})`}),
       unansweredCount>0?domEl("span",{className:"tag red",style:{marginLeft:"8px"},text:`${unansweredCount} sin respuesta (0/3)`}):null
     );
-    const intro=domEl("p",{className:"mu",text:"Cruce 1v1 frente a amenazas principales del formato usando puntuaciones de PvPoke (rating > 500 = victoria; < 500 = derrota) con respaldo por tipos y movimientos cuando no hay dato precalculado."});
+    const intro=domEl("p",{className:"mu","data-testid":"team-scope-note",text:`Análisis de amenazas evaluado sobre el Top ${TEAM_THREAT_TOP_N} del formato; sugerencias de reemplazo calculadas hasta el Top ${TEAM_SUGGEST_TOP_M}. Los cruces con datos de PvPoke (rating > 500 = victoria; < 500 = derrota) se etiquetan como «Simulación PvPoke»; los cruces sin dato precalculado muestran una «Estimación heurística» basada en tipos y movimientos (no garantiza victoria).`});
     det.appendChild(sum);
     det.appendChild(intro);
     if(!threats.length){
-      det.appendChild(domEl("p",{className:"mu",text:"No se detectaron amenazas críticas sin respuesta dentro del Top 30 de esta liga."}));
+      det.appendChild(domEl("p",{className:"mu",text:`No se detectaron amenazas críticas sin respuesta dentro del Top ${TEAM_THREAT_TOP_N} de esta liga.`}));
     }else{
       const listWrap=domEl("div",{className:"threat-list"});
       threats.forEach(item=>{
-        const winNames=item.winners.map(w=>w.rating!=null?`${w.myMon.n} (${w.rating})`:w.myMon.n);
-        const loseNames=item.losers.map(l=>l.rating!=null?`${l.myMon.n} (${l.rating})`:l.myMon.n);
+        const isPvp=Boolean(item.usedPvpoke);
+        const winNames=item.winners.map(w=>w.rating!=null?`${w.myMon.n} (${w.rating})`:`${w.myMon.n} (estimación)`);
+        const loseNames=item.losers.map(l=>l.rating!=null?`${l.myMon.n} (${l.rating})`:`${l.myMon.n} (estimación)`);
+        const sourceBadge=domEl("span",{
+          className:isPvp?"tag ok":"tag gold",
+          "data-testid":"threat-source-badge",
+          text:isPvp?"Simulación PvPoke":"Estimación heurística"
+        });
         const statusBadge=item.unanswered
-          ?domEl("span",{className:"tag red",text:"Sin respuesta (0 respuestas)"})
-          :domEl("span",{className:"tag gold",text:`${item.winners.length}/3 le ganan`});
-        const itemEl=domEl("div",{className:item.unanswered?"threat-item is-unanswered":"threat-item"},
+          ?domEl("span",{className:"tag red",text:isPvp?"Sin respuesta (0 respuestas)":"Sin respuesta estimada (0/3)"})
+          :domEl("span",{className:"tag gold",text:isPvp?`${item.winners.length}/3 le ganan`:`Ventaja estimada (${item.winners.length}/3)`});
+        const itemEl=domEl("div",{
+          className:item.unanswered?"threat-item is-unanswered":"threat-item",
+          "data-testid":"threat-item",
+          "data-source":isPvp?"pvpoke":"heuristica"
+        },
           domEl("div",{className:"threat-top"},
             domEl("div",{className:"pills"},
               domEl("span",{className:"tm-rk",text:`#${item.rk}`}),
               domEl("strong",{text:item.p.n}),
-              domEl("span",{className:"mu",style:{margin:"0"},text:`(${tn(item.p.t)})`})
+              domEl("span",{className:"mu",style:{margin:"0"},text:`(${tn(item.p.t)})`}),
+              sourceBadge
             ),
             statusBadge
           ),
-          domEl("p",{className:"mu",style:{margin:"0"},text:`Le ganan (>500): ${winNames.length?winNames.join(", "):"ninguno"}`}),
-          domEl("p",{className:"mu",style:{margin:"0"},text:`Pierden (<500): ${loseNames.length?loseNames.join(", "):"ninguno"}`})
+          domEl("p",{className:"mu",style:{margin:"0"},text:`${isPvp?"Le ganan (>500)":"Ventaja estimada (heurística)"}: ${winNames.length?winNames.join(", "):"ninguno"}`}),
+          domEl("p",{className:"mu",style:{margin:"0"},text:`${isPvp?"Pierden (<500)":"Desventaja estimada (heurística)"}: ${loseNames.length?loseNames.join(", "):"ninguno"}`})
         );
         listWrap.appendChild(itemEl);
       });

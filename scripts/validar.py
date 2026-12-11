@@ -240,6 +240,38 @@ def validar_config(config_dir=CONFIG_DIR, lista_errores=None):
                     f'config/config.json: "{copa}" es una liga principal (siempre activa); quítala de copas_activas.'
                 )
 
+    rotacion = cfg.get("rotacion_copas")
+    if "rotacion_copas" in cfg and rotacion is not None:
+        if not isinstance(rotacion, list):
+            errs.append('config/config.json: "rotacion_copas" debe ser una lista [ ... ].')
+        else:
+            marcadores_prov = ("id_real_", "placeholder", "todo")
+            for idx_rot, tramo in enumerate(rotacion, 1):
+                if not isinstance(tramo, dict):
+                    errs.append(f'config/config.json: rotacion_copas[{idx_rot}] debe ser un objeto JSON.')
+                    continue
+                ini_raw = tramo.get("inicio")
+                fin_raw = tramo.get("fin")
+                ini_dt = _parsear_fecha_utc_iso(ini_raw) if isinstance(ini_raw, str) else None
+                fin_dt = _parsear_fecha_utc_iso(fin_raw) if isinstance(fin_raw, str) else None
+                if ini_dt is None:
+                    errs.append(f'config/config.json: rotacion_copas[{idx_rot}].inicio no es una fecha ISO válida ({ini_raw!r}).')
+                if fin_dt is None:
+                    errs.append(f'config/config.json: rotacion_copas[{idx_rot}].fin no es una fecha ISO válida ({fin_raw!r}).')
+                if ini_dt is not None and fin_dt is not None and ini_dt >= fin_dt:
+                    errs.append(f'config/config.json: rotacion_copas[{idx_rot}] tiene inicio >= fin ({ini_raw!r} >= {fin_raw!r}).')
+
+                copas_tramo = tramo.get("copas")
+                if not isinstance(copas_tramo, list) or not copas_tramo or not all(isinstance(c, str) and c.strip() for c in copas_tramo):
+                    errs.append(f'config/config.json: rotacion_copas[{idx_rot}].copas debe ser una lista no vacía de textos.')
+                    continue
+                for copa_raw in copas_tramo:
+                    copa_low = copa_raw.strip().lower()
+                    if any(mk in copa_low for mk in marcadores_prov):
+                        errs.append(f'config/config.json: rotacion_copas[{idx_rot}].copas contiene un marcador provisional ({copa_raw!r}).')
+                    elif _normalizar_slug_copa(copa_raw) in LIGAS_PRINCIPALES:
+                        errs.append(f'config/config.json: "{copa_raw}" en rotacion_copas[{idx_rot}] es una liga principal.')
+
 
 def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_avisos=None, *, ahora_utc=None):
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
@@ -724,7 +756,14 @@ def validar_copas(base, pk_idx=None, mv_idx=None, config_dir=CONFIG_DIR, lista_e
                 if (d / "overall" / f"rankings-{pc}.json").exists()
             }
     disponibles = ", ".join(sorted(k for k, v in carpetas.items() if v)) or "ninguna"
-    for copa in copas:
+    copas_rotacion = []
+    for tramo in (cfg.get("rotacion_copas") or []):
+        if isinstance(tramo, dict) and isinstance(tramo.get("copas"), list):
+            for c_rot in tramo["copas"]:
+                if isinstance(c_rot, str) and c_rot.strip() and c_rot.strip() not in copas_rotacion:
+                    copas_rotacion.append(c_rot.strip())
+
+    for copa in list(copas) + [c for c in copas_rotacion if c not in copas]:
         slug = _normalizar_slug_copa(copa)
         if slug in LIGAS_PRINCIPALES:
             errs.append(f'config/config.json: "{copa}" es una liga principal (siempre activa); quítala de copas_activas.')

@@ -317,6 +317,88 @@ class Fase1PipelineTests(unittest.TestCase):
         self.assertEqual(errs_eq, [], f"equipos_destacados.json inválido: {errs_eq}")
         self.assertEqual(len(eqs), 3)
 
+    def test_validar_rotacion_copas_rechaza_placeholders_y_fechas_invalidas(self):
+        import importlib
+        import tempfile
+        validar = importlib.import_module("validar")
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_dir = Path(tmp)
+            bad_cfg = {
+                "modo": "auto",
+                "copas_activas": [],
+                "rotacion_copas": [
+                    {
+                        "inicio": "2026-12-15T13:00:00-08:00",
+                        "fin": "2026-12-08T13:00:00-08:00",
+                        "copas": ["ID_REAL_COPA_1"],
+                    },
+                    {
+                        "inicio": "fecha-mala",
+                        "fin": "2026-12-20T13:00:00-08:00",
+                        "copas": [],
+                    },
+                ],
+            }
+            (cfg_dir / "config.json").write_text(json.dumps(bad_cfg), encoding="utf-8")
+            errs = []
+            validar.validar_config(cfg_dir, lista_errores=errs)
+            joined = "\n".join(errs)
+            self.assertIn("inicio >= fin", joined)
+            self.assertIn("marcador provisional", joined)
+            self.assertIn("no es una fecha ISO válida", joined)
+            self.assertIn("lista no vacía", joined)
+
+    def test_monitor_web_reintentos_user_agent_y_placeholders(self):
+        import importlib
+        import urllib.error
+        monitor = importlib.import_module("monitor_web")
+
+        class _Resp:
+            def __init__(self, status, body):
+                self.status = status
+                self._body = body.encode("utf-8")
+            def read(self):
+                return self._body
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        # 1. Reintentos tras error transitorio hasta 200 OK y User-Agent explícito
+        calls = {"n": 0, "ua": ""}
+        sleeps = []
+        def opener_retry(req, timeout=15.0):
+            calls["n"] += 1
+            calls["ua"] = req.get_header("User-agent") or ""
+            if calls["n"] < 3:
+                raise urllib.error.URLError("timeout transitorio")
+            return _Resp(200, "<html><title>VivreGO</title></html>")
+
+        ok, msg = monitor.verificar_ruta(
+            "https://vivrego.test",
+            "/",
+            reintentos=3,
+            espera=4.0,
+            opener=opener_retry,
+            sleep_fn=sleeps.append,
+        )
+        self.assertTrue(ok, msg)
+        self.assertEqual(calls["n"], 3)
+        self.assertEqual(sleeps, [4.0, 4.0])
+        self.assertIn("VivreGO-Monitor/1.0", calls["ua"])
+
+        # 2. Fallo inmediato ante placeholder sin sustituir
+        ok_ph, msg_ph = monitor.verificar_ruta(
+            "https://vivrego.test",
+            "/liga-super/",
+            reintentos=3,
+            espera=0,
+            opener=lambda req, timeout=15.0: _Resp(200, "<html>__BUILD_HASH__</html>"),
+            sleep_fn=lambda _: None,
+        )
+        self.assertFalse(ok_ph)
+        self.assertIn("__BUILD_HASH__", msg_ph)
+
 
 if __name__ == "__main__":
     unittest.main()
