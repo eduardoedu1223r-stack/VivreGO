@@ -12,5 +12,8 @@
     "laic2027gbl"
   ],
   "rotacion_copas": [],
-  "copas_activas": []
+  "copas_activas": [
+    "mega_1500",
+    "mountain"
+  ]
 }
