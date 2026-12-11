@@ -55,6 +55,10 @@
       <a href="/movimientos/">Movimientos</a>
       <a href="/guias/">Guías</a>
     </nav>
+    <div class="ac-wrap gsearch-wrap" data-testid="global-search-wrap">
+      <input type="search" id="global-search" class="gsearch-inp" placeholder="Buscar Pokémon, ataques, guías…" aria-label="Buscador global de VivreGO" aria-autocomplete="list" aria-controls="global-search-list" aria-expanded="false" autocomplete="off" data-testid="global-search-input">
+      <div id="global-search-list" class="ac-list gsearch-list" role="listbox" hidden data-testid="global-search-results"></div>
+    </div>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
   </div>
 </header>
@@ -69,6 +73,33 @@
     <div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
     <p class="mu" id="cdnote"></p>
     <div class="news" id="news"></div>
+
+    <section id="home-summary" class="box home-summary" data-testid="home-summary" aria-label="Resumen informativo de VivreGO">
+      <div class="home-sum-head">
+        <h2 class="home-sum-title">Resumen de hoy</h2>
+        <div class="home-sum-links" data-testid="home-summary-shortcuts">
+          <a href="/liga-super/" class="btn-sm">Liga Súper</a>
+          <a href="/analizador-equipos/" class="btn-sm">Analizador</a>
+          <a href="/calculadora-iv/" class="btn-sm">Calculadora IV</a>
+          <a href="/calendario-eventos/" class="btn-sm">Calendario</a>
+          <a href="/movimientos/" class="btn-sm">Movimientos</a>
+        </div>
+      </div>
+      <div class="home-sum-grid">
+        <div class="home-sum-col" data-testid="home-summary-leagues">
+          <h3>Ligas y copas activas</h3>
+          <div id="home-sum-leagues-body" class="mu">Cargando formatos…</div>
+        </div>
+        <div class="home-sum-col" data-testid="home-summary-meta">
+          <h3>Cambios destacados del meta</h3>
+          <div id="home-sum-meta-body" class="mu">Cargando novedades…</div>
+        </div>
+        <div class="home-sum-col" data-testid="home-summary-events">
+          <h3>Próximos eventos</h3>
+          <div id="home-sum-events-body" class="mu">Cargando eventos…</div>
+        </div>
+      </div>
+    </section>
 
     <h2 class="blk-title">1. Eventos</h2>
     <div class="cards">

@@ -94,6 +94,67 @@ function renderHomeRankings(){
     return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   });
   $("home-rankings").innerHTML=cards.join("");
+  if($("home-summary"))renderHomeSummary();
+}
+
+async function renderHomeSummary(){
+  const root=$("home-summary");
+  if(!root)return;
+  const lgBody=$("home-sum-leagues-body");
+  if(lgBody){
+    const{main,activeCups}=getGroupedLeagueKeys();
+    const activeAll=main.concat(activeCups);
+    lgBody.innerHTML=`<ul class="home-sum-list">${activeAll.map(k=>{
+      const info=LEAGUES[k]||{label:k};
+      const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`#ranking-${k}`;
+      const badge=info.isCup?' <span class="tag ok" style="font-size:.7rem">Copa activa</span>':"";
+      return `<li><a href="${esc(resolveSiteHref(href))}">${esc(info.label)}</a>${badge}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  const evBody=$("home-sum-events-body");
+  if(evBody){
+    const list=Array.isArray(EVENTS)?EVENTS:[];
+    if(!list.length){
+      evBody.innerHTML=typeof EVENTS_STATE!=="undefined"&&EVENTS_STATE==="error"
+        ?'<p class="mu" style="margin:0">No se pudieron cargar los eventos.</p>'
+        :'<p class="mu" style="margin:0">Sin eventos próximos cargados.</p>';
+    }else{
+      const now=Date.now();
+      const upcoming=list
+        .map(ev=>({ev,t:Date.parse(ev.inicio||"")||0}))
+        .filter(x=>!x.ev.fin||Date.parse(x.ev.fin)>=now-86400000)
+        .sort((a,b)=>a.t-b.t)
+        .slice(0,3);
+      const shown=upcoming.length?upcoming:list.slice(0,3).map(ev=>({ev}));
+      evBody.innerHTML=`<ul class="home-sum-list">${shown.map(({ev})=>`<li><strong>${esc(ev.titulo||"Evento")}</strong>${ev.inicio?` <span class="mu">(${esc(String(ev.inicio).slice(0,10))})</span>`:""}</li>`).join("")}</ul>`;
+    }
+  }
+
+  const metaBody=$("home-sum-meta-body");
+  if(metaBody){
+    const data=await loadMetaChanges();
+    if(!data||typeof data!=="object"||!data.formatos){
+      metaBody.innerHTML='<p class="mu" style="margin:0">Consulta el historial de variaciones en <a href="/cambios-temporada/">Cambios de temporada</a>.</p>';
+      return;
+    }
+    const highlights=[];
+    ["super","ultra","master"].forEach(k=>{
+      const f=data.formatos[k];
+      if(!f)return;
+      const lbl=k==="super"?"Súper":k==="ultra"?"Ultra":"Master";
+      (f.entradas_top100||[]).slice(0,1).forEach(it=>highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> entra al #${safeNum(it.rank)}`));
+      (f.cambios_rango_5||[]).slice(0,1).forEach(it=>{
+        const d=Number(it.delta)||0;
+        highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> (${d>0?"+":""}${d} puestos)`);
+      });
+    });
+    if(highlights.length){
+      metaBody.innerHTML=`<ul class="home-sum-list">${highlights.slice(0,3).map(h=>`<li>${h}</li>`).join("")}</ul>`;
+    }else{
+      metaBody.innerHTML='<p class="mu" style="margin:0">Meta estable frente a la referencia anterior. <a href="/cambios-temporada/">Ver detalle →</a></p>';
+    }
+  }
 }
 
 function renderAllCupsDirectory(){

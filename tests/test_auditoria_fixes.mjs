@@ -1416,3 +1416,111 @@ test("Analizador de Equipos: distingue Simulación PvPoke vs Estimación heurís
   assert.equal(pvpItem.findAllByTestId("threat-source-badge")[0].textContent, "Simulación PvPoke");
   assert.equal(heurItem.findAllByTestId("threat-source-badge")[0].textContent, "Estimación heurística");
 });
+
+test("Buscador global: lazy loading sin fetch al inicio y navegación al enfocar/escribir", async () => {
+  const routerSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "07-router-init.js"), "utf8");
+  const startIdx = routerSrc.indexOf("/* BUSCADOR GLOBAL BAJO DEMANDA */");
+  const endIdx = routerSrc.indexOf("initGlobalSearch();", startIdx);
+  assert.ok(startIdx >= 0 && endIdx > startIdx, "Debe existir el bloque del buscador global");
+  const gsSrc = routerSrc.slice(startIdx, endIdx + "initGlobalSearch();".length);
+
+  let dexCalls = 0, movesCalls = 0, navigatedTo = "";
+  const gsInput = {
+    value: "",
+    onfocus: null,
+    oninput: null,
+    onkeydown: null,
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    closest() { return null; },
+  };
+  const gsList = { hidden: true, innerHTML: "", onclick: null, querySelectorAll: () => [] };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
+    encodeURIComponent, decodeURIComponent,
+    DEX_STATE: "idle",
+    DEX: [],
+    MOVES_META: {},
+    LEAGUES: { super: { label: "Liga Super (1500 PC)", isCup: false } },
+    $: (id) => (id === "global-search" ? gsInput : id === "global-search-list" ? gsList : null),
+    document: { addEventListener() {} },
+    window: { location: { assign(u) { navigatedTo = u; } } },
+    norm: (s) => String(s ?? "").toLowerCase(),
+    esc: (s) => String(s ?? ""),
+    resolveSiteHref: (h) => h,
+    ensureDex: async () => {
+      dexCalls++;
+      sandbox.DEX_STATE = "ready";
+      sandbox.DEX = [["azumarill", "Azumarill", 112, 152, 225, [[], []], ["water", "fairy"], "Azumarill", 1]];
+      return sandbox.DEX;
+    },
+    fetchJson: async (rel) => {
+      if (rel === "data/moves_meta.json") {
+        movesCalls++;
+        return { HYDRO_CANNON: { n: "Hidrocañón", en: "Hydro Cannon" } };
+      }
+      return [];
+    },
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(gsSrc, ctx, { filename: "global-search-lazy.js" });
+
+  // Al iniciar, cero peticiones fetch
+  assert.equal(dexCalls, 0);
+  assert.equal(movesCalls, 0);
+
+  // Al enfocar y escribir, dispara carga diferida y filtra en tiempo real
+  gsInput.onfocus();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(dexCalls, 1);
+  assert.equal(movesCalls, 1);
+
+  gsInput.value = "hydro";
+  gsInput.oninput();
+  assert.equal(gsList.hidden, false);
+  assert.match(gsList.innerHTML, /Hidrocañón/);
+  assert.match(gsList.innerHTML, /data-gs-idx="0"/);
+
+  // Enter navega directamente a la ficha del movimiento
+  gsInput.onkeydown({ key: "Enter", preventDefault() {} });
+  assert.equal(navigatedTo, "/movimientos/hydro-cannon/");
+});
+
+test("Portada (#view-inicio): panel resumen muestra ligas activas, novedades del meta y próximos eventos", async () => {
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
+  const nodes = {
+    "home-rankings": { innerHTML: "" },
+    "home-summary": { hidden: false },
+    "home-sum-leagues-body": { innerHTML: "" },
+    "home-sum-meta-body": { innerHTML: "" },
+    "home-sum-events-body": { innerHTML: "" },
+  };
+  const sandbox = {
+    Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
+    __BOOT__: { rankingLimit: 200, rotacionCopas: [], copasActivas: [] },
+    EXTRA_LEAGUES: {},
+    PVPOKE_META: {},
+    DATA_TS: "10/12/2026 23:40",
+    DATA: { super: [{ i: "azumarill", n: "Azumarill" }] },
+    EVENTS: [{ titulo: "Día de la Comunidad", inicio: "2026-12-15", fin: "2026-12-16" }],
+    EVENTS_STATE: "ready",
+    LEAGUE_STATE: { super: "ready" },
+    $: (id) => nodes[id] || null,
+    fetchJson: async () => ({
+      formatos: {
+        super: { entradas_top100: [{ speciesId: "azumarill", rank: 5 }], salidas_top100: [], cambios_rango_5: [], cambios_moveset: [] },
+      },
+    }),
+    esc: (s) => String(s ?? ""),
+    norm: (s) => String(s ?? "").toLowerCase(),
+    safeNum: (v) => String(v ?? "–"),
+    resolveSiteHref: (h) => h,
+  };
+  const ctx = vm.createContext(sandbox);
+  vm.runInContext(`${rkSrc}\nrenderHomeRankings();`, ctx, { filename: "home-summary.js" });
+  await new Promise((r) => setTimeout(r, 15));
+
+  assert.match(nodes["home-sum-leagues-body"].innerHTML, /Liga Super/);
+  assert.match(nodes["home-sum-meta-body"].innerHTML, /Azumarill/);
+  assert.match(nodes["home-sum-events-body"].innerHTML, /Día de la Comunidad/);
+});

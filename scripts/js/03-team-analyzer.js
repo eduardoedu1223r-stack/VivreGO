@@ -393,6 +393,15 @@ async function downloadTeamPng(btn){
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(40,94);ctx.lineTo(W-40,94);ctx.stroke();
 
+    const allMoves=T.flatMap(p=>[p.f,...p.m]);
+    const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
+    const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
+    const rLead=bestRole(T,"inicios"),rSwitch=bestRole(T,"cambios"),rCloser=bestRole(T,"cerradores");
+    const hasAnyRole=Boolean(rLead||rSwitch||rCloser);
+    const roleSubParts=[];
+    if(rSwitch)roleSubParts.push(`Cambio seguro: ${rSwitch.p.n}`);
+    if(rCloser)roleSubParts.push(`Cerrador: ${rCloser.p.n}`);
+
     const cardGap=20,cardW=(W-80-cardGap*2)/3,cardH=318,cardY=114;
     T.forEach((p,pos)=>{
       const cx=40+pos*(cardW+cardGap),rk=ids[pos]+1;
@@ -407,6 +416,11 @@ async function downloadTeamPng(btn){
       ctx.fillStyle="#6db2ff";
       ctx.textBaseline="alphabetic";
       ctx.fillText(`#${rk}`,cx+20,cardY+36);
+
+      const roleTag=rLead&&rLead.p.i===p.i?"Lead":rSwitch&&rSwitch.p.i===p.i?"Cambio seguro":rCloser&&rCloser.p.i===p.i?"Cerrador":evaluateMemberEnergyAndRole(p).primaryRole;
+      if(roleTag){
+        drawChip(ctx,cx+74,cardY+16,fitText(ctx,roleTag,135),null,"#0f1a2e","#6db2ff","#eaf0fb");
+      }
 
       if(p.sc&&p.sc.general!=null&&Number.isFinite(Number(p.sc.general))){
         const scTxt=String(p.sc.general);
@@ -432,14 +446,14 @@ async function downloadTeamPng(btn){
       });
 
       ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
-      ctx.fillStyle="#a6b4cc";
+      ctx.fillStyle="#c7d4ea";
       ctx.textBaseline="alphabetic";
       ctx.fillText("RÁPIDO",cx+20,cardY+136);
       const fastLabel=fitText(ctx,mn(p.f)+(p.f.x?"*":""),cardW-68);
       drawChip(ctx,cx+20,cardY+144,fastLabel,TC[p.f.t]||"#888","#0f1a2e","#2a3d5f","#eaf0fb");
 
       ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
-      ctx.fillStyle="#a6b4cc";
+      ctx.fillStyle="#c7d4ea";
       ctx.textBaseline="alphabetic";
       ctx.fillText("CARGADOS",cx+20,cardY+198);
       let my=cardY+206;
@@ -449,15 +463,6 @@ async function downloadTeamPng(btn){
         my+=36;
       });
     });
-
-    const allMoves=T.flatMap(p=>[p.f,...p.m]);
-    const covAll=TY.filter(t=>allMoves.some(m=>mx(m.t,[t])>1));
-    const wk=TY.filter(a=>T.filter(p=>mx(a,p.t)>1).length>=2);
-    const rLead=bestRole(T,"inicios"),rSwitch=bestRole(T,"cambios"),rCloser=bestRole(T,"cerradores");
-    const hasAnyRole=Boolean(rLead||rSwitch||rCloser);
-    const roleSubParts=[];
-    if(rSwitch)roleSubParts.push(`Cambio: ${rSwitch.p.n}`);
-    if(rCloser)roleSubParts.push(`Cerrador: ${rCloser.p.n}`);
 
     const sumY=450,sumH=118;
     rrect(ctx,40,sumY,W-80,sumH,16);
@@ -483,7 +488,7 @@ async function downloadTeamPng(btn){
       },
       {
         title:"ROLES RECOMENDADOS",
-        main:hasAnyRole?(rLead?`Inicio: ${rLead.p.n}`:"Roles del trío"):"Roles no disponibles en esta liga",
+        main:hasAnyRole?(rLead?`Lead: ${rLead.p.n}`:"Roles del trío"):"Roles no disponibles en esta liga",
         sub:hasAnyRole?(roleSubParts.length?roleSubParts.join(" · "):"Evaluación global de equipo"):"Sin puntuaciones de rol en este formato",
         accent:"#6db2ff"
       }
@@ -497,7 +502,7 @@ async function downloadTeamPng(btn){
         ctx.beginPath();ctx.moveTo(mx0,sumY+16);ctx.lineTo(mx0,sumY+sumH-16);ctx.stroke();
       }
       ctx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';
-      ctx.fillStyle="#a6b4cc";
+      ctx.fillStyle="#c7d4ea";
       ctx.textBaseline="alphabetic";
       ctx.fillText(mt.title,mx0+22,sumY+32);
 
@@ -506,14 +511,14 @@ async function downloadTeamPng(btn){
       ctx.fillText(fitText(ctx,mt.main,colW-44),mx0+22,sumY+64);
 
       ctx.font='400 14px "Bricolage Grotesque",system-ui,sans-serif';
-      ctx.fillStyle="#a6b4cc";
+      ctx.fillStyle="#c7d4ea";
       ctx.fillText(fitText(ctx,mt.sub,colW-44),mx0+22,sumY+92);
     });
 
     ctx.font='600 14px "Bricolage Grotesque",system-ui,sans-serif';
-    ctx.fillStyle="#a6b4cc";
+    ctx.fillStyle="#dbe6f7";
     ctx.textBaseline="middle";
-    ctx.fillText("vivrego · Herramientas PvP en español",42,594);
+    ctx.fillText("VivreGO · Herramientas PvP en español",42,594);
     const tsTxt=`Datos: ${DATA_TS}`;
     const tsW=ctx.measureText(tsTxt).width;
     ctx.fillText(tsTxt,W-42-tsW,594);

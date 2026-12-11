@@ -445,6 +445,7 @@ function loadInitialEventsAndMeta(){
       EVENTS_STATE="error";
     }
     render();news();tick();
+    if(typeof renderHomeSummary==="function")renderHomeSummary();
 
     let needTeamRefresh=false;
     if(mtRes.status==="fulfilled"&&mtRes.value&&typeof mtRes.value==="object"){

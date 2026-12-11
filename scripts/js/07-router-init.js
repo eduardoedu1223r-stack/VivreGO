@@ -1037,6 +1037,177 @@ if(evModal){
 }
 window.addEventListener("hashchange",route);
 window.addEventListener("popstate",route);
+
+/* BUSCADOR GLOBAL BAJO DEMANDA */
+const GLOBAL_STATIC_ENTRIES=[
+  {label:"Liga Súper (1500 PC)",sub:"Formato principal",href:"/liga-super/"},
+  {label:"Liga Ultra (2500 PC)",sub:"Formato principal",href:"/liga-ultra/"},
+  {label:"Liga Master (Sin límite)",sub:"Formato principal",href:"/liga-master/"},
+  {label:"Calculadora de IV PvP",sub:"Herramienta",href:"/calculadora-iv/"},
+  {label:"Analizador de Equipos",sub:"Herramienta",href:"/analizador-equipos/"},
+  {label:"Calculadora de Tipos",sub:"Herramienta",href:"/calculadora-tipos/"},
+  {label:"Calendario de Eventos",sub:"Herramienta",href:"/calendario-eventos/"},
+  {label:"Movimientos PvP",sub:"Catálogo",href:"/movimientos/"},
+  {label:"Cambios de Temporada",sub:"Monitor del meta",href:"/cambios-temporada/"},
+  {label:"Guía: Cómo interpretar IVs en PvP",sub:"Guía",href:"/guias/interpretar-ivs-pvp/"},
+  {label:"Guía: Roles de equipo (ABC y ABB)",sub:"Guía",href:"/guias/roles-equipo-abc-abb/"},
+  {label:"Guía: Gestión de escudos y catches",sub:"Guía",href:"/guias/gestion-escudos-catches/"},
+  {label:"Guía: Copas temáticas sin gastar polvo",sub:"Guía",href:"/guias/copas-tematicas-sin-gastar-polvo/"},
+  {label:"Guía: Manual de herramientas VivreGO",sub:"Guía",href:"/guias/manual-herramientas-vivrego/"}
+];
+let GLOBAL_SEARCH_LIST=[];
+let GLOBAL_SEARCH_IDX=-1;
+let GLOBAL_SEARCH_PROMISE=null;
+
+function ensureGlobalSearchIndexes(){
+  if(GLOBAL_SEARCH_PROMISE)return GLOBAL_SEARCH_PROMISE;
+  const tasks=[];
+  if(typeof DEX_STATE==="undefined"||DEX_STATE!=="ready"){
+    if(typeof ensureDex==="function")tasks.push(ensureDex().catch(()=>[]));
+  }
+  if((typeof MOVES_META!=="object"||!MOVES_META||!Object.keys(MOVES_META).length)&&typeof fetchJson==="function"){
+    tasks.push(
+      fetchJson("data/moves_meta.json")
+        .then(d=>{if(d&&typeof d==="object"&&!Array.isArray(d))MOVES_META=d;return d;})
+        .catch(()=>({}))
+    );
+  }
+  if(!tasks.length)return Promise.resolve();
+  GLOBAL_SEARCH_PROMISE=Promise.allSettled(tasks).finally(()=>{GLOBAL_SEARCH_PROMISE=null;});
+  return GLOBAL_SEARCH_PROMISE;
+}
+
+function getGlobalSearchMatches(rawQuery){
+  const q=norm(String(rawQuery||"").trim());
+  if(!q)return[];
+  const out=[];
+  GLOBAL_STATIC_ENTRIES.forEach(item=>{
+    const txt=norm(item.label+" "+item.sub);
+    if(txt.includes(q))out.push({label:item.label,sub:item.sub,href:item.href,score:norm(item.label).startsWith(q)?3:2});
+  });
+  if(typeof LEAGUES==="object"&&LEAGUES){
+    Object.entries(LEAGUES).forEach(([k,info])=>{
+      if(!info||!info.isCup)return;
+      const lbl=info.label||k;
+      if(norm(lbl+" "+k).includes(q)){
+        out.push({label:lbl,sub:info.active?"Copa activa":"Copa",href:`/copa-${k}/`,score:2});
+      }
+    });
+  }
+  if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+    DEX.forEach(row=>{
+      if(!Array.isArray(row)||!row[0])return;
+      const sid=String(row[0]);
+      const nEs=String(row[1]||sid),nEn=String(row[7]||"");
+      const blob=norm(`${nEs} ${nEn} ${sid}`);
+      if(!blob.includes(q))return;
+      const baseSid=sid.replace(/(?:_shadow|-shadow)$/,"");
+      const href=row[8]===1?`/pokemon/${baseSid}/`:`/calculadora-iv/?pokemon=${encodeURIComponent(sid)}`;
+      const score=(norm(nEs).startsWith(q)||norm(nEn).startsWith(q))?3:1;
+      out.push({label:nEs,sub:nEn&&norm(nEn)!==norm(nEs)?`Pokémon (${nEn})`:"Pokémon",href,score});
+    });
+  }
+  if(typeof MOVES_META==="object"&&MOVES_META){
+    Object.entries(MOVES_META).forEach(([mid,mv])=>{
+      if(!mv||!mv.n)return;
+      const nEs=String(mv.n),nEn=String(mv.en||"");
+      if(!norm(`${nEs} ${nEn} ${mid}`).includes(q))return;
+      const slug=mid.toLowerCase().replace(/_/g,"-");
+      const score=(norm(nEs).startsWith(q)||norm(nEn).startsWith(q))?3:1;
+      out.push({label:nEs,sub:nEn?`Movimiento (${nEn})`:"Movimiento",href:`/movimientos/${slug}/`,score});
+    });
+  }
+  return out.sort((a,b)=>b.score-a.score||a.label.localeCompare(b.label,"es")).slice(0,15);
+}
+
+function closeGlobalSearch(){
+  const inp=$("global-search"),box=$("global-search-list");
+  if(box)box.hidden=true;
+  if(inp)inp.setAttribute("aria-expanded","false");
+  GLOBAL_SEARCH_IDX=-1;
+}
+
+function navigateGlobalSearch(item){
+  if(!item||!item.href)return;
+  closeGlobalSearch();
+  const target=typeof resolveSiteHref==="function"?resolveSiteHref(item.href):item.href;
+  if(typeof window!=="undefined"&&window.location&&typeof window.location.assign==="function"){
+    window.location.assign(target);
+  }
+}
+
+function renderGlobalSearch(rawQuery){
+  const inp=$("global-search"),box=$("global-search-list");
+  if(!inp||!box)return;
+  const q=String(rawQuery||"").trim();
+  if(!q){
+    GLOBAL_SEARCH_LIST=[];
+    closeGlobalSearch();
+    return;
+  }
+  const hits=getGlobalSearchMatches(q);
+  GLOBAL_SEARCH_LIST=hits;
+  GLOBAL_SEARCH_IDX=-1;
+  if(!hits.length){
+    box.innerHTML='<div class="mu" style="padding:8px 12px">Sin resultados</div>';
+  }else{
+    box.innerHTML=hits.map((it,idx)=>`<button type="button" class="ac-item" role="option" data-gs-idx="${idx}" aria-selected="false"><span>${esc(it.label)}</span><small>${esc(it.sub)}</small></button>`).join("");
+  }
+  box.hidden=false;
+  inp.setAttribute("aria-expanded","true");
+}
+
+function initGlobalSearch(){
+  const inp=$("global-search"),box=$("global-search-list");
+  if(!inp||!box)return;
+  const triggerLoad=()=>{
+    ensureGlobalSearchIndexes().then(()=>{
+      if(inp.value.trim()&&!box.hidden)renderGlobalSearch(inp.value);
+    });
+  };
+  inp.onfocus=()=>{
+    triggerLoad();
+    if(inp.value.trim())renderGlobalSearch(inp.value);
+  };
+  inp.oninput=()=>{
+    triggerLoad();
+    renderGlobalSearch(inp.value);
+  };
+  inp.onkeydown=e=>{
+    if(e.key==="Escape"){closeGlobalSearch();return;}
+    if(e.key==="ArrowDown"&&GLOBAL_SEARCH_LIST.length){
+      e.preventDefault();
+      GLOBAL_SEARCH_IDX=(GLOBAL_SEARCH_IDX+1)%GLOBAL_SEARCH_LIST.length;
+      box.querySelectorAll(".ac-item").forEach((el,i)=>el.setAttribute("aria-selected",i===GLOBAL_SEARCH_IDX?"true":"false"));
+      return;
+    }
+    if(e.key==="ArrowUp"&&GLOBAL_SEARCH_LIST.length){
+      e.preventDefault();
+      GLOBAL_SEARCH_IDX=(GLOBAL_SEARCH_IDX-1+GLOBAL_SEARCH_LIST.length)%GLOBAL_SEARCH_LIST.length;
+      box.querySelectorAll(".ac-item").forEach((el,i)=>el.setAttribute("aria-selected",i===GLOBAL_SEARCH_IDX?"true":"false"));
+      return;
+    }
+    if(e.key==="Enter"&&GLOBAL_SEARCH_LIST.length){
+      e.preventDefault();
+      const chosen=GLOBAL_SEARCH_LIST[GLOBAL_SEARCH_IDX>=0?GLOBAL_SEARCH_IDX:0];
+      navigateGlobalSearch(chosen);
+    }
+  };
+  box.onclick=e=>{
+    const btn=e.target.closest("[data-gs-idx]");
+    if(!btn)return;
+    const item=GLOBAL_SEARCH_LIST[Number(btn.dataset.gsIdx)];
+    navigateGlobalSearch(item);
+  };
+  if(typeof document.addEventListener==="function"){
+    document.addEventListener("click",e=>{
+      const wrap=typeof inp.closest==="function"?inp.closest(".gsearch-wrap"):null;
+      if(wrap&&!wrap.contains(e.target))closeGlobalSearch();
+    });
+  }
+}
+
+initGlobalSearch();
 renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();
