@@ -65,7 +65,7 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
   });
 
   test("Auditoría de accesibilidad (axe) sin violaciones critical/serious", async ({ page }) => {
-    for (const route of ["/", "/liga-super/", "/calculadora-tipos/"]) {
+    for (const route of ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/"]) {
       await page.goto(route);
       const results = await new AxeBuilder({ page }).analyze();
       const bad = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");

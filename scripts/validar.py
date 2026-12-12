@@ -1561,6 +1561,31 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             if c_url not in locs_set:
                 errs.append(f"dist/sitemap.xml: falta URL canónica de {origin} ({c_url}).")
 
+    presupuestos = [("index.html", 120_000), ("assets/app.*.css", 100_000), ("assets/app.*.js", 420_000)]
+    for patron_p, max_bytes in presupuestos:
+        for p_item in dist_dir.glob(patron_p):
+            if p_item.is_file() and p_item.stat().st_size > max_bytes:
+                rel_p = p_item.relative_to(dist_dir).as_posix()
+                errs.append(f"dist/{rel_p}: supera presupuesto de tamano ({p_item.stat().st_size} B > {max_bytes} B).")
+
+    enlaces_vistos = {}
+    for html_f in sorted(dist_dir.rglob("*.html")):
+        rel_h = html_f.relative_to(dist_dir).as_posix()
+        txt_h = html_f.read_text(encoding="utf-8")
+        for href_m in re.findall('\\bhref=["\'](/[^"\'#?]*)(?:[?#][^"\']*)?["\']', txt_h, re.I):
+            if href_m.startswith("//"):
+                continue
+            enlaces_vistos.setdefault(href_m, rel_h)
+    for href_ruta, origen_h in sorted(enlaces_vistos.items()):
+        sub = href_ruta.lstrip("/")
+        if not sub:
+            ok_dest = (dist_dir / "index.html").is_file()
+        else:
+            cand = dist_dir / sub
+            ok_dest = cand.is_file() or (cand / "index.html").is_file()
+        if not ok_dest:
+            errs.append(f"dist/{origen_h}: enlace interno roto {sq}{href_ruta}{sq}.")
+
     for archivo_dist in sorted(dist_dir.rglob("*")):
         if not archivo_dist.is_file():
             continue
