@@ -484,3 +484,37 @@ main.wrap:has(> #view-calendario:not([hidden])){max-width:1380px}
 main.wrap:has(> #view-calendario:not([hidden])) h1{max-width:none;font-size:clamp(1.55rem,2.4vw,2.05rem)}
 main.wrap:has(> #view-calendario:not([hidden])) p{max-width:none}
 .cal-card{min-height:0}
+
+main.wrap:has(> #view-iv:not([hidden])) h1,main.wrap:has(> #view-iv:not([hidden])) p.sub{max-width:none}
+.iv-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
+.iv-box-lbl{font-weight:600;font-size:.85rem;color:var(--muted)}
+.iv-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.iv-stepper input{width:100%;min-width:0;border:0;background:transparent;padding:2px 0;font-weight:800;font-size:1.25rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.iv-step-btns{display:inline-flex;gap:4px;flex:0 0 auto}
+.iv-step-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:1rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.iv-step-btn:hover{border-color:var(--blue);color:var(--blue)}
+@media(max-width:639px){.ivs{grid-template-columns:1fr}}
+.iv-pk-types{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:.8rem;font-weight:700;color:var(--muted)}
+.iv-lvl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px}
+.iv-lvl-bar input[type=range]{flex:1 1 180px;accent-color:var(--blue);cursor:pointer}
+.iv-league-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:899px){.iv-league-grid{grid-template-columns:1fr}}
+.iv-lg-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.iv-lg-card:hover,.iv-lg-card.is-active{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.iv-lg-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.iv-lg-name{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.9rem;letter-spacing:.02em;text-transform:uppercase}
+.iv-lg-name svg{color:var(--blue)}
+.iv-lg-cap{font-size:.76rem;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--muted)}
+.iv-lg-hero{text-align:center;padding:4px 0 2px}
+.iv-lg-rank{font-size:1.65rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--green);font-variant-numeric:tabular-nums}
+.iv-lg-rank.is-mid{color:var(--blue)}.iv-lg-rank.is-low{color:var(--amber,#d97706)}
+.iv-lg-qual{font-size:.82rem;font-weight:700;margin-top:3px;color:var(--green)}
+.iv-lg-qual.is-mid{color:var(--blue)}.iv-lg-qual.is-low{color:var(--amber,#d97706)}
+.iv-lg-card .iv-bar{height:7px;margin:2px 0 4px}
+.iv-lg-rows{display:grid;gap:5px;border-top:1px solid var(--line);padding-top:8px;font-size:.82rem;font-variant-numeric:tabular-nums}
+.iv-lg-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.iv-lg-row span:first-child{color:var(--muted)}
+.iv-lg-row strong{color:var(--ink);text-align:right}
+.iv-lg-foot{font-size:.76rem;color:var(--muted);padding-top:4px;border-top:1px dashed var(--line)}
+
+#view-iv p.sub{max-width:none}

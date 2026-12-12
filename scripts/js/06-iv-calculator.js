@@ -311,85 +311,19 @@ function ivcalc(){
   const evalHref=typeof resolveSiteHref==="function"?resolveSiteHref(`/analizador-equipos/?add=${encodeURIComponent(x[0])}`):`/analizador-equipos/?add=${encodeURIComponent(x[0])}`;
   const activePctTxt=rAct&&rAct.me?`${pc(rAct.me.p,rAct.best.p)} %`:"No apto";
 
-  const headerHtml=`<div class="box iv-pk-card">
-    <div class="iv-pk-info">
-      <span class="iv-pk-kicker">Pokémon seleccionado</span>
-      <div class="iv-pk-title">${esc(x[1])}</div>
-      <p class="mu" style="margin:3px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])}</p>
-      <p class="mu" style="margin:3px 0 0"><strong>Tu IV:</strong> ${v.join("/")} · ${activePctTxt} (${esc(activeDef.label)})</p>
-    </div>
-    <div class="iv-pk-actions">
-      <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
-      <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
-    </div>
-  </div>`;
-
-  const stripHtml=IV_LEAGUE_DEFS.map(def=>{
-    const r=resultsByLg[def.key];
-    const isAct=def.key===activeLg;
-    const titleTxt=def.capLabel?`${def.label} (${def.capLabel})`:def.label;
-    if(!r||!r.me){
-      return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
-        <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
-        <div class="iv-strip-rank">No apto</div>
-        <div class="iv-strip-sub">${r?"Fuera de rango/límite":"No elegible"}</div>
-        <div class="iv-strip-foot">Coste: –</div>
-      </div>`;
-    }
-    const m=r.me,b=r.best;
-    const pctNum=Math.min(100,Math.max(0,m.p/b.p*100));
-    const cost=calcPowerUpCost(IV_CUR_LVL,m.l,IV_MODIFIER);
-    const costParts=[`${fmt(cost.dust)} Polvos`,`${cost.candy} Caramelos`];
-    if(cost.xl>0)costParts.push(`${cost.xl} XL`);
-    return `<div class="iv-strip-card${isAct?" is-active":""}" data-iv-lg="${def.key}">
-      <div class="iv-strip-head">${IV_SVG_CUP}<span>${esc(titleTxt)}</span></div>
-      <div class="iv-strip-rank">PUESTO #${fmt(r.rank)}</div>
-      <div class="iv-strip-sub">PC ${fmt(m.cp)} · Nv. ${lv(m.l)}</div>
-      <div class="iv-strip-pct">${pc(m.p,b.p)} %</div>
-      <div class="iv-bar" aria-hidden="true"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div>
-      <div class="iv-strip-foot">Coste: ${costParts.join(" · ")}</div>
-    </div>`;
+  const dexBadge=(x[9]?`#${x[9]}`:"")+(Array.isArray(x[6])&&x[6].length?(x[9]?" · ":"")+(typeof tn==="function"?tn(x[6]):x[6].join(" / ")):"");
+  const headerHtml=`<div class="box iv-pk-card"><div class="iv-pk-info"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="iv-pk-title">${esc(x[1])}</span>${dexBadge?`<span class="iv-pk-types">${esc(dexBadge)}</span>`:""}</div><p class="mu" style="margin:4px 0 0"><strong>Estadísticas base:</strong> Ataque: ${safeNum(x[2])} | Defensa: ${safeNum(x[3])} | PS: ${safeNum(x[4])} · <strong>Tu IV:</strong> ${v.join("/")}</p></div><div class="iv-pk-actions"><button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button><a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador</a></div></div>`;
+  const mainDefs=IV_LEAGUE_DEFS.filter(d=>d.key!=="little");
+  const cardsHtml=mainDefs.map(def=>{
+    const r=resultsByLg[def.key],isAct=def.key===activeLg,capTxt=def.capLabel?`Máx. ${def.capLabel}`:"Sin límite de PC";
+    if(!r||!r.me)return `<article class="iv-lg-card${isAct?" is-active":""}" data-iv-lg="${def.key}"><div class="iv-lg-top"><span class="iv-lg-name">${IV_SVG_CUP}${esc(def.label)}</span><span class="iv-lg-cap">${esc(capTxt)}</span></div><div class="iv-lg-hero"><div class="iv-lg-rank is-low">No apto</div><div class="iv-lg-qual is-low">${r?"Fuera de rango/límite":"No elegible"}</div></div></article>`;
+    const m=r.me,b=r.best,pctNum=Math.min(100,Math.max(0,m.p/b.p*100)),mSt=realStatsAt(s,[m.a,m.d,m.h],cpm(m.l));
+    const qCls=pctNum>=99?"":pctNum>=95?" is-mid":" is-low",qLbl=pctNum>=99?"Excelente (Rango PvP)":pctNum>=96?"Muy bueno (Rango PvP)":pctNum>=92?"Aceptable (Rango PvP)":"No óptimo";
+    const cost=calcPowerUpCost(IV_CUR_LVL,m.l,IV_MODIFIER),costTxt=`${fmt(cost.dust)} Polvo Estelar · ${cost.candy} Caramelos · ${cost.xl} XL`;
+    const footTxt=r.rank===1?"Combinación #1 óptima para esta liga":`En ${def.label} conviene ${b.a}/${b.d}/${b.h} (#1)`;
+    return `<article class="iv-lg-card${isAct?" is-active":""}" data-iv-lg="${def.key}"><div class="iv-lg-top"><span class="iv-lg-name">${IV_SVG_CUP}${esc(def.label)}</span><span class="iv-lg-cap">${esc(capTxt)}</span></div><div class="iv-lg-hero"><div class="iv-lg-rank${qCls}">#${fmt(r.rank)} de ${fmt(r.n)}</div><div class="iv-lg-qual${qCls}">${pc(m.p,b.p)} % · ${qLbl}</div></div><div class="iv-bar" aria-hidden="true"><span class="${pctNum>=99?"top":""}" style="width:${pctNum.toFixed(2)}%"></span></div><div class="iv-lg-rows"><div class="iv-lg-row"><span>PC</span><strong>${fmt(m.cp)} PC</strong></div><div class="iv-lg-row"><span>Nivel</span><strong>${lv(m.l)}</strong></div><div class="iv-lg-row"><span>Stats</span><strong>Ataque: ${fmt1(mSt.a)} · Defensa: ${fmt1(mSt.d)} · PS: ${mSt.h}</strong></div><div class="iv-lg-row"><span>Producto de estadística</span><strong>${fmt(Math.round(mSt.p))}</strong></div><div class="iv-lg-row"><span>Coste</span><strong>${costTxt}</strong></div></div><div class="iv-lg-foot">${esc(footTxt)}</div></article>`;
   }).join("");
-
-  let detailPanelHtml="";
-  if(rAct&&rAct.me){
-    const m=rAct.me,b=rAct.best;
-    const mSt=realStatsAt(s,[m.a,m.d,m.h],cpm(m.l));
-    const bSt=realStatsAt(s,[b.a,b.d,b.h],cpm(b.l));
-    const pctNum=(m.p/b.p*100);
-    const prevRow=rAct.rank>1?rAct.all.find(row=>row.rank===rAct.rank-1)||rAct.all[Math.max(0,rAct.all.indexOf(m)-1)]:null;
-    const prevCmp=prevRow?realStatsAt(s,[prevRow.a,prevRow.d,prevRow.h],cpm(prevRow.l)):null;
-    const cmpVs1=Math.abs(mSt.a-bSt.a)<0.05?"empata CMP":mSt.a>bSt.a?"gana CMP":"pierde CMP";
-    const deltaPct1=(pctNum-100).toFixed(2).replace(".",",");
-    const gapPrev=prevRow&&prevCmp
-      ?` · Frente a #${prevRow.rank} (${prevRow.a}/${prevRow.d}/${prevRow.h}): ${((m.p/prevRow.p-1)*100).toFixed(2).replace(".",",")} %`
-      :"";
-    detailPanelHtml=`<div class="iv-active-stats">
-      <strong>Estadísticas en ${esc(activeDef.label)}:</strong> Ataque: ${fmt1(mSt.a)} · Defensa: ${fmt1(mSt.d)} · PS: ${mSt.h} · Prod: ${fmtProdK(mSt.p)} | <strong>Brecha vs #1 (${b.a}/${b.d}/${b.h}):</strong> Δ ${deltaPct1}% (${cmpVs1})${gapPrev}
-    </div>`;
-  }
-
-  const summaryBox=`<div class="box iv-summary-card">
-    <div class="iv-sum-r1">
-      <strong>Resumen de niveles y costes</strong>
-      <button type="button" class="iv-link-btn" data-toggle-iv-summary="1">${IV_SUMMARY_OPEN?"Ocultar":"Mostrar"}</button>
-    </div>
-    ${IV_SUMMARY_OPEN?`
-      <div class="iv-sum-r2">
-        <label for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong></label>
-        <span>PC: <strong id="iv-cur-cp-val">${fmt(curCp)}</strong></span>
-      </div>
-      <div class="iv-sum-r3">
-        <input type="range" id="iv-cur-lvl" min="1" max="50" step="0.5" value="${IV_CUR_LVL}" aria-label="Nivel actual del Pokémon">
-      </div>
-      <div class="iv-sum-r4">
-        ${[1,15,20,25].map(nl=>`<button type="button" class="flt-btn" data-iv-quick-lvl="${nl}" aria-pressed="${IV_CUR_LVL===nl?"true":"false"}">Nv. ${nl}</button>`).join("")}
-      </div>
-      <div class="iv-strip">${stripHtml}</div>
-      ${detailPanelHtml}
-    `:""}
-  </div>`;
-
+  const summaryBox=`<div class="box iv-lvl-bar"><label for="iv-cur-lvl">Nivel actual: <strong id="iv-cur-lvl-val">${lv(IV_CUR_LVL)}</strong> (PC <strong id="iv-cur-cp-val">${fmt(curCp)}</strong>)</label><input type="range" id="iv-cur-lvl" min="1" max="50" step="0.5" value="${IV_CUR_LVL}" aria-label="Nivel actual del Pokémon"><div class="iv-sum-r4">${[1,15,20,25].map(nl=>`<button type="button" class="flt-btn" data-iv-quick-lvl="${nl}" aria-pressed="${IV_CUR_LVL===nl?"true":"false"}">Nv. ${nl}</button>`).join("")}</div></div><div class="iv-league-grid">${cardsHtml}</div>`;
   const topBtns=[10,25,50,100].map(n=>`<button type="button" class="flt-btn" data-iv-top="${n}" aria-pressed="${IV_TOP_N===n?"true":"false"}">${n}</button>`).join("");
   const leagueTabs=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];

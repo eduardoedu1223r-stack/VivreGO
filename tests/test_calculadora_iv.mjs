@@ -634,7 +634,8 @@ test("sortIvRows ordena numéricamente por iv (a*256+d*16+h), brechas #1/#N-1 y 
   assert.match(html, /Comparar dos combinaciones de IV \(A vs\. B\)/);
   assert.match(html, /CMP/, "Debe mostrar ganador CMP en el comparador");
   assert.match(html, /iv-pk-card/, "Debe renderizar tarjeta independiente de especie");
-  assert.match(html, /iv-summary-card/, "Debe renderizar tarjeta de resumen de niveles y costes");
+  assert.match(html, /iv-lvl-bar/, "Debe renderizar barra de nivel actual y costes");
+  assert.match(html, /iv-league-grid/, "Debe renderizar rejilla de 3 tarjetas de ligas");
   assert.match(html, /iv-tabs-grid/, "Debe renderizar pestañas alineadas");
   assert.match(html, /<details class="box" id="iv-cmp-details">/, "El comparador A vs B debe iniciar colapsado");
 });

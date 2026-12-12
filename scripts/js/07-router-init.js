@@ -1040,6 +1040,7 @@ bindEl("ivr","oninput",e=>{
     ivcalc();
   }
 });
+const ivView=$("view-iv");if(ivView)ivView.addEventListener("click",e=>{const sb=e.target.closest("[data-iv-step]");if(!sb)return;const[id,d]=sb.dataset.ivStep.split(":"),el=$(id);if(!el)return;el.value=String(Math.min(15,Math.max(0,(Math.round(+el.value)||0)+Number(d))));ivcalc();});
 const ivModal=$("iv-settings-modal");
 if(ivModal){
   ivModal.addEventListener("click",e=>{
