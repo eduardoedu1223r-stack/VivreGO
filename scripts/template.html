@@ -76,15 +76,8 @@
 
     <section id="home-summary" class="box home-summary" data-testid="home-summary" aria-label="Resumen informativo de VivreGO">
       <div class="home-sum-head">
-        <h2 class="home-sum-title">Resumen de hoy</h2>
-        <div class="home-sum-links" data-testid="home-summary-shortcuts">
-          <a href="/liga-super/" class="btn-sm">Liga Súper</a>
-          <a href="/analizador-equipos/" class="btn-sm">Analizador</a>
-          <a href="/calculadora-iv/" class="btn-sm">Calculadora IV</a>
-          <a href="/calculadora-tipos/" class="btn-sm">Tipos</a>
-          <a href="/calendario-eventos/" class="btn-sm">Calendario</a>
-          <a href="/movimientos/" class="btn-sm">Movimientos</a>
-        </div>
+        <h2 class="home-sum-title">Estado del meta y agenda de hoy</h2>
+        <a href="/liga-super/" class="btn-sm">Explorar rankings →</a>
       </div>
       <div class="home-sum-grid">
         <div class="home-sum-col" data-testid="home-summary-leagues">
@@ -92,7 +85,7 @@
           <div id="home-sum-leagues-body" class="mu">Cargando formatos…</div>
         </div>
         <div class="home-sum-col" data-testid="home-summary-meta">
-          <h3>Cambios destacados del meta</h3>
+          <h3>Últimos cambios del meta</h3>
           <div id="home-sum-meta-body" class="mu">Cargando novedades…</div>
         </div>
         <div class="home-sum-col" data-testid="home-summary-events">
@@ -102,31 +95,35 @@
       </div>
     </section>
 
-    <h2 class="blk-title">1. Eventos</h2>
+    <h2 class="blk-title">Herramientas PvP</h2>
     <div class="cards">
-      <a href="#calendario" class="card-link">
-        <h3>Calendario de eventos →</h3>
-        <p>Consulta fechas, horas destacadas, incursiones y próximos eventos del mes.</p>
+      <a href="/calculadora-iv/" class="card-link">
+        <h3>Calculadora IV y costes →</h3>
+        <p>Calcula el rango exacto (#1 a #4096), nivel y coste de Polvos, Caramelos y XL en Súper, Ultra y Master.</p>
       </a>
-    </div>
-
-    <h2 class="blk-title">2. Herramientas</h2>
-    <div class="cards">
-      <a href="#iv" class="card-link">
-        <h3>Calculadora de rango PvP →</h3>
-        <p>Calcula el puesto exacto (#1 a #4096), nivel y Producto de Estadísticas en Liga Super, Ultra y Master.</p>
+      <a href="/analizador-equipos/" class="card-link">
+        <h3>Analizador de equipos →</h3>
+        <p>Evalúa cobertura ofensiva, debilidades compartidas y alternativas para tu trío.</p>
       </a>
-      <a href="#equipo" class="card-link">
-        <h3>Analizador de equipo →</h3>
-        <p>Evalúa cobertura ofensiva, debilidades y coste de tu trío en Super, Ultra o Master.</p>
-      </a>
-      <a href="#tipos" class="card-link">
+      <a href="/calculadora-tipos/" class="card-link">
         <h3>Calculadora de tipos →</h3>
-        <p>Consulta debilidades, resistencias y los mejores Pokémon PvP para cualquier combinación de tipos.</p>
+        <p>Consulta multiplicadores, resistencias y mejores especies PvP por combinación de tipos.</p>
+      </a>
+      <a href="/calendario-eventos/" class="card-link">
+        <h3>Calendario de eventos →</h3>
+        <p>Fechas, horas destacadas, incursiones y eventos confirmados o provisionales.</p>
+      </a>
+      <a href="/movimientos/" class="card-link">
+        <h3>Base de movimientos →</h3>
+        <p>Daño, energía, turnos y eficiencia de ataques rápidos y cargados.</p>
+      </a>
+      <a href="/cambios-temporada/" class="card-link">
+        <h3>Cambios del meta →</h3>
+        <p>Subidas, bajadas y ajustes de movimientos frente a la referencia anterior.</p>
       </a>
     </div>
 
-    <h2 class="blk-title">3. Rankings PvP</h2>
+    <h2 class="blk-title">Rankings activos</h2>
     <div class="cards" id="home-rankings"></div>
   </section>
 

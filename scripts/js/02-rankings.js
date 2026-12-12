@@ -91,7 +91,8 @@ function renderHomeRankings(){
   const cards=keys.map(k=>{
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
-    return `<a href="${esc(resolveSiteHref("#ranking-"+k))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
+    const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`#ranking-${k}`;
+    return `<a href="${esc(resolveSiteHref(href))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
   });
   $("home-rankings").innerHTML=cards.join("");
   if($("home-summary"))renderHomeSummary();
