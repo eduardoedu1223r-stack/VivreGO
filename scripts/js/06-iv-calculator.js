@@ -278,6 +278,13 @@ function ivcalc(){
     o.innerHTML=`<div class="err-box"><p>No se pudo cargar la Pokédex (<code>${detail}</code>).</p><button type="button" class="btn-sm" data-retry-dex="1">Reintentar</button></div>`;
     return;
   }
+  const cfgSlot=$("iv-cfg-slot");
+  if(cfgSlot){
+    const cfgMiniv=Math.min(15,Math.max(0,+($("miniv")?$("miniv").value:0)||0));
+    const cfgTop=($("xl")&&$("xl").checked?50:40)+($("bb")&&$("bb").checked?1:0);
+    const cfgMod=IV_MODIFIER==="shadow"?" · Oscuro (+20 % coste)":IV_MODIFIER==="purified"?" · Purificado (-10 % coste)":"";
+    cfgSlot.innerHTML=`<div class="iv-cfg-bar"><span>${IV_SVG_GEAR} Configuración: <strong>IV mín. ${cfgMiniv} · Tope Nv. ${lv(cfgTop)}${cfgMod}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
+  }
   const confirmed=SEL_ID?DEX.find(x=>x[0]===SEL_ID):null;
   if(!confirmed){
     o.innerHTML='<p class="mu" style="margin-top:0">'+(rawQ.trim()?(AC_LIST.length?"Selecciona un Pokémon de la lista o pulsa Enter.":"Ningún Pokémon coincide con tu búsqueda."):"Escribe el nombre de un Pokémon (basta con una parte).")+"</p>";
@@ -315,8 +322,7 @@ function ivcalc(){
       <button type="button" class="btn-sm" data-copy-iv="active">Copiar enlace</button>
       <a class="btn-sm" href="${esc(evalHref)}" style="text-decoration:none">Evaluar en Analizador de Equipos</a>
     </div>
-  </div>
-  <div class="iv-cfg-bar"><span>${IV_SVG_GEAR} Configuración: <strong>IV mín. ${miniv} · Tope Nv. ${lv(top)}${modLabel}</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div>`;
+  </div>`;
 
   const stripHtml=IV_LEAGUE_DEFS.map(def=>{
     const r=resultsByLg[def.key];
