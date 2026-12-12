@@ -153,12 +153,13 @@
   <section id="view-iv" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
     <p class="sub">Elige un Pokémon e ingresa sus IV (0 a 15). Verás tu puesto y estadísticas en Liga Super, Liga Ultra y Liga Master según el IV mínimo y el tope de nivel elegido.</p>
-    <div class="ctl">
+    <div class="ctl iv-top-bar">
       <div class="ac-wrap iv-search-wrap">
         <span class="iv-search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
         <input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" role="combobox" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
         <div id="dres" class="ac-list" role="listbox" hidden></div>
       </div>
+      <div id="iv-cfg-slot" class="iv-cfg-slot"><div class="iv-cfg-bar"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Configuración: <strong>IV mín. 0 · Tope Nv. 50</strong></span><button type="button" class="btn-sm" data-open-iv-modal="1">Cambiar</button></div></div>
     </div>
     <div class="box iv-cfg" hidden>
       <div class="ctl">
