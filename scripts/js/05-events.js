@@ -377,61 +377,75 @@ function news(){
     return `<article class="infog ${esc(ti.cls)}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 style="margin-top:6px"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></h3></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></article>`;
   }).join("");
 }
+function evCardSnippet(ev){
+  if(ev.descripcion&&String(ev.descripcion).trim())return String(ev.descripcion).trim();
+  const p=[];
+  if(Array.isArray(ev.bonos)&&ev.bonos.length)p.push(String(ev.bonos[0]).trim());
+  if(Array.isArray(ev.pokemon)&&ev.pokemon.length)p.push("Destacados: "+ev.pokemon.slice(0,3).join(", "));
+  return p.join(" · ");
+}
+function formatKeyHourSlot(ev){
+  const s=parseIsoLocal(ev.inicio);
+  if(isNaN(s.getTime()))return "";
+  const d=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  return d[s.getDay()]+" "+String(s.getHours()).padStart(2,"0")+":"+String(s.getMinutes()).padStart(2,"0");
+}
+function pickHeroEvent(now){
+  const a=sortedActiveEvents(now);
+  return a.find(x=>Boolean(x.ev.destacado)&&!isFullDayEvent(x.ev))||a.find(x=>now>=x.s&&Boolean(x.ev.destacado))||null;
+}
+function formatHeroCountdown(sec){
+  const d=String(Math.floor(sec/86400)).padStart(2,"0"),h=String(Math.floor(sec%86400/3600)).padStart(2,"0"),m=String(Math.floor(sec%3600/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");
+  return `${d}d ${h}h ${m}m ${s}s`;
+}
 function render(){
-  if(EVENTS_STATE==="loading"){
-    $("evs").innerHTML='<li class="mu">Cargando eventos...</li>';
-    return;
-  }
-  if(EVENTS_STATE==="error"){
-    $("evs").innerHTML='<li class="err-box"><p>No se pudieron cargar los eventos del calendario (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></li>';
-    return;
-  }
+  if(EVENTS_STATE==="loading"){$("evs").innerHTML='<li class="mu">Cargando eventos...</li>';return;}
+  if(EVENTS_STATE==="error"){$("evs").innerHTML='<li class="err-box"><p>No se pudieron cargar los eventos del calendario (<code>data/eventos.json</code>).</p><button type="button" class="btn-sm" data-retry-events="1">Reintentar</button></li>';return;}
   const now=new Date();
   LAST_EVENTS_STATE_SIG=computeEventsTemporalSignature(now);
-  const parsed=EVENTS
-    .map((ev,idx)=>({ev,idx,...eventBounds(ev)}))
-    .filter(x=>!isNaN(x.s)&&!isNaN(x.en));
-  ACTIVE_EVENTS=parsed
-    .filter(x=>x.en>now)
-    .sort((a,b)=>a.s-b.s||a.en-b.en||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
-  const pastEvents=parsed
-    .filter(x=>x.en<=now)
-    .sort((a,b)=>b.en-a.en||b.s-a.s||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
+  const parsed=EVENTS.map((ev,idx)=>({ev,idx,...eventBounds(ev)})).filter(x=>!isNaN(x.s)&&!isNaN(x.en));
+  ACTIVE_EVENTS=parsed.filter(x=>x.en>now).sort((a,b)=>a.s-b.s||a.en-b.en||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
+  const pastEvents=parsed.filter(x=>x.en<=now).sort((a,b)=>b.en-a.en||b.s-a.s||a.ev.titulo.localeCompare(b.ev.titulo,"es"));
   const pastBtn=$("cal-toggle-past");
-  if(pastBtn){
-    pastBtn.hidden=pastEvents.length===0;
-    pastBtn.setAttribute("aria-pressed",SHOW_PAST_EVENTS?"true":"false");
-    pastBtn.textContent=SHOW_PAST_EVENTS
-      ?"Ocultar finalizados"
-      :`Mostrar finalizados (${pastEvents.length})`;
+  if(pastBtn){pastBtn.hidden=pastEvents.length===0;pastBtn.setAttribute("aria-pressed",SHOW_PAST_EVENTS?"true":"false");pastBtn.textContent=SHOW_PAST_EVENTS?"Ocultar finalizados":`Mostrar finalizados (${pastEvents.length})`;}
+  const heroBox=$("cal-hero"),heroItem=pickHeroEvent(now);
+  if(heroBox){
+    if(heroItem&&!SHOW_PAST_EVENTS&&(CAL_FILTER==="all"||normTipo(heroItem.ev.tipo)===CAL_FILTER)){
+      const{ev,idx,s,en}=heroItem,ti=tipoInfo(ev.tipo),on=now>=s,diff=Math.max(0,Math.floor(((on?en:s)-now)/1000)),snip=evCardSnippet(ev);
+      heroBox.hidden=false;
+      heroBox.innerHTML=`<article class="cal-hero-card ${esc(ti.cls)}"><div class="cal-hero-top"><div class="ev-badges"><span class="ev-cat">${on?"Evento en vivo":esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor disponible</span>':""}${eventEstadoBadge(ev)}</div><div class="cal-hero-timer"><span class="cal-live-pill ${on?"":"is-next"}">${on?"● EN VIVO":"PRÓXIMO"}</span><span id="cal-hero-cd">${esc(formatHeroCountdown(diff))}</span></div></div><h2 class="cal-hero-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></h2><div class="cal-hero-meta"><span>${esc(formatEventTime(ev))}</span></div>${snip?`<p class="cal-hero-desc">${esc(snip)}</p>`: ""}<div class="cal-hero-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Ver detalles →</button></div></article>`;
+    }else{heroBox.hidden=true;heroBox.innerHTML="";}
   }
-  const sourceList=SHOW_PAST_EVENTS?ACTIVE_EVENTS.concat(pastEvents):ACTIVE_EVENTS;
-  const filtered=CAL_FILTER==="all"
-    ?sourceList
-    :sourceList.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
-  if(!sourceList.length){
-    $("evs").innerHTML='<li class="mu">No hay eventos vigentes ni próximos cargados.</li>';
-    return;
+  const khBox=$("cal-key-hours");
+  if(khBox){
+    const keyHours=ACTIVE_EVENTS.filter(x=>["destacada","incursion","max"].includes(normTipo(x.ev.tipo))&&!isFullDayEvent(x.ev)).slice(0,4);
+    if(keyHours.length){
+      khBox.hidden=false;
+      khBox.innerHTML=`<h2>Próximas Horas Clave</h2><ul class="cal-kh-list">${keyHours.map(({ev,idx})=>`<li class="cal-kh-item"><span class="cal-kh-time">${esc(formatKeyHourSlot(ev))}</span><button type="button" class="ev-open-btn cal-kh-btn" data-ev-idx="${esc(String(idx))}">· ${esc(ev.titulo)}</button></li>`).join("")}</ul>`;
+    }else{khBox.hidden=true;khBox.innerHTML="";}
   }
-  if(!filtered.length){
-    const fltLabel=(TIPO_META[CAL_FILTER]&&TIPO_META[CAL_FILTER].label)||CAL_FILTER;
-    $("evs").innerHTML=`<li class="mu">No hay eventos en la categoría «${esc(fltLabel)}».</li>`;
-    return;
-  }
+  const omitHeroId=heroItem&&heroBox&&!heroBox.hidden&&!SHOW_PAST_EVENTS&&CAL_FILTER==="all"&&ACTIVE_EVENTS.length>1?heroItem.idx:-1;
+  const sourceList=(SHOW_PAST_EVENTS?ACTIVE_EVENTS.concat(pastEvents):ACTIVE_EVENTS).filter(x=>x.idx!==omitHeroId);
+  const filtered=CAL_FILTER==="all"?sourceList:sourceList.filter(x=>normTipo(x.ev.tipo)===CAL_FILTER);
+  if(!sourceList.length){$("evs").innerHTML='<li class="mu">No hay eventos vigentes ni próximos cargados.</li>';return;}
+  if(!filtered.length){const fltLabel=(TIPO_META[CAL_FILTER]&&TIPO_META[CAL_FILTER].label)||CAL_FILTER;$("evs").innerHTML=`<li class="mu">No hay eventos en la categoría «${esc(fltLabel)}».</li>`;return;}
   $("evs").innerHTML=filtered.map(({ev,idx,s,en})=>{
-    const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
-    return `<li class="ev ${esc(tStatus.key)} ${esc(ti.cls)}"><div class="ev-main"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button><small>${esc(formatEventTime(ev))}</small></div><div class="ev-side"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics para tu calendario">Añadir al calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button><span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div></li>`;
+    const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now),snip=evCardSnippet(ev);
+    const liveBadge=tStatus.key==="live"?'<span class="tag ok">En curso</span>':"";
+    return `<li class="ev cal-card ${esc(tStatus.key)} ${esc(ti.cls)}"><div><div class="cal-card-top"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><div class="ev-badges">${eventEstadoBadge(ev)}${liveBadge}</div></div><div class="cal-card-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></div><p class="cal-card-snippet">${esc(formatEventTime(ev))}${snip?` · ${esc(snip)}`: ""}</p></div><div class="cal-card-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics">+ Calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></li>`;
   }).join("");
 }
 function tick(){
   const now=new Date(),n=$("cdnote");
-  const set=(a,b,c,d)=>{$("d").textContent=a;$("h").textContent=b;$("m").textContent=c;$("s").textContent=d};
-  if(EVENTS_STATE==="loading"){set("–","–","–","–");n.textContent="Cargando próximo evento...";return}
-  if(EVENTS_STATE==="error"){set("–","–","–","–");n.textContent="Error al cargar los eventos.";return}
-  const nx=sortedActiveEvents(now).find(x=>Boolean(x.ev.destacado)&&!x.ev.todo_el_dia);
-  if(!nx){set(0,0,0,0);n.textContent="No hay más eventos destacados con horario confirmado.";return}
+  const set=(a,b,c,d)=>{if($("d"))$("d").textContent=a;if($("h"))$("h").textContent=b;if($("m"))$("m").textContent=c;if($("s"))$("s").textContent=d};
+  if(EVENTS_STATE==="loading"){set("-","-","-","-");if(n)n.textContent="Cargando próximo evento...";return}
+  if(EVENTS_STATE==="error"){set("-","-","-","-");if(n)n.textContent="Error al cargar los eventos.";return}
+  const nx=pickHeroEvent(now);
+  if(!nx){set(0,0,0,0);if(n)n.textContent="No hay más eventos destacados con horario confirmado.";return}
   const on=now>=nx.s;
   const diff=Math.max(0,Math.floor(((on?nx.en:nx.s)-now)/1000));
   set(Math.floor(diff/86400),Math.floor(diff%86400/3600),Math.floor(diff%3600/60),diff%60);
-  n.textContent=(on?"Termina en: «":"Falta para «")+nx.ev.titulo+"»"+(on?".":" ("+formatEventTime(nx.ev)+").");
+  const heroCd=$("cal-hero-cd");
+  if(heroCd)heroCd.textContent=formatHeroCountdown(diff);
+  if(n)n.textContent=(on?"Termina en: «":"Falta para «")+nx.ev.titulo+"»"+(on?".":" ("+formatEventTime(nx.ev)+").");
 }

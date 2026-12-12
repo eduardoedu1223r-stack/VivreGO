@@ -1070,6 +1070,10 @@ bindEl("evs","onclick",handleEventActivate);
 bindEl("evs","onkeydown",handleEventActivate);
 bindEl("news","onclick",handleEventActivate);
 bindEl("news","onkeydown",handleEventActivate);
+bindEl("cal-hero","onclick",handleEventActivate);
+bindEl("cal-hero","onkeydown",handleEventActivate);
+bindEl("cal-key-hours","onclick",handleEventActivate);
+bindEl("cal-key-hours","onkeydown",handleEventActivate);
 const evModal=$("ev-modal");
 if(evModal){
   evModal.addEventListener("click",e=>{
