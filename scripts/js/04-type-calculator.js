@@ -401,7 +401,7 @@ function renderBentoMatrix(goMode){
       typeDomEl("h3",{style:{margin:"0"},text:`Tabla Interactiva de Relación de Tipos (18×18 · ${goMode?"Pokémon GO":"Saga principal"})`}),
       typeDomEl("span",{className:"mu",style:{margin:"0"},text:"Pasa el cursor o toca una celda para resaltar fila y columna"})
     ),
-    typeDomEl("div",{className:"tp-matrix-scroll"},tbl)
+    typeDomEl("div",{className:"tp-matrix-scroll",tabindex:"0",role:"region","aria-label":"Matriz de efectividad de tipos"},tbl)
   );
 }
 
