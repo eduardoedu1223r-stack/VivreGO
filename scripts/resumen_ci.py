@@ -128,7 +128,8 @@ if sm_p.is_file():
     diff_txt = ''
     site_url = os.environ.get('VIVREGO_SITE_URL', 'https://vivrego.eduardoedu1223r.workers.dev').rstrip('/')
     try:
-        with urllib.request.urlopen(site_url + '/sitemap.xml', timeout=5) as resp:
+        req_sm = urllib.request.Request(site_url + '/sitemap.xml', headers={'User-Agent': 'VivreGO-CI/1.0'})
+        with urllib.request.urlopen(req_sm, timeout=5) as resp:
             xml_prev = resp.read().decode('utf-8', errors='ignore')
         set_prev = set(re.findall(pat_loc, xml_prev))
         if set_prev:

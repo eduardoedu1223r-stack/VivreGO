@@ -92,7 +92,7 @@ function renderHomeRankings(){
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
     const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`#ranking-${k}`;
-    return `<a href="${esc(resolveSiteHref(href))}" class="card-link"><h3>${esc(info.label)}${badge} →</h3><p>${esc(info.desc)}</p></a>`;
+    return `<a href="${esc(resolveSiteHref(href))}" class="card-link"><h3>${esc(info.label)} <span style="white-space:nowrap">${badge?badge.trim()+" ":""}→</span></h3><p>${esc(info.desc)}</p></a>`;
   });
   $("home-rankings").innerHTML=cards.join("");
   if($("home-summary"))renderHomeSummary();
@@ -107,7 +107,7 @@ async function renderHomeSummary(){
     const activeAll=main.concat(activeCups);
     lgBody.innerHTML=`<ul class="home-sum-list">${activeAll.map(k=>{
       const info=LEAGUES[k]||{label:k};
-      const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`#ranking-${k}`;
+      const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`/copa-${k}/`;
       const badge=info.isCup?' <span class="tag ok" style="font-size:.7rem">Copa activa</span>':"";
       return `<li><a href="${esc(resolveSiteHref(href))}">${esc(info.label)}</a>${badge}</li>`;
     }).join("")}</ul>`;
@@ -122,11 +122,12 @@ async function renderHomeSummary(){
         :'<p class="mu" style="margin:0">Sin eventos próximos cargados.</p>';
     }else{
       const now=Date.now();
-      const upcoming=list
+      const activeOrFuture=list
         .map(ev=>({ev,t:Date.parse(ev.inicio||"")||0}))
-        .filter(x=>!x.ev.fin||Date.parse(x.ev.fin)>=now-86400000)
-        .sort((a,b)=>a.t-b.t)
-        .slice(0,3);
+        .filter(x=>!x.ev.fin||Date.parse(x.ev.fin)>=now)
+        .sort((a,b)=>a.t-b.t);
+      const futureOnly=activeOrFuture.filter(x=>x.t>=now-3600000);
+      const upcoming=(futureOnly.length>=3?futureOnly:activeOrFuture).slice(0,3);
       const shown=upcoming.length?upcoming:list.slice(0,3).map(ev=>({ev}));
       evBody.innerHTML=`<ul class="home-sum-list">${shown.map(({ev})=>`<li><strong>${esc(ev.titulo||"Evento")}</strong>${ev.inicio?` <span class="mu">(${esc(String(ev.inicio).slice(0,10))})</span>`:""}</li>`).join("")}</ul>`;
     }

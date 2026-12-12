@@ -696,6 +696,9 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
     for cand in candidatos:
         idx = _buscar_indice_emparejamiento(cand, borrador, emparejados_actuales)
         if idx is None:
+            fin_cand = str(cand.get("fin") or "")[:10]
+            if fin_cand and fin_cand < now_rev:
+                continue
             nuevo_ev = dict(cand)
             nuevo_ev["ultima_revision"] = now_rev
             borrador.append(nuevo_ev)

@@ -303,7 +303,7 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 .eq-featured-members{display:flex;flex-wrap:wrap;gap:6px}
 .eq-featured-member{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.82rem;display:grid;gap:2px}
 .eq-featured-cost{font-size:.82rem;color:var(--muted);margin:0}
-.gsearch-wrap{flex:1 1 210px;min-width:180px;max-width:290px}
+.gsearch-wrap{flex:1 1 170px;min-width:150px;max-width:235px}
 .gsearch-inp{width:100%;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.86rem}
 .gsearch-list{min-width:250px;max-height:320px;overflow:auto}
 @media (max-width:720px){.gsearch-wrap{flex:1 1 100%;max-width:none;order:3}}
