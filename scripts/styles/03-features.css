@@ -485,7 +485,10 @@ main.wrap:has(> #view-calendario:not([hidden])) h1{max-width:none;font-size:clam
 main.wrap:has(> #view-calendario:not([hidden])) p{max-width:none}
 .cal-card{min-height:0}
 
-main.wrap:has(> #view-iv:not([hidden])) h1,main.wrap:has(> #view-iv:not([hidden])) p.sub{max-width:none}
+main.wrap:has(> #view-iv:not([hidden])) h1{max-width:none;font-size:clamp(1.55rem,2.4vw,2.05rem)}
+main.wrap:has(> #view-iv:not([hidden])) p.sub{max-width:none}
+.iv-lg-row{font-size:.77rem;gap:6px}
+.iv-lg-row strong{letter-spacing:-.01em}
 .iv-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
 .iv-box-lbl{font-weight:600;font-size:.85rem;color:var(--muted)}
 .iv-stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}
