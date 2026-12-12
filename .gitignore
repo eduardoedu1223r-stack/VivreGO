@@ -21,3 +21,5 @@ config/eventos_borrador_resumen.json
 
 # Salida compilada del sitio estático (generada en local y en CI para Cloudflare Workers)
 dist/
+test-results/
+playwright-report/
