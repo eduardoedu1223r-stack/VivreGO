@@ -3468,7 +3468,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         .replace("__PAGE_H1__", home_h1)
         .replace("__OG_IMAGE__", h(home_og_image))
         .replace("__CANONICAL_URL__", h(home_url))
-        .replace("__SSR_GRID__", _render_ssr_grid(ligas_construidas.get("super", []), "super", super_cap_txt))
+        .replace("__SSR_GRID__", '<p class="mu">Selecciona una liga para cargar el ranking.</p>')
     )
     (out_dist / "index.html").write_text(index_html, encoding="utf-8")
 
