@@ -57,13 +57,17 @@ function route(){
 
   let view="inicio",leagueFromHash=null,sharedTeamSpec=null,invalidSharedLink=false,sharedIvSpec=null,invalidIvLink=false;
   if(!rawPath){
-    const fromPath=resolveViewFromPathname(typeof location!=="undefined"?location.pathname:"");
+    const curPath=typeof location!=="undefined"?location.pathname:"";
+    const cleanPath=String(curPath||"").replace(/\/+$/,"").toLowerCase()||"/";
+    const fromPath=resolveViewFromPathname(curPath);
     if(fromPath){
       view=fromPath.view;
       if(fromPath.league){
         const match=Object.keys(LEAGUES).find(k=>k.toLowerCase()===fromPath.league.toLowerCase());
         if(match)leagueFromHash=match;
       }
+    }else if(cleanPath==="/"){
+      view="inicio";
     }else if(INIT_VIEW&&INIT_VIEW!=="__INIT_VIEW__"){
       if(INIT_VIEW.startsWith("ranking-")){
         view="ranking";
