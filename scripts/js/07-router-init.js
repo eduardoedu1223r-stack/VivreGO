@@ -1023,8 +1023,32 @@ bindEl("ivr","oninput",e=>{
   const t=e.target;
   if(!t)return;
   if(t.id==="iv-cur-lvl"){
-    IV_CUR_LVL=Math.min(50,Math.max(1,Number(t.value)||20));
-    ivcalc();
+    const raw=Math.min(50,Math.max(1,Number(t.value)||20));
+    const snapped=Math.round(raw*2)/2;
+    t.style.setProperty("--pct",((raw-1)/49*100).toFixed(2)+"%");
+    const sp=SEL_ID?DEX.find(p=>p[0]===SEL_ID):null;
+    const v=["a","dd","p"].map(i=>Math.min(15,Math.max(0,Math.round(+$(i).value)||0)));
+    if(sp){
+      const lvEl=$("iv-cur-lvl-val"),cpEl=$("iv-cur-cp-val");
+      if(lvEl)lvEl.textContent=lv(snapped);
+      if(cpEl)cpEl.textContent=fmt(calcCp([sp[2],sp[3],sp[4]],v,cpm(snapped)));
+    }
+    if(snapped!==IV_CUR_LVL){
+      IV_CUR_LVL=snapped;
+      if(sp){
+        const miniv=Math.min(15,Math.max(0,+$("miniv").value||0));
+        const top=($("xl").checked?50:40)+($("bb").checked?1:0);
+        IV_LEAGUE_DEFS.filter(d=>d.key!=="little").forEach(def=>{
+          const cel=document.querySelector("[data-iv-cost="+def.key+"]");
+          if(!cel)return;
+          const r=league([sp[2],sp[3],sp[4]],def.cap,v,top,miniv);
+          if(r&&r.me){
+            const c=calcPowerUpCost(IV_CUR_LVL,r.me.l,IV_MODIFIER);
+            cel.textContent=`${fmt(c.dust)} Polvos · ${c.candy} Caramelos · ${c.xl} XL`;
+          }
+        });
+      }
+    }
     return;
   }
   if(t.dataset&&t.dataset.cmpIv){
@@ -1041,6 +1065,7 @@ bindEl("ivr","oninput",e=>{
   }
 });
 const ivView=$("view-iv");if(ivView)ivView.addEventListener("click",e=>{const sb=e.target.closest("[data-iv-step]");if(!sb)return;const[id,d]=sb.dataset.ivStep.split(":"),el=$(id);if(!el)return;el.value=String(Math.min(15,Math.max(0,(Math.round(+el.value)||0)+Number(d))));ivcalc();});
+bindEl("ivr","onchange",e=>{const t=e.target;if(t&&t.id==="iv-cur-lvl"){const snapped=Math.min(50,Math.max(1,Math.round((Number(t.value)||20)*2)/2));IV_CUR_LVL=snapped;t.value=String(snapped);t.style.setProperty("--pct",((snapped-1)/49*100).toFixed(2)+"%");ivcalc();}});
 const ivModal=$("iv-settings-modal");
 if(ivModal){
   ivModal.addEventListener("click",e=>{
