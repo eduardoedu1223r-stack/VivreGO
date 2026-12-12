@@ -156,7 +156,7 @@
     <div class="ctl">
       <div class="ac-wrap iv-search-wrap">
         <span class="iv-search-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-        <input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
+        <input type="search" id="dq" placeholder="Escribe un Pokémon, por ejemplo Machamp" aria-label="Pokémon" role="combobox" aria-autocomplete="list" aria-controls="dres" aria-expanded="false" autocomplete="off">
         <div id="dres" class="ac-list" role="listbox" hidden></div>
       </div>
     </div>
@@ -238,21 +238,21 @@
     <div class="team">
       <div class="ac-wrap team-slot" data-slot="0">
         <div class="ac-input-box">
-          <input type="text" id="t0" placeholder="Pokémon 1 (escribe o elige)" aria-label="Pokémon 1" aria-autocomplete="list" aria-controls="tl0" aria-expanded="false" autocomplete="off">
+          <input type="text" id="t0" placeholder="Pokémon 1 (escribe o elige)" aria-label="Pokémon 1" role="combobox" aria-autocomplete="list" aria-controls="tl0" aria-expanded="false" autocomplete="off">
           <button type="button" class="ac-clear" data-clear="0" aria-label="Limpiar Pokémon 1" hidden>×</button>
         </div>
         <div id="tl0" class="ac-list" role="listbox" hidden></div>
       </div>
       <div class="ac-wrap team-slot" data-slot="1">
         <div class="ac-input-box">
-          <input type="text" id="t1" placeholder="Pokémon 2 (escribe o elige)" aria-label="Pokémon 2" aria-autocomplete="list" aria-controls="tl1" aria-expanded="false" autocomplete="off">
+          <input type="text" id="t1" placeholder="Pokémon 2 (escribe o elige)" aria-label="Pokémon 2" role="combobox" aria-autocomplete="list" aria-controls="tl1" aria-expanded="false" autocomplete="off">
           <button type="button" class="ac-clear" data-clear="1" aria-label="Limpiar Pokémon 2" hidden>×</button>
         </div>
         <div id="tl1" class="ac-list" role="listbox" hidden></div>
       </div>
       <div class="ac-wrap team-slot" data-slot="2">
         <div class="ac-input-box">
-          <input type="text" id="t2" placeholder="Pokémon 3 (escribe o elige)" aria-label="Pokémon 3" aria-autocomplete="list" aria-controls="tl2" aria-expanded="false" autocomplete="off">
+          <input type="text" id="t2" placeholder="Pokémon 3 (escribe o elige)" aria-label="Pokémon 3" role="combobox" aria-autocomplete="list" aria-controls="tl2" aria-expanded="false" autocomplete="off">
           <button type="button" class="ac-clear" data-clear="2" aria-label="Limpiar Pokémon 3" hidden>×</button>
         </div>
         <div id="tl2" class="ac-list" role="listbox" hidden></div>
@@ -280,7 +280,7 @@
       <div class="box tp-bento-col" data-testid="type-calc-controls">
         <h3>Selección de Pokémon o Tipos</h3>
         <div class="ac-wrap" style="margin-top:6px">
-          <input type="search" id="tp-pokemon-q" placeholder="Buscar Pokémon en la Pokédex…" aria-label="Buscar Pokémon para rellenar tipos" aria-autocomplete="list" aria-controls="tp-pokemon-ac" aria-expanded="false" autocomplete="off">
+          <input type="search" id="tp-pokemon-q" placeholder="Buscar Pokémon en la Pokédex…" aria-label="Buscar Pokémon para rellenar tipos" role="combobox" aria-autocomplete="list" aria-controls="tp-pokemon-ac" aria-expanded="false" autocomplete="off">
           <div id="tp-pokemon-ac" class="ac-list" role="listbox" hidden></div>
         </div>
         <div class="tp-sel-grid">
@@ -327,7 +327,7 @@
       <a href="#copas" class="btn-cups" id="btn-all-cups">Todas las copas y ligas →</a>
       <label class="fld">Ordenar por <select id="rrole" aria-label="Ordenar por rol"></select></label>
       <div class="ac-wrap rk-search-wrap">
-        <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo" aria-autocomplete="list" aria-controls="rk-ac" aria-expanded="false" autocomplete="off">
+        <input type="search" id="q" placeholder="Buscar por nombre o tipo (ej. agua, hada)" aria-label="Buscar Pokémon por nombre o tipo" role="combobox" aria-autocomplete="list" aria-controls="rk-ac" aria-expanded="false" autocomplete="off">
         <div id="rk-ac" class="ac-list" role="listbox" hidden></div>
       </div>
       <label><input type="checkbox" id="cnt"> Mostrar recuentos y coste en todas las filas</label>
