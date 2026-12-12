@@ -387,8 +387,8 @@ function evCardSnippet(ev){
 function formatKeyHourSlot(ev){
   const s=parseIsoLocal(ev.inicio);
   if(isNaN(s.getTime()))return "";
-  const d=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
-  return d[s.getDay()]+" "+String(s.getHours()).padStart(2,"0")+":"+String(s.getMinutes()).padStart(2,"0");
+  const d=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  return d[s.getDay()]+" "+s.getDate()+" · "+String(s.getHours()).padStart(2,"0")+":"+String(s.getMinutes()).padStart(2,"0");
 }
 function pickHeroEvent(now){
   const a=sortedActiveEvents(now);
@@ -432,7 +432,7 @@ function render(){
   $("evs").innerHTML=filtered.map(({ev,idx,s,en})=>{
     const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now),snip=evCardSnippet(ev);
     const liveBadge=tStatus.key==="live"?'<span class="tag ok">En curso</span>':"";
-    return `<li class="ev cal-card ${esc(tStatus.key)} ${esc(ti.cls)}"><div><div class="cal-card-top"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div><div class="ev-badges">${eventEstadoBadge(ev)}${liveBadge}</div></div><div class="cal-card-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></div><p class="cal-card-snippet">${esc(formatEventTime(ev))}${snip?` · ${esc(snip)}`: ""}</p></div><div class="cal-card-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics">+ Calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></li>`;
+    return `<li class="ev cal-card ${esc(tStatus.key)} ${esc(ti.cls)}"><div><div class="cal-card-top"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${liveBadge}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div></div><div class="cal-card-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></div><p class="cal-card-snippet">${esc(formatEventTime(ev))}${snip?` · ${esc(snip)}`: ""}</p></div><div class="cal-card-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics">+ Calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></li>`;
   }).join("");
 }
 function tick(){

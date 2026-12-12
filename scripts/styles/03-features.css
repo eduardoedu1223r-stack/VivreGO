@@ -480,3 +480,7 @@ main.wrap:has(> #view-calendario:not([hidden])){max-width:1380px}
 .cal-kh-time{font-size:.84rem;font-weight:700;color:var(--ink)}
 .cal-kh-btn{font-size:.83rem;font-weight:500;color:var(--muted)}
 .cal-kh-btn:hover{color:var(--blue)}
+
+#view-calendario h1{font-size:clamp(1.6rem,2.6vw,2.15rem)}
+.cal-card{min-height:0}
+.cal-side-col{position:sticky;top:16px}
