@@ -45,7 +45,12 @@ function calcMaxCpForLeague(p,lg){
   const dexRow=typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.find(x=>Array.isArray(x)&&x[0]===p.i):null;
   if(!dexRow||typeof calcCp!=="function"||typeof cpm!=="function")return lim>=10000?null:lim;
   const stats=[dexRow[2],dexRow[3],dexRow[4]];
-  const lvl=Number.isFinite(Number(p.l))?Number(p.l):(lim>=10000?50:25);
+  const topLvl=Number(p.l)>50?51:50;
+  if(lim<10000&&typeof league==="function"){
+    const r=league(stats,lim,[0,15,15],topLvl,0);
+    if(r&&r.best&&Number.isFinite(r.best.cp))return r.best.cp;
+  }
+  const lvl=Number.isFinite(Number(p.l))?Number(p.l):topLvl;
   return calcCp(stats,[15,15,15],cpm(lvl));
 }
 
@@ -1607,7 +1612,7 @@ function team(){
     const cpMax=calcMaxCpForLeague(p,lg);
     const er=evaluateMemberEnergyAndRole(p);
     const eptTxt=`${er.ept.toFixed(1).replace(".",",")} E/t`+(er.turnsToFirst>0?` · 1.º en ${er.turnsToFirst}t`:"");
-    const costBadge=p.l>40?'<span class="tag gold">XL</span>':(p.c!=null&&p.c<=50000?'<span class="tag ok">≤50k</span>':(p.c?'<span class="tag">'+(p.c/1000)+'k</span>':""));
+    const costBadge=(p.c!=null&&p.c>50000)?'<span class="tag">'+(p.c/1000)+'k</span>':"";
     const pool=getSpeciesMovePoolFromDex(p.i);
     const fastSel=pool.fast.length>1
       ?`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="f" aria-label="Ataque rápido de ${esc(p.n)}">${pool.fast.map(m=>`<option value="${esc(m.n)}"${p.f&&m.n===p.f.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`

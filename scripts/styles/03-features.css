@@ -556,3 +556,5 @@ main.wrap:has(> #view-equipo:not([hidden])) h1,main.wrap:has(> #view-equipo:not(
 .eq-cost-box{display:flex;flex-direction:column}
 .eq-cost-rows{margin:auto 0;padding:10px 0}
 .eq-cost-ico{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--blue) 12%,var(--bg));border-color:color-mix(in srgb,var(--blue) 28%,var(--line))}
+
+.eq-cov-pill{padding:5px 6px;gap:4px;font-size:.77rem}
