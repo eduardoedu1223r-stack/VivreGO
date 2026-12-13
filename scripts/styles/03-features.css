@@ -550,3 +550,9 @@ main.wrap:has(> #view-equipo:not([hidden])) h1,main.wrap:has(> #view-equipo:not(
 .eq-energy-box{margin:0 0 16px}
 @media (max-width:1099px){.eq-bento-a,.eq-bento-b{grid-template-columns:1fr}.eq-cost-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.eq-cost-rows{grid-template-columns:1fr}}
+
+.eq-card-z2{min-height:52px;align-items:flex-start;align-content:flex-start}
+.eq-card-z4{margin-top:4px}
+.eq-cost-box{display:flex;flex-direction:column}
+.eq-cost-rows{margin:auto 0;padding:10px 0}
+.eq-cost-ico{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--blue) 12%,var(--bg));border-color:color-mix(in srgb,var(--blue) 28%,var(--line))}

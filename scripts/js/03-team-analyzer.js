@@ -961,7 +961,7 @@ function renderMetaTeamsBox(metaResult,userTeam,userIds){
     }
   };
   const uiMeta=metaLabels[source]||metaLabels.ranking;
-  return `<details class="box" open><summary style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><strong>${esc(uiMeta.title)}</strong>${uiMeta.badge}</summary><p class="mu">${esc(uiMeta.desc)}</p><div class="meta-list">${metaCards}</div></details>`;
+  return `<details class="box"><summary style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><strong>${esc(uiMeta.title)}</strong>${uiMeta.badge}</summary><p class="mu">${esc(uiMeta.desc)}</p><div class="meta-list">${metaCards}</div></details>`;
 }
 
 function analyzeThreat(p,rk,members){
@@ -1208,7 +1208,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
 
   const heuristicNote=`<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: las sugerencias evalúan como máximo los <strong>primeros ${metaTop.length} candidatos</strong> de la clasificación del formato y el requisito de Caramelos XL (nv. &gt; 40) se estima según el build óptimo Rango 1 para el límite de PC del formato (pudiendo variar con otros IV). Este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>`;
 
-  return `<div class="box"><h3>${esc(boxTitle)}</h3>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</div>`;
+  const sugOpen=(!isCompleteTrio||SUG_NO_XL||SUG_NO_SHADOW||SUG_STRATEGY!=="abc"||SUG_REPLACE_SLOT!=null)?" open":"";return `<details class="box"${sugOpen}><summary><strong>${esc(boxTitle)}</strong></summary>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</details>`;
 }
 
 function renderReplacementComparePanel(slot,candIdx){
@@ -1386,7 +1386,7 @@ async function renderFeaturedTeams(lg){
   const mount=$("eq-featured-mount");
   if(!mount)return;
   const hasFullTrio=TEAM_SEL.filter(v=>v!=null).length===3;
-  const shouldOpen=EQ_FEATURED_OPEN!==null?EQ_FEATURED_OPEN:!hasFullTrio;
+  const shouldOpen=Boolean(EQ_FEATURED_OPEN);
   const renderKey=`${lg}|${shouldOpen?1:0}`;
   if(EQ_FEATURED_LAST_KEY===renderKey&&!mount.hidden)return;
   const teams=await loadFeaturedTeams();
