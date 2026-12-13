@@ -1064,7 +1064,7 @@ bindEl("ivr","oninput",e=>{
     ivcalc();
   }
 });
-const ivView=$("view-iv");if(ivView)ivView.addEventListener("click",e=>{const sb=e.target.closest("[data-iv-step]");if(!sb)return;const[id,d]=sb.dataset.ivStep.split(":"),el=$(id);if(!el)return;el.value=String(Math.min(15,Math.max(0,(Math.round(+el.value)||0)+Number(d))));ivcalc();});
+const ivView=$("view-iv");if(ivView)ivView.addEventListener("click",e=>{if(e.target.closest("[data-open-iv-modal]")){openIvSettingsModal();return;}const sb=e.target.closest("[data-iv-step]");if(!sb)return;const[id,d]=sb.dataset.ivStep.split(":"),el=$(id);if(!el)return;el.value=String(Math.min(15,Math.max(0,(Math.round(+el.value)||0)+Number(d))));ivcalc();});
 bindEl("ivr","onchange",e=>{const t=e.target;if(t&&t.id==="iv-cur-lvl"){const snapped=Math.min(50,Math.max(1,Math.round((Number(t.value)||20)*2)/2));IV_CUR_LVL=snapped;t.value=String(snapped);t.style.setProperty("--pct",((snapped-1)/49*100).toFixed(2)+"%");ivcalc();}});
 const ivModal=$("iv-settings-modal");
 if(ivModal){
