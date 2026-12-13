@@ -585,3 +585,10 @@ main.wrap:has(.mv-layout) h1,main.wrap:has(.mv-layout) p.sub{max-width:none}
 .mv-aside ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:.87rem;line-height:1.45}
 @media (max-width:1040px){.mv-layout{grid-template-columns:1fr}.mv-aside{position:static}}
 @media (max-width:720px){.mv-ctrl-row{grid-template-columns:1fr}}
+
+/* Layout ancho y espaciado catalogo movimientos */
+.mv-layout{display:grid!important;grid-template-columns:1fr!important;gap:16px!important}
+.mv-aside ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px}
+.mv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mv-table th,.mv-table td{padding:10px 12px!important;vertical-align:middle}
+.mv-table .num{white-space:nowrap}
