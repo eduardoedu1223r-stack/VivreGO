@@ -1299,3 +1299,23 @@ renderPvpokeMetaBannerAndFooter();
 loadInitialEventsAndMeta();
 route();
 setInterval(tickEventsLoop,1000);
+
+;(function initMovimientosCatalog(){
+  function setup(){
+    const qEl=document.getElementById('mv-q'),sEl=document.getElementById('mv-sort'),pFast=document.getElementById('mv-panel-fast'),pChg=document.getElementById('mv-panel-charged'),cFast=document.getElementById('mv-count-fast'),cChg=document.getElementById('mv-count-charged');
+    if(!sEl||!pFast||!pChg||sEl.dataset.mvReady==='1')return;
+    sEl.dataset.mvReady='1';
+    const tabs=[...document.querySelectorAll('[data-mv-tab]')],chips=[...document.querySelectorAll('[data-mv-chip]')];
+    let tab='fast',tp='';
+    const sortOpts={fast:[['ept','EPT (Energía por turno)'],['dpt','DPT (Daño por turno)'],['dmg','Daño (D)'],['eng','Energía (E)'],['turns','Turnos (menor primero)'],['name','Nombre (A-Z)']],charged:[['dpe','DPE (Daño por energía)'],['dmg','Daño (D)'],['eng','Energía (E) (menor primero)'],['name','Nombre (A-Z)']]};
+    function fillSort(){const cur=sEl.value;sEl.innerHTML=sortOpts[tab].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(sortOpts[tab].some(([v])=>v===cur))sEl.value=cur;}
+    function apply(){const q=((qEl&&qEl.value)||'').trim().toLowerCase(),sk=sEl.value;chips.forEach(c=>c.classList.toggle('is-active',c.dataset.mvChip===tp));[['fast',pFast,cFast],['charged',pChg,cChg]].forEach(([k,panel,cntEl])=>{const tb=panel.querySelector('tbody'),rows=[...tb.querySelectorAll('tr')];let vis=0;rows.forEach(r=>{const ok=(!tp||r.dataset.type===tp)&&(!q||(r.dataset.q||'').includes(q));r.hidden=!ok;if(ok)vis++;});rows.sort((a,b)=>{if(sk==='name')return (a.dataset.name||'').localeCompare(b.dataset.name||'');if(sk==='turns'||(k==='charged'&&sk==='eng'))return Number(a.dataset[sk]||0)-Number(b.dataset[sk]||0);return Number(b.dataset[sk]||0)-Number(a.dataset[sk]||0);});rows.forEach(r=>tb.appendChild(r));if(cntEl)cntEl.textContent=`${vis} movimientos`;});}
+    tabs.forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.mvTab;tabs.forEach(x=>{x.classList.toggle('is-active',x===b);x.setAttribute('aria-selected',String(x===b));});pFast.hidden=tab!=='fast';pChg.hidden=tab!=='charged';fillSort();apply();}));
+    chips.forEach(c=>c.addEventListener('click',()=>{tp=c.dataset.mvChip||'';apply();}));
+    if(qEl)qEl.addEventListener('input',apply);
+    sEl.addEventListener('change',apply);
+    fillSort();apply();
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',setup);}else{setup();}
+  window.addEventListener('popstate',setup);
+})();
