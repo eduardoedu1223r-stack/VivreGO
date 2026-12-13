@@ -2694,24 +2694,32 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
     base_url = f"{site_url.rstrip('/')}/"
     guias_url = f"{base_url}guias/"
 
-    cards_html = "".join(
-        f'<a href="/guias/{h(g["slug"])}/" class="card-link"><h3>{h(g["titulo"])} →</h3><p>{h(g["resumen"])}</p></a>'
-        for g in guias
-    )
-    index_body = (
-        '<section class="view">'
-        '<a href="/" class="back">← Volver al inicio</a>'
-        '<h1>Guías de Pokémon GO PvP</h1>'
-        '<p class="sub">Explicaciones claras y directas sobre IV, Rango 1, ligas competitivas, Caramelos XL, turnos de energía y elección de movimientos.</p>'
-        f'<div class="cards">{cards_html}</div>'
-        '<div class="box" style="margin-top:20px"><h3>Herramientas recomendadas</h3>'
-        '<p class="mu">Pon en práctica estas guías directamente con tus Pokémon:</p>'
-        '<div class="pills" style="margin-top:8px">'
-        '<a href="/calculadora-iv/" class="btn-sm" style="text-decoration:none">Calculadora de Rango IV →</a>'
-        '<a href="/analizador-equipos/" class="btn-sm" style="text-decoration:none">Analizador de Equipos →</a>'
-        '<a href="/calculadora-tipos/" class="btn-sm" style="text-decoration:none">Calculadora de Tipos →</a>'
-        '</div></div></section>'
-    )
+    def _calc_mins(guia):
+        words = len((guia.get("resumen", "") + " " + " ".join(sec.get("subtitulo", "") + " " + " ".join(sec.get("parrafos", [])) for sec in guia.get("secciones", []))).split())
+        return max(3, round(words / 180))
+    meta_guias = {
+        "como-interpretar-ivs-y-producto-estadisticas": {"cat": "fundamentos", "cat_lbl": "Fundamentos", "nivel": "PRINCIPIANTES", "tone": "blue", "svg": '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="currentColor" fill-opacity=".1"/><text x="15" y="26" font-size="8" font-weight="700" fill="currentColor">0</text><rect x="25" y="20" width="24" height="5" rx="2.5" fill="currentColor" fill-opacity=".2"/><text x="13" y="36" font-size="8" font-weight="700" fill="currentColor">15</text><rect x="25" y="30" width="24" height="5" rx="2.5" fill="currentColor"/><text x="13" y="46" font-size="8" font-weight="700" fill="currentColor">15</text><rect x="25" y="40" width="24" height="5" rx="2.5" fill="currentColor"/></svg>'},
+        "roles-equipo-lead-cambio-seguro-cerrador": {"cat": "combate", "cat_lbl": "Construcción de Equipos", "nivel": "ESTRATEGIA", "tone": "green", "svg": '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="16" r="7" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="45" r="7" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><circle cx="47" cy="45" r="7" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><path d="M28 22L20 38M36 22L44 38M25 45H39" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'},
+        "gestion-escudos-ventaja-cambio-atrapadas": {"cat": "combate", "cat_lbl": "Mecánicas Avanzadas", "nivel": "AVANZADO", "tone": "gold", "svg": '<svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="28" cy="24" r="10" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/><path d="M41 24H72" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><path d="M68 19L75 24L68 29" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 14L104 19V30C104 38 98 44 92 47C86 44 80 38 80 30V19L92 14Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><rect x="18" y="58" width="34" height="18" rx="6" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2"/><path d="M26 67H44" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M56 67H76" stroke="currentColor" stroke-width="2"/><path d="M72 62L79 67L72 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="92" cy="67" r="11" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><circle cx="92" cy="67" r="4" fill="currentColor"/></svg>'},
+        "prepararse-copa-tematica-sin-malgastar-polvos": {"cat": "recursos", "cat_lbl": "Copas y Recursos", "nivel": "INTERMEDIO", "tone": "purple", "svg": '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16H42V27C42 33 37.5 38 32 38C26.5 38 22 33 22 27V16Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><path d="M22 20H15C15 26 18 29 22 29M42 20H49C49 26 46 29 42 29M32 38V46M24 46H40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'},
+        "manual-practico-herramientas-vivrego": {"cat": "recursos", "cat_lbl": "Herramientas VivreGO", "nivel": "PRÁCTICO", "tone": "blue", "svg": '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="14" width="16" height="16" rx="4" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><rect x="36" y="14" width="16" height="16" rx="4" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><rect x="24" y="36" width="16" height="16" rx="4" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="2"/><path d="M28 22H36M20 30L28 36M44 30L36 36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'},
+    }
+    featured_g = next((g for g in guias if g.get("slug") == "gestion-escudos-ventaja-cambio-atrapadas"), guias[0] if guias else None)
+    grid_guias = [g for g in guias if g is not featured_g]
+    hero_html = ""
+    if featured_g:
+        fm = meta_guias.get(featured_g["slug"], {"cat": "combate", "cat_lbl": "Avanzado", "nivel": "AVANZADO", "tone": "gold", "svg": ""})
+        fmins = _calc_mins(featured_g)
+        fq = h((featured_g["titulo"] + " " + featured_g["resumen"] + " " + fm["cat_lbl"]).lower())
+        hero_html = f'<article class="guia-hero" data-guia-cat="{h(fm["cat"])}" data-guia-q="{fq}"><div class="guia-hero-body"><div class="guia-meta"><span class="guia-badge-dest">DESTACADO</span><span>·</span><span>{h(fm["cat_lbl"])}</span><span>·</span><span>{fmins} min de lectura</span></div><h2><a href="/guias/{h(featured_g["slug"])}/">{h(featured_g["titulo"])}</a></h2><p>{h(featured_g["resumen"])}</p><div class="guia-hero-foot"><span class="mu">Por VivreGO · Actualizado para el meta actual</span><a href="/guias/{h(featured_g["slug"])}/" class="guia-cta">Leer guía completa →</a></div></div><div class="guia-hero-art tone-{h(fm["tone"])}">{fm["svg"]}</div></article>'
+    cards_list = []
+    for g in grid_guias:
+        gm = meta_guias.get(g["slug"], {"cat": "fundamentos", "cat_lbl": "Guía PvP", "nivel": "GUÍA", "tone": "blue", "svg": ""})
+        gmins = _calc_mins(g)
+        gq = h((g["titulo"] + " " + g["resumen"] + " " + gm["cat_lbl"]).lower())
+        cards_list.append(f'<a href="/guias/{h(g["slug"])}/" class="guia-card" data-guia-cat="{h(gm["cat"])}" data-guia-q="{gq}"><div class="guia-art tone-{h(gm["tone"])}">{gm["svg"]}</div><div class="guia-card-body"><div class="guia-card-top"><span>{h(gm["cat_lbl"])}</span><span>{h(gm["nivel"])} · {gmins} min</span></div><h3>{h(g["titulo"])}</h3><p>{h(g["resumen"])}</p><span class="guia-more">Leer guía →</span></div></a>')
+    guias_js = '<script>(()=>{const qEl=document.getElementById("guia-q"),emptyEl=document.getElementById("guia-empty"),pills=[...document.querySelectorAll("[data-gcat]")],items=[...document.querySelectorAll("[data-guia-cat]")];let cat="all";function run(){const q=((qEl&&qEl.value)||"").trim().toLowerCase();let vis=0;pills.forEach(p=>p.classList.toggle("is-active",p.dataset.gcat===cat));items.forEach(el=>{const ok=(cat==="all"||el.dataset.guiaCat===cat)&&(!q||(el.dataset.guia"||"").includes(q));el.hidden=!ok;if(ok)vis++;});if(emptyEl)emptyEl.hidden=vis>0;}pills.forEach(p=>p.addEventListener("click",()=>{cat=p.dataset.gcat||"all";run();}));if(qEl)qEl.addEventListener("input",run);})();</script>'
+    index_body = f'<section class="view guias-view"><a href="/" class="back">← Volver al inicio</a><h1>Guías y Estrategias de Pokémon GO PvP</h1><p class="sub">Aprende conceptos clave, mecánicas avanzadas, construcción de equipos, gestión de escudos y cómo mejorar en la Liga Combates GO.</p><div class="guias-bar"><div class="guias-pills" role="group" aria-label="Filtrar guías por categoría"><button type="button" class="guia-pill is-active" data-gcat="all">Todas</button><button type="button" class="guia-pill" data-gcat="fundamentos">Fundamentos</button><button type="button" class="guia-pill" data-gcat="combate">Combate y Equipos</button><button type="button" class="guia-pill" data-gcat="recursos">Copas y Herramientas</button></div><input type="search" id="guia-q" class="guia-search" placeholder="Buscar guías por palabra clave..." autocomplete="off"></div>{hero_html}<div class="guias-grid">{"".join(cards_list)}</div><p id="guia-empty" class="box mu" hidden style="margin-top:14px">No hay guías que coincidan con ese filtro. Prueba otra palabra clave o pulsa «Todas».</p><div class="box" style="margin-top:22px"><h3>Herramientas recomendadas</h3><p class="mu">Pon en práctica estas guías directamente con tus Pokémon:</p><div class="pills" style="margin-top:8px"><a href="/calculadora-iv/" class="btn-sm" style="text-decoration:none">Calculadora de Rango IV →</a><a href="/analizador-equipos/" class="btn-sm" style="text-decoration:none">Analizador de Equipos →</a><a href="/calculadora-tipos/" class="btn-sm" style="text-decoration:none">Calculadora de Tipos →</a></div></div>{guias_js}</section>'
     index_ld = {
         "@context": "https://schema.org",
         "@graph": [
