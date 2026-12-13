@@ -2254,18 +2254,17 @@ def _escribir_paginas_movimientos(
     base_url = f"{site_url.rstrip('/')}/"
     movs_url = f"{base_url}movimientos/"
     slugs_generados = []
+    q = chr(34)
     filas_indice_rapidos = []
     filas_indice_cargados = []
-
+    stats_rapidos = []
+    stats_cargados = []
     movs_filtrados = []
     conteo_nombres = {}
     for mid, mv in sorted(moves_idx.items()):
-        if not isinstance(mid, str) or not isinstance(mv, dict):
-            continue
-        if mid not in aprendidos:
-            continue
-        if mid in _MOVIMIENTOS_EXCLUIDOS or mid.startswith(("HIDDEN_POWER_", "AEGISLASH_CHARGE_")):
-            continue
+        if not isinstance(mid, str) or not isinstance(mv, dict): continue
+        if mid not in aprendidos: continue
+        if mid in _MOVIMIENTOS_EXCLUIDOS or mid.startswith(("HIDDEN_POWER_", "AEGISLASH_CHARGE_")): continue
         nom_en = str(mv.get("name") or mid)
         nom_es = limpiar_nombre_ataque(nom_en)
         energy_gain = int(mv.get("energyGain") or 0)
@@ -2274,7 +2273,6 @@ def _escribir_paginas_movimientos(
         clave_nom = (nom_es, es_rapido)
         conteo_nombres[clave_nom] = conteo_nombres.get(clave_nom, 0) + 1
         movs_filtrados.append((mid, mv, nom_en, nom_es, es_rapido))
-
     for mid, mv, nom_en, nom_es, es_rapido in movs_filtrados:
         slug = mid.lower().replace("_", "-")
         tipo = str(mv.get("type") or "normal").lower()
@@ -2289,97 +2287,52 @@ def _escribir_paginas_movimientos(
         buff_txt = _formatear_buffs_es(mv)
         duplicado_nombre = conteo_nombres.get((nom_es, es_rapido), 0) > 1
         nom_es_unq = f"{nom_es} [{tipo_es}]" if duplicado_nombre else nom_es
-
+        usos_raw = sorted(usos_por_mov_id.get(nom_es, []), key=lambda x: (x[1], x[0]))
+        top_pks, vistos_pk = [], set()
+        for _, _, _, base_sid, nombre_pk in usos_raw:
+            if base_sid not in vistos_pk:
+                vistos_pk.add(base_sid)
+                top_pks.append(nombre_pk)
+            if len(top_pks) >= 3: break
+        usos_resumen = ", ".join(top_pks) if top_pks else "Uso situacional / copas"
+        q_attr = h(f"{nom_es_unq} {nom_en} {tipo_es} {usos_resumen}".lower())
         if es_rapido:
             ept = round(energy_gain / turns, 2)
             dpt = round(power / turns, 2)
             metrica_extra = f"DPT: <strong>{dpt}</strong> · EPT: <strong>{ept}</strong>"
             energia_txt = f"+{energy_gain} energía"
-            filas_indice_rapidos.append(
-                f"<tr><td><a href=\"/movimientos/{h(slug)}/\"><strong>{h(nom_es_unq)}</strong></a> <span class=\"mu\">({h(nom_en)})</span></td>"
-                f"<td><span class=\"pill\"><i style=\"background:{h(tipo_clr)}\"></i>{h(tipo_es)}</span></td>"
-                f"<td>{power}</td><td>+{energy_gain}</td><td>{turns}</td><td>{ept}</td></tr>"
-            )
+            stats_rapidos.append((nom_es_unq, dpt, ept))
+            nota_rap = "Generación rápida" if ept >= 4.0 else ("Alto daño por turno" if dpt >= 3.5 else "Balanceado")
+            dpt_txt = f"{dpt:.2f}".replace(".", ",")
+            ept_txt = f"{ept:.2f}".replace(".", ",")
+            filas_indice_rapidos.append(f'<tr data-type={q}{h(tipo)}{q} data-q={q}{q_attr}{q} data-name={q}{h(nom_es_unq.lower())}{q} data-ept={q}{ept}{q} data-dpt={q}{dpt}{q} data-dmg={q}{power}{q} data-eng={q}{energy_gain}{q} data-turns={q}{turns}{q}><td><a href={q}/movimientos/{h(slug)}/{q}><strong>{h(nom_es_unq)}</strong></a> <span class={q}mu{q}>({h(nom_en)})</span></td><td><span class={q}pill{q}><i style={q}background:{h(tipo_clr)}{q}></i>{h(tipo_es)}</span></td><td class={q}num{q}>{turns} t</td><td class={q}num{q}>{power} D</td><td class={q}num{q}>{energy_gain} E</td><td class={q}num{q}>{dpt_txt}</td><td class={q}num{q}><strong>{ept_txt}</strong></td><td class={q}mv-users{q}>{h(usos_resumen)} · {h(nota_rap)}</td></tr>')
         else:
             dpe = round(power / energy_cost, 2) if energy_cost > 0 else 0
             metrica_extra = f"DPE (daño/energía): <strong>{dpe}</strong>"
             energia_txt = f"{energy_cost} energía"
-            filas_indice_cargados.append(
-                f"<tr><td><a href=\"/movimientos/{h(slug)}/\"><strong>{h(nom_es_unq)}</strong></a> <span class=\"mu\">({h(nom_en)})</span></td>"
-                f"<td><span class=\"pill\"><i style=\"background:{h(tipo_clr)}\"></i>{h(tipo_es)}</span></td>"
-                f"<td>{power}</td><td>{energy_cost}</td><td>{dpe}</td><td>{h(buff_txt)}</td></tr>"
-            )
-
-        usos = sorted(usos_por_mov_id.get(nom_es, []), key=lambda x: (x[1], x[0]))[:12]
-        usos_rows = []
-        for lg_k, rk, sid, base_sid, nombre_pk in usos:
-            lg_lbl = FORMATOS_ES.get(lg_k, lg_k)
-            pk_cell = (
-                f'<a href="/pokemon/{h(base_sid)}/">{h(nombre_pk)}</a>'
-                if base_sid in pokemon_slugs_set else h(nombre_pk)
-            )
-            usos_rows.append(f"<tr><td>{h(lg_lbl)}</td><td>#{rk}</td><td>{pk_cell}</td></tr>")
-
+            stats_cargados.append((nom_es_unq, dpe, energy_cost))
+            efecto_corto = buff_txt if buff_txt != "Sin efectos secundarios" else usos_resumen
+            dpe_txt = f"{dpe:.2f}".replace(".", ",")
+            filas_indice_cargados.append(f'<tr data-type={q}{h(tipo)}{q} data-q={q}{q_attr}{q} data-name={q}{h(nom_es_unq.lower())}{q} data-dpe={q}{dpe}{q} data-dmg={q}{power}{q} data-eng={q}{energy_cost}{q}><td><a href={q}/movimientos/{h(slug)}/{q}><strong>{h(nom_es_unq)}</strong></a> <span class={q}mu{q}>({h(nom_en)})</span></td><td><span class={q}pill{q}><i style={q}background:{h(tipo_clr)}{q}></i>{h(tipo_es)}</span></td><td class={q}num{q}>{power} D</td><td class={q}num{q}>{energy_cost} E</td><td class={q}num{q}><strong>{dpe_txt}</strong></td><td class={q}mv-users{q}>{h(efecto_corto)}</td></tr>')
+        usos_rows = [f'<tr><td>{h(FORMATOS_ES.get(lg_k, lg_k))}</td><td>#{rk}</td><td>' + (f'<a href={q}/pokemon/{h(base_sid)}/{q}>{h(nombre_pk)}</a>' if base_sid in pokemon_slugs_set else h(nombre_pk)) + '</td></tr>' for lg_k, rk, sid, base_sid, nombre_pk in usos_raw[:12]]
         canonical_url = f"{movs_url}{slug}/"
-        title_mv = f"{nom_es_unq} ({nom_en}) — {cat_label} PvP · VivreGO"
+        title_mv = f"{nom_es_unq} ({nom_en}) - {cat_label} PvP · VivreGO"
         desc_mv = f"{nom_es_unq} ({nom_en}) en Pokémon GO PvP: tipo {tipo_es}, {power} de daño, {energia_txt}, {turns} turno(s) y mejores Pokémon que lo usan."
-        body_mv = (
-            '<article class="view">'
-            '<a href="/movimientos/" class="back">← Todos los movimientos PvP</a>'
-            f'<h1>{h(nom_es_unq)} ({h(nom_en)})</h1>'
-            f'<div class="pills" style="margin-bottom:12px"><span class="pill"><i style="background:{h(tipo_clr)}"></i>{h(tipo_es)}</span><span class="tag">{h(cat_label)}</span></div>'
-            '<section class="box"><h2>Estadísticas en PvP</h2>'
-            f'<p>Daño base: <strong>{power}</strong> · Energía: <strong>{h(energia_txt)}</strong> · Duración: <strong>{turns}</strong> turno(s) ({turns * 0.5:g} s)</p>'
-            f'<p>{metrica_extra}</p>'
-            f'<p class="mu">Efectos de estado: <strong>{h(buff_txt)}</strong>.</p></section>'
-            + (
-                '<section class="box" style="margin-top:14px"><h2>Principales Pokémon que lo usan en PvP</h2>'
-                '<div class="tw"><table><thead><tr><th>Liga</th><th>Puesto</th><th>Pokémon</th></tr></thead>'
-                f'<tbody>{"".join(usos_rows)}</tbody></table></div></section>'
-                if usos_rows else '<section class="box" style="margin-top:14px"><h2>Uso en el meta</h2><p class="mu">Sin presencia destacada en el Top 150 de las ligas principales actuales.</p></section>'
-            )
-            + '</article>'
-        )
-        mv_ld = {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url},
-                {"@type": "ListItem", "position": 2, "name": "Movimientos PvP", "item": movs_url},
-                {"@type": "ListItem", "position": 3, "name": nom_es, "item": canonical_url},
-            ],
-        }
+        body_mv = f'<article class={q}view{q}><a href={q}/movimientos/{q} class={q}back{q}>← Todos los movimientos PvP</a><h1>{h(nom_es_unq)} ({h(nom_en)})</h1><div class={q}pills{q} style={q}margin-bottom:12px{q}><span class={q}pill{q}><i style={q}background:{h(tipo_clr)}{q}></i>{h(tipo_es)}</span><span class={q}tag{q}>{h(cat_label)}</span></div><section class={q}box{q}><h2>Estadísticas en PvP</h2><p>Daño base: <strong>{power}</strong> · Energía: <strong>{h(energia_txt)}</strong> · Duración: <strong>{turns}</strong> turno(s) ({turns * 0.5:g} s)</p><p>{metrica_extra}</p><p class={q}mu{q}>Efectos de estado: <strong>{h(buff_txt)}</strong>.</p></section>' + (f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Principales Pokémon que lo usan en PvP</h2><div class={q}tw{q}><table><thead><tr><th>Liga</th><th>Puesto</th><th>Pokémon</th></tr></thead><tbody>{''.join(usos_rows)}</tbody></table></div></section>' if usos_rows else f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Uso en el meta</h2><p class={q}mu{q}>Sin presencia destacada en el Top 150 de las ligas principales actuales.</p></section>') + '</article>'
+        mv_ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url}, {"@type": "ListItem", "position": 2, "name": "Movimientos PvP", "item": movs_url}, {"@type": "ListItem", "position": 3, "name": nom_es, "item": canonical_url}]}
         art_dir = mov_dir / slug
         art_dir.mkdir(parents=True, exist_ok=True)
-        (art_dir / "index.html").write_text(
-            _render_editorial_shell(
-                title=title_mv,
-                desc=desc_mv,
-                canonical_url=canonical_url,
-                css_href=f"../../assets/{css_name}",
-                json_ld_dict=mv_ld,
-                body_html=body_mv,
-                ts=ts,
-                licencia=licencia,
-                site_url=site_url,
-            ),
-            encoding="utf-8",
-        )
+        (art_dir / "index.html").write_text(_render_editorial_shell(title=title_mv, desc=desc_mv, canonical_url=canonical_url, css_href=f"../../assets/{css_name}", json_ld_dict=mv_ld, body_html=body_mv, ts=ts, licencia=licencia, site_url=site_url), encoding="utf-8")
         slugs_generados.append(slug)
-
-    idx_body = (
-        '<section class="view">'
-        '<a href="/" class="back">← Volver al inicio</a>'
-        '<h1>Movimientos PvP de Pokémon GO</h1>'
-        f'<p class="sub">Catálogo técnico con {len(slugs_generados)} ataques rápidos y cargados activos en Pokémon GO PvP: daño, energía, turnos, DPE/EPT y efectos de estado.</p>'
-        '<section class="box"><h2>Ataques rápidos</h2>'
-        '<div class="tw"><table><thead><tr><th>Movimiento</th><th>Tipo</th><th>Daño</th><th>Energía</th><th>Turnos</th><th>EPT</th></tr></thead>'
-        f'<tbody>{"".join(filas_indice_rapidos)}</tbody></table></div></section>'
-        '<section class="box" style="margin-top:14px"><h2>Ataques cargados</h2>'
-        '<div class="tw"><table><thead><tr><th>Movimiento</th><th>Tipo</th><th>Daño</th><th>Energía</th><th>DPE</th><th>Efecto</th></tr></thead>'
-        f'<tbody>{"".join(filas_indice_cargados)}</tbody></table></div></section>'
-        '</section>'
-    )
+    top_dpt = ", ".join(n for n, d, _ in sorted(stats_rapidos, key=lambda x: (-x[1], x[0])) if d >= 4.0)[:80] or "Dragoaliento, Contraataque"
+    top_ept = ", ".join(n for n, _, e in sorted(stats_rapidos, key=lambda x: (-x[2], x[0])) if e >= 4.5)[:80] or "Disparo Lodo, Picotazo Veneno"
+    top_dpe = ", ".join(n for n, dpe, _ in sorted(stats_cargados, key=lambda x: (-x[1], x[0])) if dpe >= 2.0)[:80] or "Hidrocañón, Planta Feroz"
+    avg_dpt_txt = f"{(sum(x[1] for x in stats_rapidos) / len(stats_rapidos)) if stats_rapidos else 0.0:.1f}".replace(".", ",")
+    avg_ept_txt = f"{(sum(x[2] for x in stats_rapidos) / len(stats_rapidos)) if stats_rapidos else 0.0:.1f}".replace(".", ",")
+    opts_tipos = ''.join(f'<option value={q}{h(tk)}{q}>{h(TIPOS_ES.get(tk, tk))}</option>' for tk in sorted(TIPOS_ES, key=lambda k: TIPOS_ES[k]))
+    chips_tipos = f'<button type={q}button{q} class={q}mv-chip is-active{q} data-mv-chip={q}{q}>Todos</button>' + ''.join(f'<button type={q}button{q} class={q}mv-chip{q} data-mv-chip={q}{h(tk)}{q}>{h(TIPOS_ES.get(tk, tk))}</button>' for tk in ("fighting", "ghost", "ground", "water", "fire", "dragon", "poison", "steel", "fairy"))
+    mv_script = "<script>(()=>{const qEl=document.getElementById('mv-q'),tEl=document.getElementById('mv-type'),sEl=document.getElementById('mv-sort'),tabs=[...document.querySelectorAll('[data-mv-tab]')],chips=[...document.querySelectorAll('[data-mv-chip]')],pFast=document.getElementById('mv-panel-fast'),pChg=document.getElementById('mv-panel-charged'),cFast=document.getElementById('mv-count-fast'),cChg=document.getElementById('mv-count-charged');let tab='fast';const sortOpts={fast:[['ept','EPT (Energía por turno)'],['dpt','DPT (Daño por turno)'],['dmg','Daño (D)'],['eng','Energía (E)'],['turns','Turnos (menor primero)'],['name','Nombre (A-Z)']],charged:[['dpe','DPE (Daño por energía)'],['dmg','Daño (D)'],['eng','Energía (E) (menor primero)'],['name','Nombre (A-Z)']]};function fillSort(){const cur=sEl.value;sEl.innerHTML=sortOpts[tab].map(([v,l])=>`<option value=${q}${v}${q}>${l}</option>`).join('');if(sortOpts[tab].some(([v])=>v===cur))sEl.value=cur;}function apply(){const q=(qEl.value||'').trim().toLowerCase(),tp=tEl.value,sk=sEl.value;chips.forEach(c=>c.classList.toggle('is-active',c.dataset.mvChip===tp));[['fast',pFast,cFast],['charged',pChg,cChg]].forEach(([k,panel,cntEl])=>{const tb=panel.querySelector('tbody'),rows=[...tb.querySelectorAll('tr')];let vis=0;rows.forEach(r=>{const ok=(!tp||r.dataset.type===tp)&&(!q||(r.dataset.q||'').includes(q));r.hidden=!ok;if(ok)vis++;});rows.sort((a,b)=>{if(sk==='name')return (a.dataset.name||'').localeCompare(b.dataset.name||'');if(sk==='turns'||(k==='charged'&&sk==='eng'))return Number(a.dataset[sk]||0)-Number(b.dataset[sk]||0);return Number(b.dataset[sk]||0)-Number(a.dataset[sk]||0);});rows.forEach(r=>tb.appendChild(r));cntEl.textContent=`${vis} movimientos`;});}tabs.forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.mvTab;tabs.forEach(x=>x.classList.toggle('is-active',x===b));pFast.hidden=tab!=='fast';pChg.hidden=tab!=='charged';fillSort();apply();}));chips.forEach(c=>c.addEventListener('click',()=>{tEl.value=c.dataset.mvChip;apply()}));[qEl,tEl,sEl].forEach(el=>el.addEventListener('input',apply));fillSort();apply();})();</script>"
+    idx_body = f'<section class={q}view{q}><a href={q}/{q} class={q}back{q}>← Volver al inicio</a><h1>Movimientos PvP - Pokémon GO</h1><p class={q}sub{q}>Consulta estadísticas detalladas de {len(slugs_generados)} ataques rápidos y cargados en combates de Entrenador: daño, energía, turnos, DPT, EPT, DPE y efectos secundarios.</p><div class={q}mv-layout{q}><div class={q}mv-main{q}><div class={q}mv-tabs{q} role={q}tablist{q} aria-label={q}Categoría de movimiento{q}><button type={q}button{q} class={q}mv-tab is-active{q} data-mv-tab={q}fast{q}><strong>Ataques Rápidos</strong><span id={q}mv-count-fast{q}>{len(filas_indice_rapidos)} movimientos</span></button><button type={q}button{q} class={q}mv-tab{q} data-mv-tab={q}charged{q}><strong>Ataques Cargados</strong><span id={q}mv-count-charged{q}>{len(filas_indice_cargados)} movimientos</span></button></div><div class={q}mv-controls{q}><div class={q}mv-ctrl-row{q}><label class={q}mv-fld{q}>Buscar movimiento<input type={q}search{q} id={q}mv-q{q} placeholder={q}Filtrar por nombre (ej. Garra Umbría, Hidrocañón)...{q} autocomplete={q}off{q}></label><label class={q}mv-fld{q}>Tipo<select id={q}mv-type{q}><option value={q}{q}>Todos los tipos</option>{opts_tipos}</select></label><label class={q}mv-fld{q}>Ordenar por<select id={q}mv-sort{q}></select></label></div><div class={q}mv-chips{q}>{chips_tipos}</div></div><section id={q}mv-panel-fast{q} class={q}box mv-table-box{q}><div class={q}tw{q}><table class={q}mv-table{q}><thead><tr><th>Movimiento</th><th>Tipo</th><th class={q}num{q}>Turnos</th><th class={q}num{q}>Daño (D)</th><th class={q}num{q}>Energía (E)</th><th class={q}num{q}>DPT (Daño/t)</th><th class={q}num{q}>EPT (Energía/t)</th><th>Usuarios clave / Notas</th></tr></thead><tbody>{''.join(filas_indice_rapidos)}</tbody></table></div></section><section id={q}mv-panel-charged{q} class={q}box mv-table-box{q} hidden><div class={q}tw{q}><table class={q}mv-table{q}><thead><tr><th>Movimiento</th><th>Tipo</th><th class={q}num{q}>Daño (D)</th><th class={q}num{q}>Energía (E)</th><th class={q}num{q}>DPE (Daño/E)</th><th>Efecto / Usuarios clave</th></tr></thead><tbody>{''.join(filas_indice_cargados)}</tbody></table></div></section><details class={q}box{q} style={q}margin-top:14px{q}><summary><strong>Explicación de términos (DPT, EPT, DPE, Turnos)</strong></summary><ul><li><strong>Turnos (t):</strong> Cada turno en combates PvP dura <code>0,5 segundos</code>. Un ataque de 2 turnos dura 1,0 s.</li><li><strong>DPT (Daño por turno):</strong> Daño base dividido entre los turnos del ataque rápido.</li><li><strong>EPT (Energía por turno):</strong> Energía generada por turno; valores ≥ 4,0 EPT cargan movimientos rápidamente.</li><li><strong>DPE (Daño por energía):</strong> Eficiencia de un ataque cargado (daño dividido entre su coste de energía).</li></ul></details></div><aside class={q}box mv-aside{q}><h2>Resumen de Métricas PvP</h2><h3>Valores óptimos</h3><ul><li><strong>Alto daño (DPT ≥ 4,0):</strong> {h(top_dpt)}</li><li><strong>Alta energía (EPT ≥ 4,5):</strong> {h(top_ept)}</li><li><strong>Alta eficiencia (DPE ≥ 2,0):</strong> {h(top_dpe)}</li><li><strong>Promedio rápidos:</strong> {avg_dpt_txt} DPT / {avg_ept_txt} EPT</li></ul></aside></div>{mv_script}</section>'
     idx_ld = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
