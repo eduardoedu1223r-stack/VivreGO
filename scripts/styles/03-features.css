@@ -658,7 +658,7 @@ main:has(.mv-view),.wrap:has(.mv-view){max-width:none!important;width:100%!impor
 .ct-item:last-child{padding-bottom:0;border-bottom:none}
 .ct-badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:.71rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
 .ct-buff{background:color-mix(in srgb,var(--green) 16%,var(--bg));color:var(--green);border:1px solid color-mix(in srgb,var(--green) 35%,transparent)}
-.ct-nerf{background:color-mix(in srgb,#ef4444 16%,var(--bg));color:#f87171;border:1px solid color-mix(in srgb,#ef4444 35%,transparent)}
+.ct-nerf{background:color-mix(in srgb,#dc2626 14%,var(--bg));color:#991b1b;border:1px solid color-mix(in srgb,#dc2626 32%,transparent)}[data-theme="dark"] .ct-nerf{background:color-mix(in srgb,#ef4444 18%,var(--bg));color:#fca5a5;border-color:color-mix(in srgb,#ef4444 38%,transparent)}
 .ct-adj{background:color-mix(in srgb,var(--blue) 16%,var(--bg));color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent)}
 .ct-cups{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .ct-cup-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;font-size:.8rem;font-weight:600;text-decoration:none;background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent)}
