@@ -1620,8 +1620,7 @@ function team(){
         <div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h3>${esc(p.n)}</h3></div>
         ${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}
       </div>
-      <div class="eq-card-z2"><div class="pills">${p.t.map(tpill).join("")}</div>${costBadge}${tagsHtml(p)}</div>
-      <div class="eq-card-z3"><span class="tag ok">${esc(er.primaryRole)}</span><span class="eq-rhythm">${esc(eptTxt)}</span></div>
+      <div class="eq-card-z2"><div class="pills">${p.t.map(tpill).join("")}${costBadge}${tagsHtml(p)}</div><span class="tag ok">${esc(er.primaryRole)}</span></div>
       <div class="eq-card-z4">
         <div class="eq-move-line"><span class="eq-move-head">${p.f?eqTypeSvg(p.f.t):""}<span class="tm-lbl">Rápido:</span></span>${fastSel}</div>
         <div class="eq-move-line"><span class="eq-move-head">${p.m[0]?eqTypeSvg(p.m[0].t):""}<span class="tm-lbl">Cargados:</span></span><div class="eq-charged-wrap">${chargedSel}</div></div>
@@ -1691,15 +1690,12 @@ function team(){
   const shList=T.filter(p=>p.i.endsWith("_shadow"));
 
   const energyPanelHtml=renderTeamEnergyPanel(T);
-  const summaryGrid=`<div class="team-summary eq-bento eq-bento-a">
-    <div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3>${covBarHtml}${covGridHtml}<p style="margin-top:8px"><strong>Ataques rápidos:</strong> ${covFast.length}/18 (${L(covFast)||"ninguno"}).</p><p><strong>Ataques cargados:</strong> ${covCharged.length}/18 (${L(covCharged)||"ninguno"}).</p><p>${resAll.length?"Tipos que resisten todos tus cargados: <strong>"+L(resAll)+"</strong>.":"Ningún tipo puro resiste todos tus cargados."}</p>${resDual.length?"<p>Combinaciones dobles: <strong>"+resDual.join(", ")+"</strong>.</p>":""}</div>
-    <div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p><strong>Debilidades compartidas:</strong></p><div class="pills" style="margin:6px 0">${wkPills||'<span class="mu">Sin debilidades compartidas.</span>'}</div>${wk.length?`<div class="pills" style="margin:6px 0">${wk.map(t=>`<button type="button" class="btn-sm" data-open-threat-type="${esc(t)}">Analizar amenaza ${esc(TN[t]||t)} →</button>`).join("")}</div>`:""}<p>${dbl.length?"Debilidades dobles: <strong>"+dbl.join(", ")+"</strong>.":"Sin debilidades dobles (×2,56)."}</p><p style="margin-top:6px"><strong>Resistencias compartidas:</strong></p><div class="pills" style="margin:4px 0">${resPills||'<span class="mu">Sin resistencias compartidas.</span>'}</div></div>
-  </div>
-  <div class="team-summary eq-bento eq-bento-b">
-    ${energyPanelHtml}
-    <div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">${structureLbl}</span></h3>${rolesBody}${safeSwapNote}</div>
-    <div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span>${eqIconDust} Polvos Estelares</span><strong>${fmt(cost)}${noCost?" *":""}</strong></div><div class="eq-cost-row"><span>${eqIconXl} Pokémon con Caramelos XL</span><strong>${xlList.length} de 3</strong></div><div class="eq-cost-row"><span>${eqIconShadow} Pokémon Oscuros</span><strong>${shList.length} de 3${shList.length?" (+20 %)":" "}</strong></div></div></div>
-  </div>`;
+  const legList=T.flatMap(p=>[p.f,...p.m].filter(m=>m&&m.lg).map(m=>m.n));
+  const eqIconLegacy='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  const synTag=wk.length===0?'<span class="tag ok">Sinergia Sólida</span>':(wk.length===1?'<span class="tag">Sinergia ABB</span>':'<span class="tag gold">Revisar núcleo</span>');
+  const wkBtns=wk.map(t=>'<button type="button" class="btn-sm" data-open-threat-type="'+esc(t)+'">Analizar amenaza '+esc(TN[t]||t)+' →</button>').join('');
+  const legSub=legList.length?'<span class="eq-cost-sub">('+esc(legList.slice(0,2).join(', '))+(legList.length>2?'…':'')+')</span>':'';
+  const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
 
   const threats=analyzeTeamThreats1v1(T,list).slice(0,8);
   const unansweredCount=threats.filter(t=>t.unanswered).length;
@@ -1736,7 +1732,7 @@ function team(){
   }
   const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
 
-  o.innerHTML=`${dexErrHtml}${shareBarHtml}<div class="three eq-trio-grid">${memberCards}</div>${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
+  o.innerHTML=`${dexErrHtml}<div class="three eq-trio-grid">${memberCards}</div>${shareBarHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
   const threatsMount=$("team-threats-mount");
   if(threatsMount){

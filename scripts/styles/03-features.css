@@ -528,3 +528,25 @@ main.wrap:has(> #view-iv:not([hidden])) p.sub{max-width:none}
 .iv-lvl-bar input[type=range]:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.24);box-shadow:0 0 0 5px rgba(59,130,246,.22)}
 .iv-lvl-bar input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue);border:2px solid var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:grab;transition:transform .14s cubic-bezier(.22,1,.36,1)}
 .iv-lvl-bar input[type=range]:active::-moz-range-thumb{cursor:grabbing;transform:scale(1.24)}
+
+main.wrap:has(> #view-equipo:not([hidden])) h1,main.wrap:has(> #view-equipo:not([hidden])) p.sub{max-width:none}
+#view-equipo .eq-controls{background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 14px;gap:10px 12px}
+#view-equipo .eq-controls .ctl{margin:0}
+#view-equipo .eq-controls .fld{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.9rem}
+.eq-trio-card{border-top-width:1px;padding:16px 18px;gap:10px}
+.eq-card-z2{justify-content:space-between}
+.eq-card-z4{gap:7px;padding-top:10px}
+.eq-move-line{grid-template-columns:78px minmax(0,1fr);gap:6px}
+.eq-move-line .tm-move-sel{font-size:.82rem;padding:4px 8px;border-radius:8px}
+.eq-bento-a,.eq-bento-b{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eq-bento .box{padding:18px 20px;border-radius:14px}
+.eq-bento h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:1.05rem}
+.eq-cost-rows{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.eq-cost-row{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 8px;gap:6px;background:transparent;border:0}
+.eq-cost-ico{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);color:var(--blue)}
+.eq-cost-lbl{font-size:.76rem;color:var(--muted);line-height:1.25}
+.eq-cost-val{font-size:.95rem;font-weight:800;color:var(--ink)}
+.eq-cost-sub{font-size:.74rem;color:var(--muted)}
+.eq-energy-box{margin:0 0 16px}
+@media (max-width:1099px){.eq-bento-a,.eq-bento-b{grid-template-columns:1fr}.eq-cost-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.eq-cost-rows{grid-template-columns:1fr}}
