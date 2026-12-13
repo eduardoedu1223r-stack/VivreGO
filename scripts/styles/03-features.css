@@ -598,7 +598,7 @@ main:has(.mv-view),.wrap:has(.mv-view){max-width:none!important;width:100%!impor
 .mv-table th,.mv-table td{padding:9px 10px!important;vertical-align:middle}
 .mv-table .num{white-space:nowrap}
 /* Rediseno editorial guias */
-.guias-view .sub{max-width:none}
+.guias-view .sub{max-width:100%!important;width:100%}
 .guias-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:18px 0}
 .guias-pills{display:flex;flex-wrap:wrap;gap:8px}
 .guia-pill{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:999px;font:600 .88rem/1.2 inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
