@@ -118,10 +118,10 @@ def render_cambios_temporada(cfg_path, ligas_construidas, moves_idx, extra_leagu
     nerfs_html = f'<ul class="ct-list">{"".join(nerf_items)}</ul>' if nerf_items else '<p class="mu">Sin reducciones (nerfs) de estadísticas registradas frente a la línea base actual.</p>'
     adj_card = f'<section class="ct-card" data-ct-cat="buff"><h3>Reajustes técnicos de ataques</h3><ul class="ct-list">{"".join(adj_items)}</ul></section>' if adj_items else ""
 
-    active_cups = [meta for meta in extra_leagues_meta.values() if isinstance(meta, dict) and meta.get("active")]
+    active_cups = [meta for sl, meta in extra_leagues_meta.items() if isinstance(meta, dict) and meta.get("active") and not any(k in sl for k in ("euic","laic","naic","worlds","championship"))]
     if active_cups:
         chips = "".join(f'<a href="/{h(c["url"])}" class="ct-cup-chip">{h(c["label"])}</a>' for c in active_cups[:6])
-        cups_desc = " · ".join(f'{c["label"]} ({c["capTxt"]})' for c in active_cups[:4])
+        cups_desc = " · ".join(c["label"] for c in active_cups[:4])
         cups_html = f'<div class="ct-cups">{chips}</div><p class="mu">Rotación activa disponible en rankings y simulador: {h(cups_desc)}. Consulta elegibilidad y mejores equipos en cada copa.</p>'
     else:
         cups_html = '<p class="mu">Actualmente están activas las ligas principales (Súper 1500 PC, Ultra 2500 PC y Master sin límite).</p>'
@@ -144,9 +144,7 @@ def render_cambios_temporada(cfg_path, ligas_construidas, moves_idx, extra_leagu
         f'<div class="ct-season-pill"><span>Estado del meta:</span> <strong>Sincronizado con PvPoke ({h(ts[:10])})</strong></div>'
         '<div class="ct-bar"><div class="ct-pills" role="group" aria-label="Filtrar cambios de temporada"><button type="button" class="ct-pill is-active" data-ct-filter="all">Todos</button><button type="button" class="ct-pill ct-pill-buff" data-ct-filter="buff">Mejoras (Buffs)</button><button type="button" class="ct-pill ct-pill-nerf" data-ct-filter="nerf">Reducciones (Nerfs)</button><button type="button" class="ct-pill" data-ct-filter="meta">Impacto en el Meta</button><button type="button" class="ct-pill" data-ct-filter="ligas">Rotación de Ligas</button></div><input type="search" id="ct-q" class="ct-search" placeholder="Buscar movimiento o Pokémon afectado..." autocomplete="off"></div>'
         '<div class="ct-layout"><div class="ct-col-main"><h2 class="ct-col-h">Ajustes de Movimientos (Balance PvP)</h2>'
-        f'<section class="ct-card" data-ct-cat="buff"><h3>Mejoras de ataques (Buffs)</h3>{buffs_html}</section>'
-        f'<section class="ct-card" data-ct-cat="nerf"><h3>Reducciones de ataques (Nerfs)</h3>{nerfs_html}</section>{adj_card}'
-        f'<section class="ct-card" data-ct-cat="meta"><h3>Variaciones por Liga (Top 200)</h3>{liga_html}</section></div>'
+        + (f'<section class="ct-card" data-ct-cat="buff"><h3>Mejoras de ataques (Buffs)</h3>{buffs_html}</section><section class="ct-card" data-ct-cat="nerf"><h3>Reducciones de ataques (Nerfs)</h3>{nerfs_html}</section>{adj_card}<section class="ct-card" data-ct-cat="meta"><h3>Variaciones por Liga (Top 200)</h3>{liga_html}</section>' if (buff_items or nerf_items or adj_items) else f'<section class="ct-card" data-ct-cat="meta"><h3>Variaciones por Liga (Top 200)</h3>{liga_html}</section><section class="ct-card" data-ct-cat="buff"><h3>Ajustes de ataques (Buffs y Nerfs)</h3><p class="mu">Sin cambios de daño, energía o duración registrados frente a la línea base actual.</p></section>') + '</div>'
         '<aside class="ct-col-side"><h2 class="ct-col-h">Resumen de Temporada</h2><section class="ct-card" data-ct-cat="ligas"><h3>Reinicio de Rango GBL</h3><ul class="ct-list"><li class="ct-item" data-ct-q="liga combates go reinicio rango 1 elo 3000 leyenda">• <strong>Liga Combates GO</strong><br><span class="mu">Reinicio a Rango 1, reajuste de ELO (3.000 Leyenda), recompensas por fin de temporada y acceso a <a href="/calculadora-iv/">Calculadora IV</a>.</span></li></ul></section>'
         f'<section class="ct-card" data-ct-cat="ligas"><h3>Nuevas Copas Temáticas</h3>{cups_html}</section>'
         f'<section class="ct-card" data-ct-cat="meta"><h3>Impacto en el Meta</h3>{impact_html}</section></aside></div>'
