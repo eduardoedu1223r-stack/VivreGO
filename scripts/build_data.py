@@ -1983,13 +1983,17 @@ def _escribir_paginas_pokemon(
     # Ordenar de más corto a más largo para que el slug canónico (ej. 'swalot') gane sobre alias internos (ej. 'swalotm')
     candidatos_canonicos.sort(key=lambda c: (c[0], c[1]))
     huellas_vistas = set()
-    slugs_validos = {c[1] for c in candidatos_canonicos}
-
-    for _, sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella in candidatos_canonicos:
+    candidatos_filtrados = []
+    for cand in candidatos_canonicos:
+        _, sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella = cand
         if not _tiene_forma_diferenciada(sid, pk_gm):
             if huella in huellas_vistas:
                 continue
             huellas_vistas.add(huella)
+        candidatos_filtrados.append(cand)
+    slugs_validos = {c[1] for c in candidatos_filtrados}
+
+    for _, sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella in candidatos_filtrados:
         nombre_es = nombre_especie(sid, pk_gm.get("speciesName") or sid)
         coste_2 = pk_gm.get("thirdMoveCost")
         candy_2 = pk_gm.get("thirdMoveCandy")
