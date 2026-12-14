@@ -1584,7 +1584,7 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
             cand = dist_dir / sub
             ok_dest = cand.is_file() or (cand / "index.html").is_file()
         if not ok_dest:
-            errs.append(f"dist/{origen_h}: enlace interno roto {sq}{href_ruta}{sq}.")
+            errs.append(f"dist/{origen_h}: enlace interno roto '{href_ruta}'.")
 
     for archivo_dist in sorted(dist_dir.rglob("*")):
         if not archivo_dist.is_file():

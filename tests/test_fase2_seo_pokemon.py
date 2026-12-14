@@ -76,7 +76,7 @@ class Fase2SeoPokemonTests(unittest.TestCase):
 
         # Verificar que al menos una especie con variante Oscura incluya la sección integrada
         shadow_integrated = any(
-            "Variante Oscura (Shadow)" in (pk_dir / s / "index.html").read_text(encoding="utf-8")
+            'data-pk-panel="shadow"' in (pk_dir / s / "index.html").read_text(encoding="utf-8")
             for s in slugs[:40]
             if (pk_dir / s / "index.html").is_file()
         )

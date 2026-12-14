@@ -1983,6 +1983,7 @@ def _escribir_paginas_pokemon(
     # Ordenar de más corto a más largo para que el slug canónico (ej. 'swalot') gane sobre alias internos (ej. 'swalotm')
     candidatos_canonicos.sort(key=lambda c: (c[0], c[1]))
     huellas_vistas = set()
+    slugs_validos = {c[1] for c in candidatos_canonicos}
 
     for _, sid, pk_gm, ap_list, tipos_pk, ba, bd, bh, huella in candidatos_canonicos:
         if not _tiene_forma_diferenciada(sid, pk_gm):
@@ -2000,157 +2001,12 @@ def _escribir_paginas_pokemon(
         else:
             coste_txt = "No disponible"
 
-        tipos_pills = "".join(
-            f'<span class="pill"><i style="background:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))}</span>'
-            for t in tipos_pk
-        )
-
-        # Tabla IV Rango #1 para 500, 1500, 2500 y Master
-        iv_rows = []
-        for cap_lbl, cap_val in (("Copa Chica (500 PC)", 500), ("Liga Súper (1500 PC)", 1500), ("Liga Ultra (2500 PC)", 2500), ("Liga Master (Nv. 50)", 10000)):
-            r1 = _calcular_rango1_completo((ba, bd, bh), cap_val, top=50, min_iv=0)
-            if not r1:
-                iv_rows.append(f"<tr><td>{h(cap_lbl)}</td><td colspan='3'>Supera límite de PC a nv. 1</td></tr>")
-            else:
-                iv_rows.append(
-                    f"<tr><td>{h(cap_lbl)}</td><td><strong>{r1['a']}/{r1['d']}/{r1['h']}</strong></td><td>Nv. {r1['l']}</td><td>{r1['cp']} PC</td></tr>"
-                )
-
-        # Ataques recomendados por liga (forma normal + variante Oscura consolidada)
-        lg_rows = []
-        for lg_key, rk, item in sorted(ap_list, key=lambda x: (x[1], x[0]))[:8]:
-            lg_label = FORMATOS_ES.get(lg_key) or (extra_leagues_meta.get(lg_key, {}).get("label")) or lg_key
-            f_mv = item.get("f") or {}
-            f_leg = ' <span class="pill-legacy">Legacy</span>' if f_mv.get("x") else ""
-            m_list = item.get("m") or []
-            c_txt = ", ".join(
-                f"{h(m.get('n', ''))}{' <span class=\"pill-legacy\">Legacy</span>' if m.get('x') else ''}"
-                for m in m_list
-            )
-            sc_gen = (item.get("sc") or {}).get("general", "–")
-            lg_rows.append(
-                f"<tr><td>{h(lg_label)}</td><td>#{rk} ({h(str(sc_gen))})</td><td>{h(f_mv.get('n', ''))}{f_leg}</td><td>{c_txt}</td></tr>"
-            )
-
-        shadow_list = apariciones_shadow.get(sid, [])
-        shadow_html = ""
-        if shadow_list:
-            sh_sid = shadow_list[0][0]
-            sh_rows = []
-            for _, lg_key, rk, item in sorted(shadow_list, key=lambda x: (x[2], x[1]))[:6]:
-                lg_label = FORMATOS_ES.get(lg_key) or (extra_leagues_meta.get(lg_key, {}).get("label")) or lg_key
-                f_mv = item.get("f") or {}
-                m_list = item.get("m") or []
-                c_txt = ", ".join(h(m.get("n", "")) for m in m_list)
-                sc_gen = (item.get("sc") or {}).get("general", "–")
-                sh_rows.append(
-                    f"<tr><td>{h(lg_label)}</td><td>#{rk} ({h(str(sc_gen))})</td><td>{h(f_mv.get('n', ''))}</td><td>{c_txt}</td></tr>"
-                )
-            shadow_html = (
-                '<section class="box" style="margin-top:14px"><h2>Variante Oscura (Shadow)</h2>'
-                '<p class="mu">Consolidada en esta ficha canónica (+20 % daño y −20 % defensa efectiva, +20 % coste de polvos).</p>'
-                '<div class="pills" style="margin-bottom:10px">'
-                f'<a href="/calculadora-iv/?pokemon={h(sh_sid)}" class="btn-sm" style="text-decoration:none">Calcular IV Oscuro →</a>'
-                f'<a href="/analizador-equipos/?add={h(sh_sid)}" class="btn-sm" style="text-decoration:none">Añadir Oscuro al Analizador →</a>'
-                '</div>'
-                '<div class="tw"><table><thead><tr><th>Formato</th><th>Puesto Oscuro</th><th>Rápido</th><th>Cargados</th></tr></thead>'
-                f'<tbody>{"".join(sh_rows)}</tbody></table></div></section>'
-            )
-
-        # Tabla determinista de Conteo de Básicos (1.º, 2.º y 3.º lanzamiento)
-        elite_moves_pk = {
-            str(m).strip()
-            for m in list(pk_gm.get("eliteMoves") or []) + list(pk_gm.get("legacyMoves") or [])
-            if m
-        }
-        fast_pool = [moves_idx[m] for m in (pk_gm.get("fastMoves") or []) if m in moves_idx]
-        charged_pool = [moves_idx[m] for m in (pk_gm.get("chargedMoves") or []) if m in moves_idx]
-        count_rows = []
-        for fm in fast_pool[:4]:
-            g = fm.get("energyGain") or 0
-            cd = fm.get("cooldown")
-            u = max(1, round(float(cd) / 500.0)) if isinstance(cd, (int, float)) and cd > 0 else 1
-            fm_id = str(fm.get("moveId") or "")
-            fm_nom = limpiar_nombre_ataque(fm.get("name") or fm_id)
-            fm_leg = ' <span class="pill-legacy">MT Élite / Legacy</span>' if (fm.get("legacy") or fm_id in elite_moves_pk) else ""
-            for cm in charged_pool[:5]:
-                e = cm.get("energy") or 0
-                cm_id = str(cm.get("moveId") or "")
-                cm_nom = limpiar_nombre_ataque(cm.get("name") or cm_id)
-                cm_leg = ' <span class="pill-legacy">MT Élite / Legacy</span>' if (cm.get("legacy") or cm_id in elite_moves_pk) else ""
-                throws = calcular_conteo_basicos(g, e, u, throws=3)
-                if not throws:
-                    continue
-                t_cells = "".join(f"<td>{t['basicos']} ({t['turnos']}t)</td>" for t in throws)
-                count_rows.append(
-                    f"<tr><td>{h(fm_nom)}{fm_leg} (+{g}E, {u}t)</td><td>{h(cm_nom)}{cm_leg} ({e}E)</td>{t_cells}</tr>"
-                )
-
-        # Counters disponibles en rankings (omitir sin error si la especie #201+ no los trae)
-        counters_html = ""
-        best_mu = None
-        for lg_key, rk, item in sorted(ap_list, key=lambda x: (x[1], x[0])):
-            mu_map = item.get("mu") if isinstance(item, dict) else None
-            if isinstance(mu_map, dict) and mu_map:
-                best_mu = (lg_key, mu_map)
-                break
-        if best_mu:
-            mu_lg, mu_map = best_mu
-            mu_lg_lbl = FORMATOS_ES.get(mu_lg) or (extra_leagues_meta.get(mu_lg, {}).get("label")) or mu_lg
-            top_counters = sorted(
-                ((opp, int(rt)) for opp, rt in mu_map.items() if isinstance(rt, (int, float)) and int(rt) < 500),
-                key=lambda x: x[1],
-            )[:5]
-            if top_counters:
-                c_items = "".join(
-                    f"<li><strong>{h(nombre_especie(opp, opp))}</strong> (valoración 1v1: {rt})</li>"
-                    for opp, rt in top_counters
-                )
-                counters_html = (
-                    f'<section class="box" style="margin-top:14px"><h2>Principales counters ({h(mu_lg_lbl)})</h2>'
-                    '<p class="mu">Enfrentamientos 1v1 desfavorables registrados en los datos de ranking de PvPoke.</p>'
-                    f'<ul>{c_items}</ul></section>'
-                )
-
+        from pokemon_view import render_ficha_pokemon
         art_dir = pokemon_dir / sid
         art_dir.mkdir(parents=True, exist_ok=True)
         canonical_url = f"{base_url}pokemon/{sid}/"
         desc_pk = f"Ficha PvP de {nombre_es} en Pokémon GO: IV óptimos Rango 1, mejores ataques por liga y conteo exacto de básicos."
-        body_html = (
-            '<article class="view">'
-            '<a href="/liga-super/" class="back">← Volver a Rankings</a>'
-            f'<h1>{h(nombre_es)} — Ficha PvP Pokémon GO</h1>'
-            f'<div class="pills" style="margin-bottom:10px">{tipos_pills}</div>'
-            '<div class="pills" style="margin-bottom:14px">'
-            f'<a href="/calculadora-iv/?pokemon={h(sid)}" class="btn-sm" style="text-decoration:none">Calcular IV en Calculadora →</a>'
-            f'<a href="/analizador-equipos/?add={h(sid)}" class="btn-sm" style="text-decoration:none">Añadir al Analizador de Equipos →</a>'
-            '</div>'
-            '<section class="box"><h2>Estadísticas base y coste</h2>'
-            f'<p>Ataque base: <strong>{ba}</strong> · Defensa base: <strong>{bd}</strong> · PS base: <strong>{bh}</strong></p>'
-            f'<p class="mu">Desbloquear 2.º ataque cargado: <strong>{h(coste_txt)}</strong>.</p></section>'
-            '<section class="box" style="margin-top:14px"><h2>IV óptimos Rango #1 por liga</h2>'
-            '<div class="tw"><table><thead><tr><th>Liga</th><th>IV #1</th><th>Nivel</th><th>PC</th></tr></thead>'
-            f'<tbody>{"".join(iv_rows)}</tbody></table></div></section>'
-            '<section class="box" style="margin-top:14px"><h2>Ataques recomendados por formato</h2>'
-            + (
-                '<div class="tw"><table><thead><tr><th>Formato</th><th>Puesto</th><th>Rápido</th><th>Cargados</th></tr></thead>'
-                f'<tbody>{"".join(lg_rows)}</tbody></table></div></section>'
-                if lg_rows else '<p class="mu">Destaca principalmente en su variante Oscura (ver sección inferior).</p></section>'
-            )
-            + shadow_html
-            + counters_html
-            + (
-                '<section class="box" style="margin-top:14px"><h2>Conteo de básicos (tope 100 de energía)</h2>'
-                '<p class="mu">Básicos necesarios y turnos para el 1.º, 2.º y 3.º lanzamiento arrastrando energía sobrante.</p>'
-                '<div class="tw"><table><thead><tr><th>Rápido</th><th>Cargado</th><th>1.º</th><th>2.º</th><th>3.º</th></tr></thead>'
-                f'<tbody>{"".join(count_rows)}</tbody></table></div></section>'
-                if count_rows else ""
-            )
-            + '<section class="box" style="margin-top:14px"><h2>Guías relacionadas</h2>'
-            + '<p class="mu">Aprende cómo interpretar los IV Rango #1, gestionar escudos y armar equipos competitivos en PvP.</p>'
-            + '<div class="pills"><a href="/guias/" class="btn-sm" style="text-decoration:none">Explorar Guías PvP →</a></div></section>'
-            + '</article>'
-        )
+        body_html = render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt, ap_list, apariciones_shadow.get(sid, []), moves_idx, extra_leagues_meta, TIPOS_ES, TIPOS_COLOR, FORMATOS_ES, nombre_especie, limpiar_nombre_ataque, _calcular_rango1_completo, slugs_validos)
         pk_ld = {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
