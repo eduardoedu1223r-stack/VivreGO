@@ -285,19 +285,71 @@ function handleCopyLink(btn,urlBuilder,defaultLabel="Copiar enlace"){
     },2000));
   });
 }
+function resolveStableMoveId(mv){
+  if(!mv)return"";
+  if(typeof mv==="string"){
+    const clean=mv.trim();
+    const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+    if(mvMap[clean])return clean;
+    const hit=Object.entries(mvMap).find(([,v])=>v&&v.n===clean);
+    return hit?hit[0]:"";
+  }
+  if(typeof mv==="object"){
+    if(typeof mv.id==="string"&&mv.id.trim())return mv.id.trim();
+    if(typeof mv.n==="string"&&mv.n.trim())return resolveStableMoveId(mv.n);
+  }
+  return"";
+}
+function encodeTeamMovesParam(T){
+  if(!Array.isArray(T)||T.length!==3||!T.some(p=>p&&p._customMoves))return"";
+  const slots=T.map(p=>{
+    const fId=resolveStableMoveId(p.f);
+    const c0Id=Array.isArray(p.m)&&p.m[0]?resolveStableMoveId(p.m[0]):"";
+    const c1Id=Array.isArray(p.m)&&p.m[1]?resolveStableMoveId(p.m[1]):"";
+    return `${fId}.${c0Id}.${c1Id}`;
+  });
+  return slots.some(s=>s!=="..")?`v1:${slots.join(",")}`:"";
+}
+function parseAndApplySharedMoves(spIds,movesParam){
+  TEAM_MOVE_OVERRIDES=[{},{},{}];
+  if(typeof movesParam!=="string"||!movesParam.trim()||!Array.isArray(spIds)||spIds.length!==3)return;
+  const parts=movesParam.trim().replace(/^v1:/i,"").split(",");
+  if(parts.length!==3)return;
+  const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  parts.forEach((slotStr,slot)=>{
+    const sid=typeof normSpeciesId==="function"?normSpeciesId(spIds[slot]):String(spIds[slot]||"").trim().toLowerCase();
+    const pool=getSpeciesMovePoolFromDex(sid);
+    const [fRaw="",c0Raw="",c1Raw=""]=slotStr.split(".");
+    const ov={};
+    const validMv=(id,list)=>{
+      const k=String(id||"").trim().toUpperCase();
+      if(!k)return"";
+      if(list.length)return list.some(m=>m.id===k)?k:"";
+      return mvMap[k]?k:"";
+    };
+    const fOk=validMv(fRaw,pool.fast),c0Ok=validMv(c0Raw,pool.charged),c1Ok=validMv(c1Raw,pool.charged);
+    if(fOk)ov.f=fOk;
+    if(c0Ok)ov.c0=c0Ok;
+    if(c1Ok)ov.c1=c1Ok;
+    TEAM_MOVE_OVERRIDES[slot]=ov;
+  });
+}
 function buildTeamShareUrl(){
   const lg=$("tleague").value;
   const resolved=TEAM_SEL.map((val,slot)=>val!=null?resolveTeamSlotItem(lg,val):null).filter(Boolean);
   const T=resolved.map((r,slot)=>getTeamMonWithMoves(r.mon,slot)).filter(Boolean);
   if(T.length<3||new Set(T.map(p=>p.i)).size<3)return"";
   const slugs=T.map(p=>p.i).join(",");
+  const movesEncoded=encodeTeamMovesParam(T);
+  const movesParam=movesEncoded?`&moves=${encodeURIComponent(movesEncoded)}`:"";
   if(typeof location!=="undefined"&&(location.protocol==="http:"||location.protocol==="https:")){
     const origin=location.origin&&location.origin!=="null"?location.origin:"https://vivrego.eduardoedu1223r.workers.dev";
     const lgParam=lg&&lg!=="super"?`&league=${encodeURIComponent(lg)}`:"";
-    return `${origin}/analizador-equipos/?team=${slugs}${lgParam}`;
+    return `${origin}/analizador-equipos/?team=${slugs}${lgParam}${movesParam}`;
   }
   const baseUrl=location.href.split("#")[0];
-  return `${baseUrl}#equipo=${lg}:${slugs}`;
+  const hashMoves=movesEncoded?`?moves=${encodeURIComponent(movesEncoded)}`:"";
+  return `${baseUrl}#equipo=${lg}:${slugs}${hashMoves}`;
 }
 function rrect(ctx,x,y,w,h,r){
   const rad=Math.min(r,w/2,h/2);

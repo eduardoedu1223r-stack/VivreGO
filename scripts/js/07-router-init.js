@@ -113,7 +113,7 @@ function route(){
         const lgMatch=Object.keys(LEAGUES).find(k=>k.toLowerCase()===lgRaw);
         const spIds=spec.slice(colon+1).split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
         if(lgMatch&&spIds.length===3){
-          sharedTeamSpec={lg:lgMatch,ids:spIds};
+          sharedTeamSpec={lg:lgMatch,ids:spIds,moves:queryParams.moves||""};
         }else{
           invalidSharedLink=true;
         }
@@ -176,7 +176,7 @@ function route(){
       const qLg=String(spParams.league||"super").trim().toLowerCase();
       if(qIds.length===3&&new Set(qIds).size===3){
         const matchedLg=Object.keys(LEAGUES).find(k=>k.toLowerCase()===qLg)||"super";
-        sharedTeamSpec={lg:matchedLg,ids:qIds};
+        sharedTeamSpec={lg:matchedLg,ids:qIds,moves:spParams.moves||""};
       }else{
         invalidSharedLink=true;
       }
@@ -193,12 +193,12 @@ function route(){
       const lg=sharedTeamSpec.lg;
       syncTeamSelector(lg);
       if(LEAGUE_STATE[lg]==="ready"&&Array.isArray(DATA[lg])){
-        applySharedTeamIds(lg,sharedTeamSpec.ids);
+        applySharedTeamIds(lg,sharedTeamSpec.ids,null,sharedTeamSpec.moves);
       }else{
         $("res").innerHTML='<p class="mu" style="margin-top:0">Cargando datos de la liga para verificar el equipo compartido...</p>';
         ensureLeague(lg).then(list=>{
           if($("tleague").value!==lg)return;
-          applySharedTeamIds(lg,sharedTeamSpec.ids,list);
+          applySharedTeamIds(lg,sharedTeamSpec.ids,list,sharedTeamSpec.moves);
         }).catch(()=>{
           if($("tleague").value===lg)team();
         });
@@ -292,7 +292,11 @@ function route(){
   window.scrollTo(0,0);
 }
 
-function applySharedTeamIds(lg,spIds,listArg=null){
+function applySharedTeamIds(lg,spIds,listArg=null,movesSpec=""){
+  if(typeof parseAndApplySharedMoves==="function")parseAndApplySharedMoves(spIds,movesSpec);
+  if(movesSpec&&typeof ensureGlobalSearchData==="function"&&((typeof MOVES_META!=="object"||!MOVES_META||!Object.keys(MOVES_META).length)||(typeof DEX_STATE!=="undefined"&&DEX_STATE!=="ready"))){
+    ensureGlobalSearchData().then(()=>{if($("tleague")&&$("tleague").value===lg&&typeof parseAndApplySharedMoves==="function"){parseAndApplySharedMoves(spIds,movesSpec);team();}}).catch(()=>{});
+  }
   const list=Array.isArray(listArg)?listArg:(DATA[lg]||[]);
   const leagueName=(LEAGUES[lg]&&LEAGUES[lg].label)||lg;
   const matchedIndices=[];
