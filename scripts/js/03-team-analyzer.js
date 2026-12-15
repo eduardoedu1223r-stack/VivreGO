@@ -669,39 +669,90 @@ function getMatchupRating(attMon,defMon){
   }
   return null;
 }
-function evaluate1v1Outcome(myMon,threatMon){
-  const r=getMatchupRating(myMon,threatMon);
-  if(r!==null){
-    return{rating:r,wins:r>500,loses:r<500,source:"pvpoke",isHeuristic:false};
+function resolveLeagueSimStats(mon,lg){
+  if(!mon)return null;
+  const sid=String(mon.i||"");
+  const isShadow=sid.endsWith("_shadow");
+  const st=getBaseStatsForSpecies(sid);
+  if(!st)return null;
+  const lim=typeof LEAGUES!=="undefined"&&LEAGUES[lg]&&LEAGUES[lg].cpLimit?LEAGUES[lg].cpLimit:1500;
+  const topLvl=Number(mon.l)>50?51:50;
+  let ivA=4,ivD=14,ivH=14,mult=null;
+  if(lim>=10000){
+    ivA=15;ivD=15;ivH=15;
+    const lvl=Number.isFinite(Number(mon.l))?Number(mon.l):topLvl;
+    mult=typeof cpm==="function"?cpm(lvl):(lvl>=51?0.8453:0.84029999);
+  }else if(typeof league==="function"&&typeof cpm==="function"){
+    const r=league([st.a,st.d,st.h],lim,[0,15,15],topLvl,0);
+    if(r&&r.best&&Array.isArray(r.best.iv)&&Number.isFinite(r.best.l)){[ivA,ivD,ivH]=r.best.iv;mult=cpm(r.best.l);}
   }
-  const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
-  const customMoves=Boolean(myMon&&myMon._customMoves);
-  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:customMoves?"heuristica_custom":"heuristica",isHeuristic:true,customMoves};
+  if(!Number.isFinite(mult)||mult<=0){
+    const denom=Math.max(1,(st.a+ivA)*Math.sqrt(Math.max(1,(st.d+ivD)*(st.h+ivH))));
+    mult=Math.max(0.094,Math.min(0.84029999,Math.sqrt((lim*10)/denom)));
+  }
+  return{atk:(st.a+ivA)*mult*(isShadow?1.2:1.0),def:(st.d+ivD)*mult*(isShadow?0.8333333:1.0),hp:Math.max(10,Math.floor((st.h+ivH)*mult))};
+}
+function calcGoMoveDamage(move,attMon,defMon,attStats,defStats){
+  const pow=Number(move&&move.p);
+  if(!Number.isFinite(pow)||pow<=0)return 1;
+  const mType=move&&move.t?move.t:"normal";
+  const stab=Array.isArray(attMon&&attMon.t)&&attMon.t.includes(mType)?1.2:1.0;
+  const eff=typeof mx==="function"?mx(mType,(defMon&&defMon.t)||[]):1.0;
+  return Math.floor(0.5*pow*(attStats.atk/Math.max(1,defStats.def))*stab*eff)+1;
+}
+function simulate1v1Matchup(attMon,defMon,lg){
+  const activeLg=lg||(typeof $==="function"&&$("tleague")?$("tleague").value:"super");
+  const stA=resolveLeagueSimStats(attMon,activeLg),stB=resolveLeagueSimStats(defMon,activeLg);
+  const fA=attMon&&attMon.f?attMon.f:null,fB=defMon&&defMon.f?defMon.f:null;
+  if(!(stA&&stB&&fA&&fB&&Number.isFinite(Number(fA.p))&&Number.isFinite(Number(fB.p)))){
+    const net=pairScore(attMon,defMon)-pairScore(defMon,attMon);
+    return{rating:Math.max(0,Math.min(1000,Math.round(500+net*55))),net,usedPhysics:false};
+  }
+  const prep=(mon,opp,s1,s2)=>{
+    const f=mon.f,fTurns=Math.max(1,Math.round(Number(f.u)||1)),fEnergy=Math.max(1,Number(f.g)||1),fDmg=calcGoMoveDamage(f,mon,opp,s1,s2);
+    const ch=(Array.isArray(mon.m)?mon.m:[]).filter(c=>c&&Number.isFinite(Number(c.e))&&Number(c.e)>0).map(c=>{const e=Number(c.e),d=calcGoMoveDamage(c,mon,opp,s1,s2);return{energy:e,dmg:d,dpe:d/e};});
+    return{fTurns,fEnergy,fDmg,bestCharged:[...ch].sort((x,y)=>y.dpe-x.dpe||x.energy-y.energy)[0]||null,baitCharged:[...ch].sort((x,y)=>x.energy-y.energy||y.dpe-x.dpe)[0]||null};
+  };
+  const mA=prep(attMon,defMon,stA,stB),mB=prep(defMon,attMon,stB,stA);
+  let hpA=stA.hp,hpB=stB.hp,enA=0,enB=0,shA=1,shB=1,cdA=0,cdB=0;
+  const pick=(m,en,sh)=>!m.bestCharged?null:(sh>0&&m.baitCharged&&en>=m.baitCharged.energy&&(en<m.bestCharged.energy||m.baitCharged.energy<m.bestCharged.energy)?m.baitCharged:(en>=m.bestCharged.energy?m.bestCharged:(m.baitCharged&&en>=m.baitCharged.energy?m.baitCharged:null)));
+  for(let t=0;t<360&&hpA>0&&hpB>0;t++){
+    const aR=cdA===0,bR=cdB===0,cA=aR?pick(mA,enA,shB):null,cB=bR?pick(mB,enB,shA):null;
+    if(cA||cB){
+      const a1=cA&&(!cB||stA.atk>=stB.atk);
+      const go=isA=>{if(isA&&cA&&hpA>0&&hpB>0){enA-=cA.energy;if(shB>0){shB--;hpB-=1;}else hpB-=cA.dmg;cdA=1;}else if(!isA&&cB&&hpA>0&&hpB>0){enB-=cB.energy;if(shA>0){shA--;hpA-=1;}else hpA-=cB.dmg;cdB=1;}};
+      if(a1){go(true);go(false);}else{go(false);go(true);}
+      if(aR&&!cA){hpB-=mA.fDmg;enA=Math.min(100,enA+mA.fEnergy);cdA=mA.fTurns;}
+      if(bR&&!cB){hpA-=mB.fDmg;enB=Math.min(100,enB+mB.fEnergy);cdB=mB.fTurns;}
+    }else{
+      if(aR){hpB-=mA.fDmg;enA=Math.min(100,enA+mA.fEnergy);cdA=mA.fTurns;}
+      if(bR){hpA-=mB.fDmg;enB=Math.min(100,enB+mB.fEnergy);cdB=mB.fTurns;}
+    }
+    if(cdA>0)cdA--;if(cdB>0)cdB--;
+  }
+  hpA=Math.max(0,hpA);hpB=Math.max(0,hpB);let rating=500;
+  if(hpA>0&&hpB<=0)rating=Math.min(1000,Math.max(501,500+Math.round((hpA/stA.hp)*500)));
+  else if(hpB>0&&hpA<=0)rating=Math.max(0,Math.min(499,500-Math.round((hpB/stB.hp)*500)));
+  else if(hpA!==hpB)rating=Math.max(0,Math.min(1000,Math.round(500+((hpA/stA.hp)-(hpB/stB.hp))*500)));
+  return{rating,net:(rating-500)/55,usedPhysics:true};
+}
+function evaluate1v1Outcome(myMon,threatMon,lg){
+  const r=getMatchupRating(myMon,threatMon);
+  if(r!==null)return{rating:r,wins:r>500,loses:r<500,source:"pvpoke",isHeuristic:false,customMoves:false};
+  const sim=simulate1v1Matchup(myMon,threatMon,lg),customMoves=Boolean(myMon&&myMon._customMoves);
+  return{rating:sim.rating,net:sim.net,wins:sim.rating>500,loses:sim.rating<500,source:customMoves?"heuristica_custom":"heuristica",isHeuristic:true,customMoves,usedPhysics:sim.usedPhysics};
 }
 const TEAM_THREAT_TOP_N=30;
 const TEAM_SUGGEST_TOP_M=100;
-function analyzeTeamThreats1v1(T,list){
+function analyzeTeamThreats1v1(T,list,lg){
   if(!Array.isArray(T)||!Array.isArray(list))return[];
   const chosenIds=new Set(T.map(p=>p.i));
-  const res=list.slice(0,TEAM_THREAT_TOP_N)
-    .map((p,idx)=>({p,rk:idx+1}))
-    .filter(({p})=>!chosenIds.has(p.i))
-    .map(({p,rk})=>{
-      const typeInfo=analyzeThreat(p,rk,T);
-      const outcomes=T.map(myMon=>({myMon,...evaluate1v1Outcome(myMon,p)}));
-      const winners=outcomes.filter(o=>o.wins);
-      const losers=outcomes.filter(o=>o.loses);
-      const unanswered=winners.length===0&&losers.length>0;
-      const usedPvpoke=outcomes.some(o=>o.source==="pvpoke");
-      return{
-        ...typeInfo,
-        outcomes,
-        winners,
-        losers,
-        unanswered,
-        usedPvpoke
-      };
-    })
+  const res=list.slice(0,TEAM_THREAT_TOP_N).map((p,idx)=>({p,rk:idx+1})).filter(({p})=>!chosenIds.has(p.i)).map(({p,rk})=>{
+    const typeInfo=analyzeThreat(p,rk,T),outcomes=T.map(myMon=>({myMon,...evaluate1v1Outcome(myMon,p,lg)}));
+    const winners=outcomes.filter(o=>o.wins),losers=outcomes.filter(o=>o.loses),unanswered=winners.length===0&&losers.length>0;
+    const usedPvpoke=outcomes.some(o=>o.source==="pvpoke"),hasHeuristic=outcomes.some(o=>o.isHeuristic);
+    return{...typeInfo,outcomes,winners,losers,unanswered,usedPvpoke,hasHeuristic,isMixed:usedPvpoke&&hasHeuristic};
+  })
     .filter(item=>item.unanswered||item.losers.length>=2||item.dblHits>=1||(item.threatMoves.length>0&&item.hitMembers.length>=2))
     .sort((a,b)=>(Number(b.unanswered)-Number(a.unanswered))||(b.losers.length-a.losers.length)||(a.winners.length-b.winners.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
   return res;
@@ -1187,7 +1238,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     introHtml=`<p style="margin-bottom:6px">Sugerencias personalizadas del Top ${metaTop.length} para acompañar a ${baseNames} (se añadirá en el hueco <strong>Pokémon ${freeSlotNum}</strong>):</p>`+strategyDesc+threatHtml;
   }
 
-  const threats1v1=isCompleteTrio?analyzeTeamThreats1v1(T,list):[];
+  const threats1v1=isCompleteTrio?analyzeTeamThreats1v1(T,list,lg):[];
 
   const candHtml=candidates.length
     ?`<div class="sug-list">${candidates.map(c=>{
@@ -1752,7 +1803,7 @@ function team(){
       domEl("strong",{text:`Análisis de amenazas 1v1 del Top ${TEAM_THREAT_TOP_N} (${threats.length})`}),
       unansweredCount>0?domEl("span",{className:"tag red",style:{marginLeft:"8px"},text:`${unansweredCount} sin respuesta (0/3)`}):null
     );
-    const intro=domEl("p",{className:"mu","data-testid":"team-scope-note",text:`Análisis de amenazas evaluado sobre el Top ${TEAM_THREAT_TOP_N} del formato; sugerencias de reemplazo calculadas hasta el Top ${TEAM_SUGGEST_TOP_M}. Los cruces con datos de PvPoke (rating > 500 = victoria; < 500 = derrota) se etiquetan como «Simulación PvPoke»; los cruces sin dato precalculado muestran una «Estimación heurística» basada en tipos y movimientos (no garantiza victoria).`});
+    const intro=domEl("p",{className:"mu","data-testid":"team-scope-note",text:`Análisis de amenazas evaluado sobre el Top ${TEAM_THREAT_TOP_N} del formato; sugerencias de reemplazo calculadas hasta el Top ${TEAM_SUGGEST_TOP_M}. Los cruces con datos de PvPoke (>500 victoria / <500 derrota) se marcan como «Simulación PvPoke»; al editar ataques se recalcula un duelo 1-1 por estadísticas y daño («Set modificado (simulación aprox.)» o «Mixto: PvPoke + set editado» cuando conviven ambos).`});
     det.appendChild(sum);
     det.appendChild(intro);
     if(!threats.length){
@@ -1760,35 +1811,14 @@ function team(){
     }else{
       const listWrap=domEl("div",{className:"threat-list"});
       threats.forEach(item=>{
-        const isPvp=Boolean(item.usedPvpoke);
+        const isMixed=Boolean(item.isMixed||(item.usedPvpoke&&item.hasHeuristic));
+        const isPurePvp=Boolean(item.usedPvpoke&&!isMixed);
         const hasCustom=Array.isArray(item.outcomes)&&item.outcomes.some(o=>o.customMoves);
-        const winNames=item.winners.map(w=>w.rating!=null?`${w.myMon.n} (${w.rating})`:`${w.myMon.n} (estimación)`);
-        const loseNames=item.losers.map(l=>l.rating!=null?`${l.myMon.n} (${l.rating})`:`${l.myMon.n} (estimación)`);
-        const sourceBadge=domEl("span",{
-          className:isPvp?"tag ok":"tag gold",
-          "data-testid":"threat-source-badge",
-          text:isPvp?"Simulación PvPoke":(hasCustom?"Set modificado (heurística)":"Estimación heurística")
-        });
-        const statusBadge=item.unanswered
-          ?domEl("span",{className:"tag red",text:isPvp?"Sin respuesta (0 respuestas)":"Sin respuesta estimada (0/3)"})
-          :domEl("span",{className:"tag gold",text:isPvp?`${item.winners.length}/3 le ganan`:`Ventaja estimada (${item.winners.length}/3)`});
-        const itemEl=domEl("div",{
-          className:item.unanswered?"threat-item is-unanswered":"threat-item",
-          "data-testid":"threat-item",
-          "data-source":isPvp?"pvpoke":"heuristica"
-        },
-          domEl("div",{className:"threat-top"},
-            domEl("div",{className:"pills"},
-              domEl("span",{className:"tm-rk",text:`#${item.rk}`}),
-              domEl("strong",{text:item.p.n}),
-              domEl("span",{className:"mu",style:{margin:"0"},text:`(${tn(item.p.t)})`}),
-              sourceBadge
-            ),
-            statusBadge
-          ),
-          domEl("p",{className:"mu",style:{margin:"0"},text:`${isPvp?"Le ganan (>500)":"Ventaja estimada (heurística)"}: ${winNames.length?winNames.join(", "):"ninguno"}`}),
-          domEl("p",{className:"mu",style:{margin:"0"},text:`${isPvp?"Pierden (<500)":"Desventaja estimada (heurística)"}: ${loseNames.length?loseNames.join(", "):"ninguno"}`})
-        );
+        const fmtOutcome=o=>o.source==="pvpoke"?(isPurePvp?`${o.myMon.n} (${o.rating})`:`${o.myMon.n} (${o.rating} PvPoke)`):`${o.myMon.n} (~${o.rating} aprox.)`;
+        const winNames=item.winners.map(fmtOutcome),loseNames=item.losers.map(fmtOutcome);
+        const sourceBadge=domEl("span",{className:isPurePvp?"tag ok":"tag gold","data-testid":"threat-source-badge",text:isMixed?"Mixto: PvPoke + set editado":(isPurePvp?"Simulación PvPoke":(hasCustom?"Set modificado (simulación aprox.)":"Estimación heurística"))});
+        const statusBadge=item.unanswered?domEl("span",{className:"tag red",text:isPurePvp?"Sin respuesta (0 respuestas)":"Sin respuesta estimada (0/3)"}):domEl("span",{className:"tag gold",text:isPurePvp?`${item.winners.length}/3 le ganan`:`Ventaja estimada (${item.winners.length}/3)`});
+        const itemEl=domEl("div",{className:item.unanswered?"threat-item is-unanswered":"threat-item","data-testid":"threat-item","data-source":isMixed?"mixto":(isPurePvp?"pvpoke":"heuristica")},domEl("div",{className:"threat-top"},domEl("div",{className:"pills"},domEl("span",{className:"tm-rk",text:`#${item.rk}`}),domEl("strong",{text:item.p.n}),domEl("span",{className:"mu",style:{margin:"0"},text:`(${tn(item.p.t)})`}),sourceBadge),statusBadge),domEl("p",{className:"mu",style:{margin:"0"},text:`${isPurePvp?"Le ganan (>500)":"Le ganan"}: ${winNames.length?winNames.join(", "):"ninguno"}`}),domEl("p",{className:"mu",style:{margin:"0"},text:`${isPurePvp?"Pierden (<500)":"Pierden"}: ${loseNames.length?loseNames.join(", "):"ninguno"}`}));
         listWrap.appendChild(itemEl);
       });
       det.appendChild(listWrap);

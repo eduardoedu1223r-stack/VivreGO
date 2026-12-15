@@ -202,8 +202,39 @@ test("Cambiar movimientos invalida mu precalculado en ambos sentidos (1.1)", () 
   assert.equal(api.getMatchupRating(modified, venusaur), null);
   assert.equal(api.getMatchupRating(venusaur, modified), null);
   const outcome = api.evaluate1v1Outcome(modified, venusaur);
-  assert.equal(outcome.rating, null);
+  assert.equal(typeof outcome.rating, "number");
+  assert.ok(outcome.rating >= 0 && outcome.rating <= 1000);
+  assert.equal(outcome.source, "heuristica_custom");
   assert.equal(outcome.customMoves, true);
+});
+
+test("Simulación 1-1 por estadísticas y daño recalcula ganador y etiqueta estado mixto", () => {
+  const { api } = createTeamHarness();
+  const baseA = {
+    i: "charizard", n: "Charizard", t: ["fire", "flying"],
+    f: { n: "Giro Fuego", t: "fire", p: 13, g: 10, u: 3 },
+    m: [{ n: "Anillo Ígneo", t: "fire", p: 110, e: 50 }],
+    mu: { registeel: 720 }
+  };
+  const allyB = {
+    i: "altaria", n: "Altaria", t: ["dragon", "flying"],
+    f: { n: "Dragoaliento", t: "dragon", p: 4, g: 3, u: 1 },
+    m: [{ n: "Ataque Aéreo", t: "flying", p: 75, e: 50 }],
+    mu: { registeel: 430 }
+  };
+  const registeel = {
+    i: "registeel", n: "Registeel", t: ["steel"],
+    f: { n: "Fijar Blanco", t: "steel", p: 1, g: 5, u: 1 },
+    m: [{ n: "Cañón Foco", t: "steel", p: 110, e: 70 }]
+  };
+  api.setMoveOverrides({ 0: { f: "Pistola Agua" } });
+  const modA = api.getTeamMonWithMoves(baseA, 0);
+  const allyC = { i: "azumarill", n: "Azumarill", t: ["water", "fairy"], f: { n: "Burbuja", t: "water", p: 7, g: 11, u: 3 }, m: [{ n: "Carantoña", t: "fairy", p: 90, e: 60 }], mu: { registeel: 390 } };
+  const threats = api.analyzeTeamThreats1v1([modA, allyB, allyC], [registeel], "super");
+  assert.equal(threats.length, 1);
+  assert.equal(threats[0].isMixed, true);
+  assert.equal(threats[0].usedPvpoke, true);
+  assert.equal(threats[0].hasHeuristic, true);
 });
 
 test("analyzeTeamThreats1v1 no colisiona entre rankings de igual longitud y mismo #1 (1.2)", () => {
