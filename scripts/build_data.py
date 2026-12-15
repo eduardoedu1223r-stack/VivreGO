@@ -1341,6 +1341,7 @@ def construir_dex(gamemaster):
         vistos.add(sid)
         fast_pool = [m for m in (pk.get("fastMoves") or []) if isinstance(m, str) and m.strip()]
         charged_pool = [m for m in (pk.get("chargedMoves") or []) if isinstance(m, str) and m.strip()]
+        legacy_pool = sorted({str(m).strip() for m in list(pk.get("eliteMoves") or []) + list(pk.get("legacyMoves") or []) if isinstance(m, str) and m.strip()})
         tipos_norm = [
             t.strip().lower()
             for t in tipos_pk
@@ -1354,7 +1355,7 @@ def construir_dex(gamemaster):
             int(atk),
             int(defense),
             int(sta),
-            [fast_pool, charged_pool],
+            [fast_pool, charged_pool, legacy_pool],
             tipos_norm,
             nombre_en,
         ])

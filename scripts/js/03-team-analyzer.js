@@ -1274,10 +1274,13 @@ function getSpeciesMovePoolFromDex(speciesId){
   const row=DEX.find(r=>Array.isArray(r)&&r[0]===speciesId);
   if(!row||!Array.isArray(row[5]))return{fast:[],charged:[]};
   const mvMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  const legacySet=new Set(Array.isArray(row[5][2])?row[5][2]:[]);
   const toMoveObj=mid=>{
     if(typeof mid!=="string"||!mid)return null;
     const info=mvMap[mid];
-    return info?Object.assign({id:mid},info):null;
+    if(!info)return null;
+    const isLeg=Boolean(info.x||info.legacy||info.lg||legacySet.has(mid));
+    return Object.assign({id:mid,x:isLeg},info);
   };
   const fast=(Array.isArray(row[5][0])?row[5][0]:[]).map(toMoveObj).filter(Boolean);
   const charged=(Array.isArray(row[5][1])?row[5][1]:[]).map(toMoveObj).filter(Boolean);
@@ -1611,11 +1614,11 @@ function team(){
     const eptTxt=`${er.ept.toFixed(1).replace(".",",")} E/t`+(er.turnsToFirst>0?` · 1.º en ${er.turnsToFirst}t`:"");
     const costBadge=(p.c!=null&&p.c>50000)?'<span class="tag">'+(p.c/1000)+'k</span>':"";
     const pool=getSpeciesMovePoolFromDex(p.i);
-    const fastSel=pool.fast.length>1
-      ?`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="f" aria-label="Ataque rápido de ${esc(p.n)}">${pool.fast.map(m=>`<option value="${esc(m.n)}"${p.f&&m.n===p.f.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`
+    const baseLegacyNames=new Set([p.f,...p.m].filter(m=>m&&(m.x||m.lg)).map(m=>m.n));const isLegacyOpt=m=>Boolean(m&&(m.x||m.lg||baseLegacyNames.has(m.n)));const fastSel=pool.fast.length>1
+      ?`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="f" aria-label="Ataque rápido de ${esc(p.n)}">${pool.fast.map(m=>`<option value="${esc(m.n)}"${p.f&&m.n===p.f.n?" selected":""}>${esc(m.n)}${isLegacyOpt(m)?" *":""}</option>`).join("")}</select>`
       :pill(p.f);
     const chargedSel=pool.charged.length>1&&p.m.length
-      ?p.m.map((cm,cIdx)=>`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="c${cIdx}" aria-label="Ataque cargado ${cIdx+1} de ${esc(p.n)}">${pool.charged.map(m=>`<option value="${esc(m.n)}"${cm&&m.n===cm.n?" selected":""}>${esc(m.n)}</option>`).join("")}</select>`).join("")
+      ?p.m.map((cm,cIdx)=>`<select class="tm-move-sel" data-team-move="${slotPos}" data-move-kind="c${cIdx}" aria-label="Ataque cargado ${cIdx+1} de ${esc(p.n)}">${pool.charged.map(m=>`<option value="${esc(m.n)}"${cm&&m.n===cm.n?" selected":""}>${esc(m.n)}${isLegacyOpt(m)?" *":""}</option>`).join("")}</select>`).join("")
       :p.m.map(pill).join("");
     return `<article class="box eq-trio-card">
       <div class="eq-card-z1">
@@ -1671,11 +1674,17 @@ function team(){
   const structureLbl=wk.length===1?"Sinergia ABB":"Balanceado";
   let rolesBody="";
   if(hasCompleteRoles){
+    const leadMon=bestPerm?T[bestPerm[0]]:rLead.p;
+    const switchMon=bestPerm?T[bestPerm[1]]:(safeSwapBest?safeSwapBest.p:rSwitch.p);
+    const closerMon=bestPerm?T[bestPerm[2]]:rCloser.p;
+    const leadVal=leadMon&&leadMon.sc&&leadMon.sc.inicios!=null?leadMon.sc.inicios:rLead.val;
+    const switchVal=switchMon&&switchMon.sc&&switchMon.sc.cambios!=null?switchMon.sc.cambios:(safeSwapBest?safeSwapBest.swScore:rSwitch.val);
+    const closerVal=closerMon&&closerMon.sc&&closerMon.sc.cerradores!=null?closerMon.sc.cerradores:rCloser.val;
     rolesBody=`<ul class="eq-role-list">
-      <li>${eqIconRole}<span><strong>Inicio (Lead):</strong> ${esc(rLead.p.n)} (${esc(String(rLead.val))})</span></li>
-      <li class="is-safe-win">${eqIconRole}<span><strong>Cambio seguro (Safe Swap):</strong> ${esc(safeSwapBest?safeSwapBest.p.n:rSwitch.p.n)} (${esc(String(safeSwapBest?safeSwapBest.swScore:rSwitch.val))})</span></li>
-      <li>${eqIconRole}<span><strong>Cerrador (Closer):</strong> ${esc(rCloser.p.n)} (${esc(String(rCloser.val))})</span></li>
-    </ul>${hasOverlap&&bestPerm?`<p class="mu" style="margin:6px 0 0">Orden sugerido: Inicio <strong>${esc(T[bestPerm[0]].n)}</strong> · Cambio <strong>${esc(T[bestPerm[1]].n)}</strong> · Cerrador <strong>${esc(T[bestPerm[2]].n)}</strong>.</p>`:""}`;
+      <li>${eqIconRole}<span><strong>Inicio (Lead):</strong> ${esc(leadMon.n)} (${esc(String(leadVal))})</span></li>
+      <li class="is-safe-win">${eqIconRole}<span><strong>Cambio seguro (Safe Swap):</strong> ${esc(switchMon.n)} (${esc(String(switchVal))})</span></li>
+      <li>${eqIconRole}<span><strong>Cerrador (Closer):</strong> ${esc(closerMon.n)} (${esc(String(closerVal))})</span></li>
+    </ul>`;
   }else{
     const est=estimateHeuristicRoles(T);
     if(est){
@@ -1692,7 +1701,7 @@ function team(){
   const shList=T.filter(p=>p.i.endsWith("_shadow"));
 
   const energyPanelHtml=renderTeamEnergyPanel(T);
-  const legList=T.flatMap(p=>[p.f,...p.m].filter(m=>m&&m.lg).map(m=>m.n));
+  const legList=T.flatMap(p=>[p.f,...p.m].filter(m=>m&&(m.x||m.lg)).map(m=>m.n));
   const eqIconLegacy='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
   const synTag=wk.length===0?'<span class="tag ok">Sinergia Sólida</span>':(wk.length===1?'<span class="tag">Sinergia ABB</span>':'<span class="tag gold">Revisar núcleo</span>');
   const wkBtns=wk.map(t=>'<button type="button" class="btn-sm" data-open-threat-type="'+esc(t)+'">Analizar amenaza '+esc(TN[t]||t)+' →</button>').join('');
