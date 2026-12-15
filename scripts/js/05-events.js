@@ -391,7 +391,7 @@ function formatKeyHourSlot(ev){
   return d[s.getDay()]+" "+s.getDate()+" · "+String(s.getHours()).padStart(2,"0")+":"+String(s.getMinutes()).padStart(2,"0");
 }
 function pickHeroEvent(now){
-  const a=sortedActiveEvents(now);
+  const a=sortedActiveEvents(now).filter(x=>eventEstado(x.ev)==="confirmado");
   return a.find(x=>Boolean(x.ev.destacado)&&!isFullDayEvent(x.ev))||a.find(x=>now>=x.s&&Boolean(x.ev.destacado))||null;
 }
 function formatHeroCountdown(sec){

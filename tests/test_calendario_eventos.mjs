@@ -37,7 +37,7 @@ function createEventsHarness(events = []) {
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
-    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, render, news, tick };`,
+    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, pickHeroEvent, render, news, tick };`,
     ctx,
     { filename: "scripts/js/05-events.js" }
   );
@@ -112,4 +112,33 @@ test("Renderizado y ordenamiento seguro ante eventos con datos incompletos (sin 
   const posAnterior = nodes.evs.innerHTML.indexOf("Evento anterior");
   const posSinDesc = nodes.evs.innerHTML.indexOf("Evento sin descripción");
   assert.ok(posAnterior < posSinDesc, "Debe ordenar cronológicamente por fecha de inicio");
+});
+
+test("pickHeroEvent y tick ignoran eventos destacados provisionales y usan solo confirmados (2.1)", () => {
+  const now = new Date(2026, 11, 20, 10, 0, 0);
+  const evProvisional = {
+    titulo: "Día de la Comunidad Provisional",
+    tipo: "comunidad",
+    inicio: "2026-12-20T14:00:00",
+    fin: "2026-12-20T17:00:00",
+    destacado: true,
+    estado: "provisional",
+  };
+  const { api, nodes } = createEventsHarness([evProvisional]);
+  assert.equal(api.pickHeroEvent(now), null);
+  api.render();
+  api.tick();
+  assert.equal(nodes.cdnote.textContent, "No hay más eventos destacados con horario confirmado.");
+  assert.match(nodes.evs.innerHTML, /Día de la Comunidad Provisional/);
+
+  const evConfirmado = {
+    titulo: "Hora Destacada Confirmada",
+    tipo: "destacada",
+    inicio: "2026-12-21T18:00:00",
+    fin: "2026-12-21T19:00:00",
+    destacado: true,
+    estado: "confirmado",
+  };
+  const h2 = createEventsHarness([evProvisional, evConfirmado]);
+  assert.equal(h2.api.pickHeroEvent(now).ev.titulo, "Hora Destacada Confirmada");
 });
