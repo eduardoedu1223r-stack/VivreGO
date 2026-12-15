@@ -276,16 +276,32 @@ function formatIcsUtc(d){
   const ss=String(d.getUTCSeconds()).padStart(2,"0");
   return `${y}${m}${day}T${hh}${mm}${ss}Z`;
 }
+function utf8CharBytes(cp){
+  if(cp<=0x7f)return 1;
+  if(cp<=0x7ff)return 2;
+  if(cp>=0xd800&&cp<=0xdfff)return 3;
+  return cp<=0xffff?3:4;
+}
 function foldIcsLine(line){
-  if(line.length<=73)return line;
+  const s=String(line??"");
+  if(!s)return "";
   const parts=[];
-  let pos=0;
-  parts.push(line.slice(0,73));
-  pos=73;
-  while(pos<line.length){
-    parts.push(" "+line.slice(pos,pos+72));
-    pos+=72;
+  let cur="",bytes=0,limit=75;
+  for(const rawCh of s){
+    const cp=rawCh.codePointAt(0);
+    const ch=(cp>=0xd800&&cp<=0xdfff)?"\uFFFD":rawCh;
+    const b=utf8CharBytes(cp);
+    if(bytes+b>limit&&bytes>0){
+      parts.push(cur);
+      cur=" "+ch;
+      bytes=1+b;
+      limit=75;
+    }else{
+      cur+=ch;
+      bytes+=b;
+    }
   }
+  if(cur)parts.push(cur);
   return parts.join("\r\n");
 }
 function downloadEventIcs(idx){

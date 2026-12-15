@@ -37,7 +37,7 @@ function createEventsHarness(events = []) {
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
-    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, pickHeroEvent, render, news, tick };`,
+    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, foldIcsLine, pickHeroEvent, render, news, tick };`,
     ctx,
     { filename: "scripts/js/05-events.js" }
   );
@@ -141,4 +141,22 @@ test("pickHeroEvent y tick ignoran eventos destacados provisionales y usan solo 
   };
   const h2 = createEventsHarness([evProvisional, evConfirmado]);
   assert.equal(h2.api.pickHeroEvent(now).ev.titulo, "Hora Destacada Confirmada");
+});
+
+test("foldIcsLine respeta el límite de 75 octetos UTF-8 con ASCII, tildes/ñ y emojis (2.2)", () => {
+  const { api } = createEventsHarness();
+  const cases = [
+    "DESCRIPTION:" + "A".repeat(220),
+    "DESCRIPTION:Bonificación especial de Día de la Comunidad en España con múltiples incursiones épicas y ataques únicos para Pokémon de edición limitada.",
+    "SUMMARY:🔥⚡🎯" + "Evento PvP con emojis 💧🌿🪨 y tildes áéíóúñÁÉÍÓÚÑ ".repeat(4),
+  ];
+  for (const raw of cases) {
+    const folded = api.foldIcsLine(raw);
+    const lines = folded.split("\r\n");
+    assert.ok(lines.length > 1, "Debe plegar líneas mayores a 75 octetos");
+    for (const ln of lines) {
+      assert.ok(Buffer.byteLength(ln, "utf8") <= 75, `Línea excede 75 octetos: ${Buffer.byteLength(ln, "utf8")}`);
+    }
+    assert.equal(folded.replace(/\r\n /g, ""), raw);
+  }
 });
