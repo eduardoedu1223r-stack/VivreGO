@@ -133,6 +133,7 @@ function createTeamHarness() {
     },
     $: (id) => nodes[id] || null,
     DEX: [],
+    MOVES_META: { WATER_GUN_FAST: { n: "Pistola Agua", t: "water", g: 3, u: 1 } },
     DEX_STATE: "ready",
     DATA: { super: superData },
     LEAGUES: { super: { label: "Liga Super (1500 PC)" } },
@@ -144,7 +145,7 @@ function createTeamHarness() {
 
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
-    `${src}\nglobalThis.__TEAM_API__ = { team, setTeamSel: (s) => { TEAM_SEL = s; } };`,
+    `${src}\nglobalThis.__TEAM_API__ = { team, setTeamSel: (s) => { TEAM_SEL = s; }, setMoveOverrides: (ov) => { TEAM_MOVE_OVERRIDES = ov || {}; }, getTeamMonWithMoves, getMatchupRating, evaluate1v1Outcome, analyzeTeamThreats1v1 };`,
     ctx,
     { filename: "scripts/js/03-team-analyzer.js" }
   );
@@ -178,4 +179,45 @@ test("Equipos incompletos (0, 1 o 2 Pokémon) se renderizan sin lanzar excepcion
   api.setTeamSel([0, 2, null]);
   assert.doesNotThrow(() => api.team());
   assert.match(res.innerHTML, /Has seleccionado <strong>2 de 3<\/strong> Pokémon/);
+});
+
+test("Cambiar movimientos invalida mu precalculado en ambos sentidos (1.1)", () => {
+  const { api } = createTeamHarness();
+  const swampert = {
+    i: "swampert", n: "Swampert", t: ["water", "ground"],
+    f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 },
+    m: [{ n: "Hidrocañón", t: "water", e: 40 }, { n: "Terremoto", t: "ground", e: 65 }],
+    mu: { venusaur: 320 }
+  };
+  const venusaur = {
+    i: "venusaur", n: "Venusaur", t: ["grass", "poison"],
+    f: { n: "Látigo Cepa", t: "grass", g: 8, u: 2 },
+    m: [{ n: "Planta Feroz", t: "grass", e: 45 }],
+    mu: { swampert: 680 }
+  };
+  assert.equal(api.getMatchupRating(swampert, venusaur), 320);
+  api.setMoveOverrides({ 0: { f: "Pistola Agua" } });
+  const modified = api.getTeamMonWithMoves(swampert, 0);
+  assert.equal(modified._customMoves, true);
+  assert.equal(api.getMatchupRating(modified, venusaur), null);
+  assert.equal(api.getMatchupRating(venusaur, modified), null);
+  const outcome = api.evaluate1v1Outcome(modified, venusaur);
+  assert.equal(outcome.rating, null);
+  assert.equal(outcome.customMoves, true);
+});
+
+test("analyzeTeamThreats1v1 no colisiona entre rankings de igual longitud y mismo #1 (1.2)", () => {
+  const { api } = createTeamHarness();
+  const team = [
+    { i: "swampert", n: "Swampert", t: ["water", "ground"], f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 }, m: [{ n: "Hidrocañón", t: "water", e: 40 }] },
+    { i: "whiscash", n: "Whiscash", t: ["water", "ground"], f: { n: "Disparo Lodo", t: "ground", g: 9, u: 2 }, m: [{ n: "Bomba Fango", t: "ground", e: 40 }] },
+    { i: "skarmory", n: "Skarmory", t: ["steel", "flying"], f: { n: "Ala de Acero", t: "steel", g: 7, u: 2 }, m: [{ n: "Ataque Aéreo", t: "flying", e: 50 }] }
+  ];
+  const firstSame = { i: "altaria", n: "Altaria", t: ["dragon", "flying"], f: { n: "Dragoaliento", t: "dragon", g: 3, u: 1 }, m: [{ n: "Ataque Aéreo", t: "flying", e: 50 }], mu: { swampert: 450, whiscash: 440, skarmory: 420 } };
+  const rankingA = [firstSame, { i: "venusaur", n: "Venusaur", t: ["grass", "poison"], f: { n: "Látigo Cepa", t: "grass", g: 8, u: 2 }, m: [{ n: "Planta Feroz", t: "grass", e: 45 }], mu: { swampert: 750, whiscash: 760, skarmory: 350 } }];
+  const rankingB = [firstSame, { i: "meganium", n: "Meganium", t: ["grass"], f: { n: "Látigo Cepa", t: "grass", g: 8, u: 2 }, m: [{ n: "Planta Feroz", t: "grass", e: 45 }], mu: { swampert: 770, whiscash: 780, skarmory: 360 } }];
+  const resA = api.analyzeTeamThreats1v1(team, rankingA);
+  const resB = api.analyzeTeamThreats1v1(team, rankingB);
+  assert.equal(resA[0].p.i, "venusaur");
+  assert.equal(resB[0].p.i, "meganium");
 });

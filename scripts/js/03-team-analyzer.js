@@ -660,7 +660,7 @@ function evaluateMemberEnergyAndRole(mon){
   };
 }
 function getMatchupRating(attMon,defMon){
-  if(!attMon||!defMon)return null;
+  if(!attMon||!defMon||attMon._customMoves||defMon._customMoves)return null;
   if(attMon.mu&&typeof attMon.mu[defMon.i]==="number"&&Number.isFinite(attMon.mu[defMon.i])){
     return attMon.mu[defMon.i];
   }
@@ -675,17 +675,13 @@ function evaluate1v1Outcome(myMon,threatMon){
     return{rating:r,wins:r>500,loses:r<500,source:"pvpoke",isHeuristic:false};
   }
   const net=pairScore(myMon,threatMon)-pairScore(threatMon,myMon);
-  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:"heuristica",isHeuristic:true};
+  const customMoves=Boolean(myMon&&myMon._customMoves);
+  return{rating:null,net,wins:net>=1.5,loses:net<=-1.5,source:customMoves?"heuristica_custom":"heuristica",isHeuristic:true,customMoves};
 }
 const TEAM_THREAT_TOP_N=30;
 const TEAM_SUGGEST_TOP_M=100;
-const TEAM_THREAT_CACHE=new Map();
-
 function analyzeTeamThreats1v1(T,list){
-  const listLen=Array.isArray(list)?list.length:0;
-  const teamKey=T.map(p=>p&&p.i?p.i:"").join(",");
-  const cacheKey=`${teamKey}|${listLen}|${listLen>0&&list[0]?list[0].i:""}`;
-  if(TEAM_THREAT_CACHE.has(cacheKey))return TEAM_THREAT_CACHE.get(cacheKey);
+  if(!Array.isArray(T)||!Array.isArray(list))return[];
   const chosenIds=new Set(T.map(p=>p.i));
   const res=list.slice(0,TEAM_THREAT_TOP_N)
     .map((p,idx)=>({p,rk:idx+1}))
@@ -708,8 +704,6 @@ function analyzeTeamThreats1v1(T,list){
     })
     .filter(item=>item.unanswered||item.losers.length>=2||item.dblHits>=1||(item.threatMoves.length>0&&item.hitMembers.length>=2))
     .sort((a,b)=>(Number(b.unanswered)-Number(a.unanswered))||(b.losers.length-a.losers.length)||(a.winners.length-b.winners.length)||(b.dblHits-a.dblHits)||(a.rk-b.rk));
-  if(TEAM_THREAT_CACHE.size>40)TEAM_THREAT_CACHE.clear();
-  TEAM_THREAT_CACHE.set(cacheKey,res);
   return res;
 }
 function evaluateReplacementTradeoff(T,targetSlot,cand,threats1v1){
@@ -1317,7 +1311,10 @@ function getTeamMonWithMoves(mon,slot){
     }
     if(baseCharged[idx])charged.push(baseCharged[idx]);
   }
-  return Object.assign({},mon,{f:fast,m:charged});
+  const fastChanged=Boolean(fast&&mon.f&&fast.n!==mon.f.n);
+  const chargedChanged=charged.length!==baseCharged.length||charged.some((cm,idx)=>!baseCharged[idx]||cm.n!==baseCharged[idx].n);
+  const customMoves=Boolean(mon._customMoves||fastChanged||chargedChanged);
+  return Object.assign({},mon,{f:fast,m:charged,_customMoves:customMoves,mu:customMoves?null:mon.mu});
 }
 
 let FEATURED_TEAMS_CACHE=null;
@@ -1755,12 +1752,13 @@ function team(){
       const listWrap=domEl("div",{className:"threat-list"});
       threats.forEach(item=>{
         const isPvp=Boolean(item.usedPvpoke);
+        const hasCustom=Array.isArray(item.outcomes)&&item.outcomes.some(o=>o.customMoves);
         const winNames=item.winners.map(w=>w.rating!=null?`${w.myMon.n} (${w.rating})`:`${w.myMon.n} (estimación)`);
         const loseNames=item.losers.map(l=>l.rating!=null?`${l.myMon.n} (${l.rating})`:`${l.myMon.n} (estimación)`);
         const sourceBadge=domEl("span",{
           className:isPvp?"tag ok":"tag gold",
           "data-testid":"threat-source-badge",
-          text:isPvp?"Simulación PvPoke":"Estimación heurística"
+          text:isPvp?"Simulación PvPoke":(hasCustom?"Set modificado (heurística)":"Estimación heurística")
         });
         const statusBadge=item.unanswered
           ?domEl("span",{className:"tag red",text:isPvp?"Sin respuesta (0 respuestas)":"Sin respuesta estimada (0/3)"})
