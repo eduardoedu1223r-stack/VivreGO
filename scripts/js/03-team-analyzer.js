@@ -669,14 +669,18 @@ function getMatchupRating(attMon,defMon){
   }
   return null;
 }
+const LEAGUE_SIM_STATS_CACHE=new Map();
+const SIM_1V1_CACHE=new Map();
 function resolveLeagueSimStats(mon,lg){
   if(!mon)return null;
   const sid=String(mon.i||"");
   const isShadow=sid.endsWith("_shadow");
-  const st=getBaseStatsForSpecies(sid);
-  if(!st)return null;
   const lim=typeof LEAGUES!=="undefined"&&LEAGUES[lg]&&LEAGUES[lg].cpLimit?LEAGUES[lg].cpLimit:1500;
   const topLvl=Number(mon.l)>50?51:50;
+  const cacheKey=`${sid}|${lim}|${topLvl}|${DEX_STATS_LEN}`;
+  if(LEAGUE_SIM_STATS_CACHE.has(cacheKey))return LEAGUE_SIM_STATS_CACHE.get(cacheKey);
+  const st=getBaseStatsForSpecies(sid);
+  if(!st){LEAGUE_SIM_STATS_CACHE.set(cacheKey,null);return null;}
   let ivA=4,ivD=14,ivH=14,mult=null;
   if(lim>=10000){
     ivA=15;ivD=15;ivH=15;
@@ -690,7 +694,9 @@ function resolveLeagueSimStats(mon,lg){
     const denom=Math.max(1,(st.a+ivA)*Math.sqrt(Math.max(1,(st.d+ivD)*(st.h+ivH))));
     mult=Math.max(0.094,Math.min(0.84029999,Math.sqrt((lim*10)/denom)));
   }
-  return{atk:(st.a+ivA)*mult*(isShadow?1.2:1.0),def:(st.d+ivD)*mult*(isShadow?0.8333333:1.0),hp:Math.max(10,Math.floor((st.h+ivH)*mult))};
+  const res={atk:(st.a+ivA)*mult*(isShadow?1.2:1.0),def:(st.d+ivD)*mult*(isShadow?0.8333333:1.0),hp:Math.max(10,Math.floor((st.h+ivH)*mult))};
+  LEAGUE_SIM_STATS_CACHE.set(cacheKey,res);
+  return res;
 }
 function calcGoMoveDamage(move,attMon,defMon,attStats,defStats){
   const pow=Number(move&&move.p);
@@ -700,13 +706,24 @@ function calcGoMoveDamage(move,attMon,defMon,attStats,defStats){
   const eff=typeof mx==="function"?mx(mType,(defMon&&defMon.t)||[]):1.0;
   return Math.floor(0.5*pow*(attStats.atk/Math.max(1,defStats.def))*stab*eff)+1;
 }
+function simMonSig(m){
+  if(!m)return "";
+  const f=m.f?`${m.f.n||m.f.i||m.f.t}:${m.f.p||0}:${m.f.g||0}:${m.f.u||0}`:"";
+  const ch=Array.isArray(m.m)?m.m.map(c=>`${c.n||c.i||c.t}:${c.p||0}:${c.e||0}`).join(","):"";
+  return `${m.i||m.n}|${m.l||0}|${f}|${ch}`;
+}
 function simulate1v1Matchup(attMon,defMon,lg){
   const activeLg=lg||(typeof $==="function"&&$("tleague")?$("tleague").value:"super");
+  const simKey=`${activeLg}|${DEX_STATS_LEN}|${simMonSig(attMon)}|${simMonSig(defMon)}`;
+  if(SIM_1V1_CACHE.has(simKey))return SIM_1V1_CACHE.get(simKey);
   const stA=resolveLeagueSimStats(attMon,activeLg),stB=resolveLeagueSimStats(defMon,activeLg);
   const fA=attMon&&attMon.f?attMon.f:null,fB=defMon&&defMon.f?defMon.f:null;
   if(!(stA&&stB&&fA&&fB&&Number.isFinite(Number(fA.p))&&Number.isFinite(Number(fB.p)))){
     const net=pairScore(attMon,defMon)-pairScore(defMon,attMon);
-    return{rating:Math.max(0,Math.min(1000,Math.round(500+net*55))),net,usedPhysics:false};
+    const out={rating:Math.max(0,Math.min(1000,Math.round(500+net*55))),net,usedPhysics:false};
+    if(SIM_1V1_CACHE.size>4000)SIM_1V1_CACHE.clear();
+    SIM_1V1_CACHE.set(simKey,out);
+    return out;
   }
   const prep=(mon,opp,s1,s2)=>{
     const f=mon.f,fTurns=Math.max(1,Math.round(Number(f.u)||1)),fEnergy=Math.max(1,Number(f.g)||1),fDmg=calcGoMoveDamage(f,mon,opp,s1,s2);
@@ -734,7 +751,10 @@ function simulate1v1Matchup(attMon,defMon,lg){
   if(hpA>0&&hpB<=0)rating=Math.min(1000,Math.max(501,500+Math.round((hpA/stA.hp)*500)));
   else if(hpB>0&&hpA<=0)rating=Math.max(0,Math.min(499,500-Math.round((hpB/stB.hp)*500)));
   else if(hpA!==hpB)rating=Math.max(0,Math.min(1000,Math.round(500+((hpA/stA.hp)-(hpB/stB.hp))*500)));
-  return{rating,net:(rating-500)/55,usedPhysics:true};
+  const out={rating,net:(rating-500)/55,usedPhysics:true};
+  if(SIM_1V1_CACHE.size>4000)SIM_1V1_CACHE.clear();
+  SIM_1V1_CACHE.set(simKey,out);
+  return out;
 }
 function evaluate1v1Outcome(myMon,threatMon,lg){
   const r=getMatchupRating(myMon,threatMon);
@@ -1279,7 +1299,7 @@ function renderReplacementComparePanel(slot,candIdx){
     return;
   }
   const cand=Object.assign({},list[candIdx],{rk:candIdx+1});
-  const threats1v1=analyzeTeamThreats1v1(T,list);
+  const threats1v1=analyzeTeamThreats1v1(T,list,lg);
   const diff=evaluateReplacementTradeoff(T,slot,cand,threats1v1);
   const fmtTypeList=arr=>arr.length?arr.map(t=>TN[t]||t).join(", "):"Ninguno";
 
@@ -1759,7 +1779,7 @@ function team(){
   const legSub=legList.length?'<span class="eq-cost-sub">('+esc(legList.slice(0,2).join(', '))+(legList.length>2?'…':'')+')</span>':'';
   const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
 
-  const threats=analyzeTeamThreats1v1(T,list).slice(0,8);
+  const threats=analyzeTeamThreats1v1(T,list,lg).slice(0,8);
   const unansweredCount=threats.filter(t=>t.unanswered).length;
 
   const suggestHtml=buildSuggestionsBox(lg,list,slotsFilled,true,T,wk);
