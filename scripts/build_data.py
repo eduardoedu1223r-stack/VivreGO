@@ -472,7 +472,7 @@ ATAQUES_ES = {
     "Meteor Mash": "Puño Meteoro",
     "Mirror Shot": "Disparo Espejo",
     "Moonblast": "Fuerza Lunar",
-    "Mud Bomb": "Bomba Lodo",
+    "Mud Bomb": "Bomba Fango",
     "Muddy Water": "Agua Lodosa",
     "Night Shade": "Tinieblas",
     "Night Slash": "Tajo Umbrío",
