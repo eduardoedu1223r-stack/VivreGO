@@ -400,7 +400,9 @@ function getFilteredRankedSlice(lg,role,q,speciesFilter){
   const topSlice=fullRanked.slice(0,RANKING_VISIBLE_LIMIT);
   const acc=getAccessibleFilterFlags();
   const accKey=`${acc.noXl?1:0}${acc.lowCost?1:0}${acc.noLegacy?1:0}`;
-  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${accKey}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}`;
+  const dexLen=(typeof DEX!=="undefined"&&Array.isArray(DEX))?DEX.length:0;
+  const movesLen=(typeof MOVES_META==="object"&&MOVES_META)?Object.keys(MOVES_META).length:0;
+  const cacheKey=`${lg}|${role}|${q}|${speciesFilter}|${accKey}|${RANKING_VISIBLE_LIMIT}|${fullRanked.length}|${dexLen}|${movesLen}`;
   if(RANKING_FILTER_CACHE.has(cacheKey))return RANKING_FILTER_CACHE.get(cacheKey);
   const matchesAccessible=p=>{
     if(acc.noXl&&Number(p.l)>40)return false;

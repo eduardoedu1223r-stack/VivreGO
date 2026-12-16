@@ -1159,7 +1159,7 @@ function ensureGlobalSearchIndexes(){
   if((typeof MOVES_META!=="object"||!MOVES_META||!Object.keys(MOVES_META).length)&&typeof fetchJson==="function"){
     tasks.push(
       fetchJson("data/moves_meta.json")
-        .then(d=>{if(d&&typeof d==="object"&&!Array.isArray(d))MOVES_META=d;return d;})
+        .then(d=>{if(d&&typeof d==="object"&&!Array.isArray(d)){MOVES_META=d;if(typeof invalidateSearchCaches==="function")invalidateSearchCaches();}return d;})
         .catch(()=>({}))
     );
   }

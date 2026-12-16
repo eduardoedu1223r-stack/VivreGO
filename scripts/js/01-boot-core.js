@@ -22,7 +22,13 @@ function debounce(fn,wait=140){
   debounced.cancel=()=>{if(timer){clearTimeout(timer);timer=null}};
   return debounced;
 }
-const SEARCH_INDEX_CACHE=new WeakMap();
+let SEARCH_INDEX_CACHE=new WeakMap();
+function invalidateSearchCaches(){
+  SEARCH_INDEX_CACHE=new WeakMap();
+  if(typeof RANKING_FILTER_CACHE!=="undefined"&&RANKING_FILTER_CACHE&&typeof RANKING_FILTER_CACHE.clear==="function"){
+    RANKING_FILTER_CACHE.clear();
+  }
+}
 function resolvePokemonSheetHref(speciesId){
   const baseId=String(speciesId||"").trim().toLowerCase().replace(/(?:_shadow|-shadow)$/,"");
   return baseId?`/pokemon/${encodeURIComponent(baseId)}/`:"/liga-super/";
@@ -30,28 +36,30 @@ function resolvePokemonSheetHref(speciesId){
 
 function getSearchBlob(p){
   if(!p||typeof p!=="object")return"";
-  let cached=SEARCH_INDEX_CACHE.get(p);
-  if(cached===undefined){
-    const parts=[p.n||"",tn(Array.isArray(p.t)?p.t:[])];
-    if(p.f&&p.f.n)parts.push(p.f.n);
-    if(Array.isArray(p.m))p.m.forEach(m=>{if(m&&m.n)parts.push(m.n);});
-    if(Array.isArray(DEX)&&p.i){
-      const dRow=DEX.find(x=>Array.isArray(x)&&x[0]===p.i);
-      if(dRow&&typeof dRow[7]==="string"&&dRow[7])parts.push(dRow[7]);
-    }
-    if(typeof MOVES_META==="object"&&MOVES_META){
-      const mvVals=Object.values(MOVES_META);
-      const addEn=mv=>{
-        if(!mv||!mv.n)return;
-        const found=mvVals.find(x=>x&&x.n===mv.n&&x.en);
-        if(found&&found.en)parts.push(found.en);
-      };
-      addEn(p.f);
-      if(Array.isArray(p.m))p.m.forEach(addEn);
-    }
-    cached=norm(parts.join(" "));
-    SEARCH_INDEX_CACHE.set(p,cached);
+  const dexLen=Array.isArray(DEX)?DEX.length:0;
+  const movesLen=(typeof MOVES_META==="object"&&MOVES_META)?Object.keys(MOVES_META).length:0;
+  const sig=`${dexLen}:${movesLen}`;
+  const entry=SEARCH_INDEX_CACHE.get(p);
+  if(entry&&entry.sig===sig)return entry.val;
+  const parts=[p.n||"",tn(Array.isArray(p.t)?p.t:[])];
+  if(p.f&&p.f.n)parts.push(p.f.n);
+  if(Array.isArray(p.m))p.m.forEach(m=>{if(m&&m.n)parts.push(m.n);});
+  if(dexLen&&p.i){
+    const dRow=DEX.find(x=>Array.isArray(x)&&x[0]===p.i);
+    if(dRow&&typeof dRow[7]==="string"&&dRow[7])parts.push(dRow[7]);
   }
+  if(movesLen){
+    const mvVals=Object.values(MOVES_META);
+    const addEn=mv=>{
+      if(!mv||!mv.n)return;
+      const found=mvVals.find(x=>x&&x.n===mv.n&&x.en);
+      if(found&&found.en)parts.push(found.en);
+    };
+    addEn(p.f);
+    if(Array.isArray(p.m))p.m.forEach(addEn);
+  }
+  const cached=norm(parts.join(" "));
+  SEARCH_INDEX_CACHE.set(p,{sig,val:cached});
   return cached;
 }
 
@@ -386,6 +394,9 @@ function refreshDexDependentViews(){
   if($("view-equipo")&&!$("view-equipo").hidden&&typeof team==="function"){
     team();
   }
+  if($("view-ranking")&&!$("view-ranking").hidden&&typeof grid==="function"&&$("q")&&$("q").value.trim()){
+    grid(false);
+  }
 }
 
 function ensureDex(opts={}){
@@ -403,6 +414,7 @@ function ensureDex(opts={}){
       DEX=Array.isArray(list)?list:[];
       DEX_STATE="ready";
       DEX_ERROR_DETAIL="";
+      invalidateSearchCaches();
       refreshDexDependentViews();
       return DEX;
     })
@@ -454,6 +466,7 @@ function loadInitialEventsAndMeta(){
     }
     if(mvRes&&mvRes.status==="fulfilled"&&mvRes.value&&typeof mvRes.value==="object"&&!Array.isArray(mvRes.value)){
       MOVES_META=mvRes.value;
+      invalidateSearchCaches();
       needTeamRefresh=true;
       if($("view-ranking")&&!$("view-ranking").hidden&&typeof grid==="function"&&$("q")&&$("q").value.trim())grid(false);
     }

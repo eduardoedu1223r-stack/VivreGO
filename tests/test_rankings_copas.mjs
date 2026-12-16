@@ -257,3 +257,22 @@ test("Todas las páginas dist/copa-*/index.html generadas tienen __VIVREGO_BOOT_
     assert.match(html, /class="row"/, `${dir.name}: debe tener tarjetas SSR renderizadas`);
   }
 });
+
+test("getSearchBlob y RANKING_FILTER_CACHE invalidan índices parciales al cargar DEX y MOVES_META (3.1)", async () => {
+  const bootSrc = fs.readFileSync(path.join(ROOT, "scripts/js/01-boot-core.js"), "utf8");
+  const rkSrc = fs.readFileSync(path.join(ROOT, "scripts/js/02-rankings.js"), "utf8");
+  let resDex, resMv;
+  const pDex = new Promise(r => { resDex = r; }), pMv = new Promise(r => { resMv = r; });
+  const noop = () => {}, nodes = { "view-ranking": { hidden: false }, q: { value: "" }, rfmt: { value: "super" }, rrole: { value: "general" }, grid: { innerHTML: "" }, "rk-count": { textContent: "" } };
+  const ctx = vm.createContext({ Math, Number, String, Array, Object, Boolean, Date, Set, Map, WeakMap, Promise, Error, JSON, RegExp, parseInt, isNaN, encodeURIComponent, decodeURIComponent, URL, setTimeout, clearTimeout, setInterval: () => 0, __VIVREGO_BOOT__: { ts: "1", dataBase: "", rankingLimit: 200 }, window: { __VIVREGO_BOOT__: { ts: "1" }, scrollTo: noop, history: { replaceState: noop, pushState: noop }, addEventListener: noop }, location: { protocol: "https:", origin: "https://t.test", pathname: "/liga-super/", search: "", hash: "", href: "https://t.test/liga-super/" }, document: { hidden: false, documentElement: { dataset: {} }, getElementById: id => nodes[id] || null, querySelector: () => null, querySelectorAll: () => [], addEventListener: noop }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, fetch: u => String(u).includes("dex.json") ? pDex.then(d => ({ ok: true, json: async () => d })) : String(u).includes("moves_meta.json") ? pMv.then(d => ({ ok: true, json: async () => d })) : Promise.resolve({ ok: true, json: async () => [] }), LEAGUES: { super: { label: "S" } }, ACTIVE_RANKING_LEAGUE: "super", ACTIVE_ROLE: "general", TN: {}, TC: {}, tn: a => a.join(" "), norm: s => String(s ?? "").toLowerCase(), fmt: String, mn: m => m.n, esc: String, safeNum: String, pill: m => m.n, tpill: String, tagsHtml: () => "", render: noop, news: noop, tick: noop, renderHomeSummary: noop, team: noop, ivcalc: noop, renderDropdown: noop });
+  const init = `DATA.super=[{i:'stunfisk_galarian',n:'Stunfisk de Galar',t:['ground','steel'],f:{n:'Disparo Lodo',t:'ground',g:9,u:2},m:[{n:'Avalancha',t:'rock',e:45}],sc:{general:95}}];LEAGUE_STATE.super='ready';globalThis.__S31__={ensureDex,loadInitialEventsAndMeta,getFilteredRankedSlice};`;
+  vm.runInContext(bootSrc + "\n" + rkSrc + "\n" + init, ctx);
+  const dTask = ctx.__S31__.ensureDex(); ctx.__S31__.loadInitialEventsAndMeta();
+  assert.equal(ctx.__S31__.getFilteredRankedSlice("super", "general", "galarian stunfisk", "").filtered.length, 0);
+  assert.equal(ctx.__S31__.getFilteredRankedSlice("super", "general", "rock slide", "").filtered.length, 0);
+  resDex([["stunfisk_galarian", "Stunfisk de Galar", 144, 171, 240, [["MUD_SHOT"], ["ROCK_SLIDE"]], ["ground", "steel"], "Galarian Stunfisk"]]); await dTask;
+  assert.equal(ctx.__S31__.getFilteredRankedSlice("super", "general", "galarian stunfisk", "").filtered.length, 1);
+  assert.equal(ctx.__S31__.getFilteredRankedSlice("super", "general", "rock slide", "").filtered.length, 0);
+  resMv({ ROCK_SLIDE: { n: "Avalancha", en: "Rock Slide", t: "rock", e: 45 } }); await new Promise(r => setTimeout(r, 15));
+  assert.equal(ctx.__S31__.getFilteredRankedSlice("super", "general", "rock slide", "").filtered.length, 1);
+});
