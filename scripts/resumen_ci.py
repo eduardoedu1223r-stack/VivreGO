@@ -63,7 +63,7 @@ if meta_p.is_file():
                     partes.append('entradas Top 100 ' + ', '.join(entradas))
                 if movs:
                     partes.append('moveset ' + ', '.join(movs[:3]))
-                lineas_meta.append(f'- **{lg}**: ' + f' {bar} '.join(partes))
+                lineas_meta.append(f'- **{lg}**: ' + ' | '.join(partes))
     if lineas_meta:
         print('\n'.join(lineas_meta))
     else:
