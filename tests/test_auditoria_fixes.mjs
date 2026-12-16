@@ -1524,3 +1524,20 @@ test("Portada (#view-inicio): panel resumen muestra ligas activas, novedades del
   assert.match(nodes["home-sum-meta-body"].innerHTML, /Azumarill/);
   assert.match(nodes["home-sum-events-body"].innerHTML, /Día de la Comunidad/);
 });
+
+test("Fichas de Pokémon: .pk-tchip con i aria-hidden bien formado y CSS con background (3.2)", () => {
+  const pySrc = fs.readFileSync(path.join(ROOT, "scripts", "pokemon_view.py"), "utf8");
+  const cssSrc = fs.readFileSync(path.join(ROOT, "scripts", "styles", "03-features.css"), "utf8");
+  assert.equal(pySrc.includes("+gt+lt+/i+gt+"), false, "No debe haber etiquetas de cierre sin abrir en pokemon_view.py");
+  const needle = String.fromCharCode(62, 60) + "i aria-hidden=" + String.fromCharCode(34) + "true" + String.fromCharCode(34) + String.fromCharCode(62, 60) + "/i" + String.fromCharCode(62);
+  const matches = pySrc.split(needle).length - 1;
+  assert.equal(matches, 5, "Las 5 construcciones de .pk-tchip deben abrir y cerrar i");
+  assert.match(cssSrc, /\.pk-tchip i\{[^}]*background:var\(--tc,#888\)/);
+  const pkSample = path.join(ROOT, "dist", "pokemon", "azumarill", "index.html");
+  if (fs.existsSync(pkSample)) {
+    const html = fs.readFileSync(pkSample, "utf8");
+    assert.equal(html.includes("+gt+lt+/i+gt+"), false, "dist/pokemon/azumarill/index.html no debe tener cierres huerfanos");
+    assert.equal(html.includes("pk-tchip"), true);
+    assert.equal(html.includes(needle), true);
+  }
+});

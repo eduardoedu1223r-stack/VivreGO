@@ -42,7 +42,7 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
     c1 = TIPOS_COLOR.get(tipos_pk[0], "#3b82f6") if tipos_pk else "#3b82f6"
     c2 = TIPOS_COLOR.get(tipos_pk[1], c1) if len(tipos_pk) > 1 else c1
     tipo_desc = " / ".join(TIPOS_ES.get(t, t.title()) for t in tipos_pk) or "Normal"
-    tipos_pills = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))}</span>' for t in tipos_pk)
+    tipos_pills = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"><i aria-hidden="true"></i>{h(TIPOS_ES.get(t, t))}</span>' for t in tipos_pk)
 
     all_ap = sorted(ap_list, key=lambda x: (x[1], x[0]))
     sh_sorted = sorted(shadow_list, key=lambda x: (x[2], x[1]))
@@ -87,7 +87,7 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
             is_r = (mnm == rec_f)
             leg = ' <span class="pill-legacy">Élite / Legacy</span>' if mid in elite_set else ""
             rec_b = '<span class="pk-tag-rec">Recomendado</span>' if is_r else ""
-            f_out.append(f'<div class="pk-mv-item"><div class="pk-mv-top"><div class="pk-mv-main"><strong>{h(mnm)}</strong> <span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(mt, "#888"))}"></i>{h(TIPOS_ES.get(mt, mt))}</span>{leg}</div>{rec_b}</div><div class="pk-mv-meta">{dpt} DPT · {ept} EPT · {u} {"turno" if u == 1 else "turnos"}</div></div>')
+            f_out.append(f'<div class="pk-mv-item"><div class="pk-mv-top"><div class="pk-mv-main"><strong>{h(mnm)}</strong> <span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(mt, "#888"))}"><i aria-hidden="true"></i>{h(TIPOS_ES.get(mt, mt))}</span>{leg}</div>{rec_b}</div><div class="pk-mv-meta">{dpt} DPT · {ept} EPT · {u} {"turno" if u == 1 else "turnos"}</div></div>')
         c_out = []
         for cm in sorted(charged_pool, key=lambda m: (0 if limpiar_nombre_ataque(m.get("name") or m.get("moveId", "")) in rec_c else 1)):
             mid = cm.get("moveId", "")
@@ -99,7 +99,7 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
             is_r = (mnm in rec_c)
             leg = ' <span class="pill-legacy">Ataque de Legado / Élite</span>' if mid in elite_set else ""
             rec_b = '<span class="pk-tag-rec">Recomendado</span>' if is_r else ""
-            c_out.append(f'<div class="pk-mv-item"><div class="pk-mv-top"><div class="pk-mv-main"><strong>{h(mnm)}</strong> <span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(mt, "#888"))}"></i>{h(TIPOS_ES.get(mt, mt))}</span>{leg}</div>{rec_b}</div><div class="pk-mv-meta">{pw} Daño · {en} Energía · {dpe} DPE</div></div>')
+            c_out.append(f'<div class="pk-mv-item"><div class="pk-mv-top"><div class="pk-mv-main"><strong>{h(mnm)}</strong> <span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(mt, "#888"))}"><i aria-hidden="true"></i>{h(TIPOS_ES.get(mt, mt))}</span>{leg}</div>{rec_b}</div><div class="pk-mv-meta">{pw} Daño · {en} Energía · {dpe} DPE</div></div>')
         return f'<h3 class="pk-h3">Ataque Rápido</h3>{"".join(f_out) or "<p class=mu>Sin datos</p>"}<div class="pk-div"></div><h3 class="pk-h3">Ataques Cargados</h3>{"".join(c_out) or "<p class=mu>Sin datos</p>"}'
 
     def _build_roles_col(entries_list):
@@ -119,8 +119,8 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
         return "".join(rows) or '<p class="mu">Sin clasificaciones activas en esta variante.</p>'
 
     weak, res = _calc_def(tipos_pk)
-    res_chips = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))} (×{f"{m:.2f}".replace(".", ",")})</span>' for m, t in res)
-    weak_chips = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"></i>{h(TIPOS_ES.get(t, t))} (×{f"{m:.2f}".replace(".", ",")})</span>' for m, t in weak)
+    res_chips = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"><i aria-hidden="true"></i>{h(TIPOS_ES.get(t, t))} (×{f"{m:.2f}".replace(".", ",")})</span>' for m, t in res)
+    weak_chips = "".join(f'<span class="pk-tchip" style="--tc:{h(TIPOS_COLOR.get(t, "#888"))}"><i aria-hidden="true"></i>{h(TIPOS_ES.get(t, t))} (×{f"{m:.2f}".replace(".", ",")})</span>' for m, t in weak)
     def_html = f'<h3 class="pk-h3">Fortalezas y Debilidades</h3><div class="mu" style="font-size:.8rem">Resistencias</div><div class="pk-type-chips">{res_chips or "<span class=mu>Ninguna</span>"}</div><div class="mu" style="font-size:.8rem">Debilidades</div><div class="pk-type-chips">{weak_chips or "<span class=mu>Ninguna</span>"}</div>'
 
     def _build_mu_section(entries_list):

@@ -704,7 +704,7 @@ input.ct-search{flex:1 1 100%!important;width:100%!important;max-width:100%!impo
 .pk-lg-item:last-child{border-bottom:none}
 .pk-type-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .pk-tchip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.77rem;font-weight:700;background:color-mix(in srgb,var(--tc,var(--line)) 16%,var(--bg));color:var(--ink);border:1px solid color-mix(in srgb,var(--tc,var(--line)) 42%,var(--line))}
-.pk-tchip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pk-tchip i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--tc,#888);flex-shrink:0}
 .pk-mu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}
 .pk-mu-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
 .pk-mu-li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:.86rem}.pk-mu-li .pk-tag-rec,.pk-mu-li .ct-badge{font-variant-numeric:tabular-nums;min-width:66px;text-align:center}tr.pk-rec-row td{background:color-mix(in srgb,var(--blue) 10%,transparent)}
