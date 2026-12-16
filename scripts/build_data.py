@@ -60,7 +60,7 @@ def obtener_site_url():
 
 # Nombre visible en español para cada liga principal de PvPoke.
 FORMATOS_ES = {
-    "super": "Liga Super (1500 PC)",
+    "super": "Liga Súper (1500 PC)",
     "ultra": "Liga Ultra (2500 PC)",
     "master": "Liga Master (Sin límite)",
 }
@@ -122,7 +122,7 @@ FORMATOS_META = {
     "master_premier": {"titulo": "Liga Master Premier", "resumen": "Sin Pokémon Legendarios, Singulares ni Ultraentes."},
     "ultra_premier": {"titulo": "Liga Ultra Premier", "resumen": "Sin Pokémon Legendarios, Singulares ni Ultraentes."},
     "remix": {"titulo": "Copa Remix", "resumen": "Meta alternativo con los Pokémon más usados vetados."},
-    "great_remix": {"titulo": "Liga Super Remix", "resumen": "Meta alternativo con los Pokémon más usados vetados."},
+    "great_remix": {"titulo": "Liga Súper Remix", "resumen": "Meta alternativo con los Pokémon más usados vetados."},
     "ultra_remix": {"titulo": "Liga Ultra Remix", "resumen": "Meta alternativo con los Pokémon más usados vetados."},
     "classic": {"titulo": "Formato Clásico", "resumen": "Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL)."},
     "master_classic": {"titulo": "Liga Master Clásica", "resumen": "Solo se permiten Pokémon hasta nivel 40 (sin Caramelos XL)."},
