@@ -303,6 +303,12 @@ dialog.ev-modal::backdrop{background:rgba(10,16,30,.62);backdrop-filter:blur(2px
 .eq-featured-members{display:flex;flex-wrap:wrap;gap:6px}
 .eq-featured-member{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:.82rem;display:grid;gap:2px}
 .eq-featured-cost{font-size:.82rem;color:var(--muted);margin:0}
+.eq-featured-guide{border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;font-size:.83rem}
+.eq-featured-guide summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.eq-featured-guide-body{display:grid;gap:5px;margin-top:6px}
+.eq-featured-note{margin:0;line-height:1.45}
+.eq-featured-subs{display:grid;gap:3px}
+.eq-featured-ul{margin:0;padding-left:18px;display:grid;gap:2px}
 .gsearch-wrap{flex:1 1 170px;min-width:150px;max-width:235px}
 .gsearch-inp{width:100%;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.86rem}
 .gsearch-list{min-width:250px;max-height:320px;overflow:auto}

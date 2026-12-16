@@ -471,7 +471,10 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
         gm_obj = cargar_json(gm_path, str(gm_path), lista_errores=[])
         pk_idx, mv_idx = _construir_indice_jugables(gm_obj)
 
-    ligas_ok = {"super", "ultra", "master"}
+    cfg_p = Path(config_dir) / "config.json"
+    cfg_o = cargar_json(cfg_p, str(cfg_p), lista_errores=[]) if cfg_p.is_file() else {}
+    copas_ok = set((cfg_o or {}).get("copas_activas") or []) | set((cfg_o or {}).get("rotacion_copas") or [])
+    ligas_ok = {"super", "ultra", "master"} | copas_ok
     for idx, eq in enumerate(equipos, 1):
         et = f"config/equipos_destacados.json equipo #{idx}"
         if not isinstance(eq, dict):

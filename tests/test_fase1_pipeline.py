@@ -315,7 +315,12 @@ class Fase1PipelineTests(unittest.TestCase):
         errs_eq, avs_eq = [], []
         eqs = validar.validar_equipos_destacados(ROOT / "config", ROOT / "datos_pvpoke", lista_errores=errs_eq, lista_avisos=avs_eq)
         self.assertEqual(errs_eq, [], f"equipos_destacados.json inválido: {errs_eq}")
-        self.assertEqual(len(eqs), 3)
+        self.assertGreaterEqual(len(eqs), 10)
+        for eq in eqs:
+            for k in ("como_jugarlo", "cuando_no_usarlo", "debilidades"):
+                self.assertTrue(isinstance(eq.get(k), str) and eq[k].strip(), f"Falta {k} en {eq.get('titulo')}")
+            self.assertTrue(isinstance(eq.get("amenazas"), list) and eq["amenazas"])
+            self.assertTrue(isinstance(eq.get("sustitutos"), list) and eq["sustitutos"])
 
     def test_validar_rotacion_copas_rechaza_placeholders_y_fechas_invalidas(self):
         import importlib

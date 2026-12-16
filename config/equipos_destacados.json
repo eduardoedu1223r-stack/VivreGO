@@ -1,6 +1,8 @@
 [
   {
     "liga": "super",
+    "estructura": "ABC",
+    "perfil": "Alta inversión XL",
     "titulo": "Núcleo Dragón-Agua-Acero clásico",
     "descripcion": "Trío equilibrado (ABC) para Liga Súper con gran volumen defensivo y cobertura frente a Planta, Fuego y Hada.",
     "pokemon": [
@@ -8,26 +10,203 @@
         "id": "altaria",
         "rol": "Inicio (Lead)",
         "fastMove": "DRAGON_BREATH",
-        "chargedMoves": ["SKY_ATTACK", "MOONBLAST"]
+        "chargedMoves": [
+          "SKY_ATTACK",
+          "MOONBLAST"
+        ]
       },
       {
         "id": "azumarill",
         "rol": "Cambio seguro (Safe Swap)",
         "fastMove": "BUBBLE",
-        "chargedMoves": ["ICE_BEAM", "PLAY_ROUGH"]
+        "chargedMoves": [
+          "ICE_BEAM",
+          "PLAY_ROUGH"
+        ]
       },
       {
         "id": "stunfisk_galarian",
         "rol": "Cerrador (Closer)",
         "fastMove": "MUD_SHOT",
-        "chargedMoves": ["ROCK_SLIDE", "EARTHQUAKE"]
+        "chargedMoves": [
+          "ROCK_SLIDE",
+          "EARTHQUAKE"
+        ]
       }
     ],
-    "coste_estimado": "135.000 de polvo estelar + Caramelos XL (Azumarill)",
-    "fecha_actualizacion": "2026-12-10"
+    "coste_estimado": "135.000 polvos + Caramelos XL (Azumarill)",
+    "sustitutos": [
+      "Mantine o Mandibuzz por Altaria",
+      "Lanturn o Jellicent por Azumarill",
+      "Clodsire por Stunfisk de Galar"
+    ],
+    "amenazas": [
+      "Abomasnow",
+      "Dewgong",
+      "Dedenne"
+    ],
+    "debilidades": "Sufre contra tipos Hielo y Eléctrico rápidos si pierdes la alineación de Stunfisk.",
+    "como_jugarlo": "Mantén a Altaria en leads neutros; ante Hielo o Hada cambia rápido a Azumarill para atraer al Planta rival y remata sin escudos con Stunfisk.",
+    "cuando_no_usarlo": "Evítalo si el micro-meta del día abusa de dobles Hielo o equipos con Poliwrath + Abomasnow.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "super",
+    "estructura": "ABB",
+    "perfil": "Meta Estándar",
+    "titulo": "ABB Doble Agua con ancla Veneno/Tierra",
+    "descripcion": "Estructura de atracción (ABB) que usa a Clodsire para eliminar tipos Planta y Eléctrico antes de liberar a Feraligatr y Whiscash.",
+    "pokemon": [
+      {
+        "id": "clodsire",
+        "rol": "Inicio (Lead)",
+        "fastMove": "POISON_STING",
+        "chargedMoves": [
+          "SLUDGE_BOMB",
+          "EARTHQUAKE"
+        ]
+      },
+      {
+        "id": "feraligatr",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "SHADOW_CLAW",
+        "chargedMoves": [
+          "HYDRO_CANNON",
+          "ICE_BEAM"
+        ]
+      },
+      {
+        "id": "whiscash",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "SCALD",
+          "MUD_BOMB"
+        ]
+      }
+    ],
+    "coste_estimado": "85.000 polvos (sin Caramelos XL)",
+    "sustitutos": [
+      "Quagsire por Whiscash",
+      "Swampert por Feraligatr",
+      "Skarmory como lead alternativo"
+    ],
+    "amenazas": [
+      "Serperior",
+      "Mandibuzz",
+      "Annihilape"
+    ],
+    "debilidades": "Doble debilidad a Planta en la retaguardia y presión frente a voladores resistentes como Mandibuzz.",
+    "como_jugarlo": "Si Clodsire pierde el lead, saca a Feraligatr como cebo para forzar al counter Planta rival, baja su vida con Rayo Hielo y barre el final con Whiscash.",
+    "cuando_no_usarlo": "Déjalo en el banquillo si ves muchos leads de Tierra puro o equipos con doble Planta.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "super",
+    "estructura": "ABC",
+    "perfil": "Principiante / Económico",
+    "titulo": "Trío inicial sin Caramelos XL",
+    "descripcion": "Composición accesible de bajo coste y ciclos de energía predecibles, ideal para aprender conteo de básicos y gestión de escudos.",
+    "pokemon": [
+      {
+        "id": "serperior",
+        "rol": "Inicio (Lead)",
+        "fastMove": "VINE_WHIP",
+        "chargedMoves": [
+          "FRENZY_PLANT",
+          "AERIAL_ACE"
+        ]
+      },
+      {
+        "id": "skeledirge",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "INCINERATE",
+        "chargedMoves": [
+          "DISARMING_VOICE",
+          "SHADOW_BALL"
+        ]
+      },
+      {
+        "id": "lanturn",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "SPARK",
+        "chargedMoves": [
+          "SURF",
+          "THUNDERBOLT"
+        ]
+      }
+    ],
+    "coste_estimado": "35.000 polvos (coste reducido de segundo ataque en iniciales)",
+    "sustitutos": [
+      "Venusaur por Serperior",
+      "Talonflame por Skeledirge",
+      "Whiscash por Lanturn"
+    ],
+    "amenazas": [
+      "Clodsire",
+      "Altaria",
+      "Dragonair"
+    ],
+    "debilidades": "Vulnerable a Dragones y tipos Veneno/Tierra si Skeledirge cae sin ventaja de energía.",
+    "como_jugarlo": "Usa a Serperior para presionar Agua y Tierra; ante Voladores o Fuego cambia a Skeledirge para ganar ventaja de escudos con Calcinación y cierra con Lanturn.",
+    "cuando_no_usarlo": "Pierde eficacia en rangos altos donde abundan Clodsire y Altaria como líderes.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "super",
+    "estructura": "ABC",
+    "perfil": "Económico",
+    "titulo": "Anti-Meta Lucha-Fuego-Siniestro",
+    "descripcion": "Equipo agresivo sin Caramelos XL diseñado para castigar núcleos de Acero, Normal, Planta y Fantasma.",
+    "pokemon": [
+      {
+        "id": "annihilape",
+        "rol": "Inicio (Lead)",
+        "fastMove": "COUNTER",
+        "chargedMoves": [
+          "RAGE_FIST",
+          "CLOSE_COMBAT"
+        ]
+      },
+      {
+        "id": "talonflame",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "INCINERATE",
+        "chargedMoves": [
+          "FLY",
+          "BRAVE_BIRD"
+        ]
+      },
+      {
+        "id": "mandibuzz",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "SNARL",
+        "chargedMoves": [
+          "FOUL_PLAY",
+          "AERIAL_ACE"
+        ]
+      }
+    ],
+    "coste_estimado": "75.000 polvos (sin Caramelos XL)",
+    "sustitutos": [
+      "Poliwrath por Annihilape",
+      "Charizard por Talonflame",
+      "Umbreon por Mandibuzz"
+    ],
+    "amenazas": [
+      "Wigglytuff",
+      "Azumarill",
+      "Carbink"
+    ],
+    "debilidades": "Triple vulnerabilidad a Hada y problemas graves ante Roca si Annihilape pierde el lead.",
+    "como_jugarlo": "Presiona escudos temprano con Annihilape; guarda al menos un escudo para Talonflame en el cierre y usa el aguante de Mandibuzz para absorber cargados.",
+    "cuando_no_usarlo": "No lo juegues si proliferan equipos con encanto (Wigglytuff) o Carbink en el meta.",
+    "fecha_actualizacion": "2026-12-16"
   },
   {
     "liga": "ultra",
+    "estructura": "ABC",
+    "perfil": "Alta inversión XL",
     "titulo": "Control Psíquico-Fantasma-Acero",
     "descripcion": "Equipo de alta resistencia en 2500 PC centrado en presionar escudos con Giratina y cerrar con Registeel.",
     "pokemon": [
@@ -35,26 +214,101 @@
         "id": "cresselia",
         "rol": "Inicio (Lead)",
         "fastMove": "PSYCHO_CUT",
-        "chargedMoves": ["GRASS_KNOT", "MOONBLAST"]
+        "chargedMoves": [
+          "GRASS_KNOT",
+          "MOONBLAST"
+        ]
       },
       {
         "id": "giratina_altered",
         "rol": "Cambio seguro (Safe Swap)",
         "fastMove": "SHADOW_CLAW",
-        "chargedMoves": ["DRAGON_CLAW", "SHADOW_SNEAK"]
+        "chargedMoves": [
+          "DRAGON_CLAW",
+          "SHADOW_SNEAK"
+        ]
       },
       {
         "id": "registeel",
         "rol": "Cerrador (Closer)",
         "fastMove": "LOCK_ON",
-        "chargedMoves": ["FOCUS_BLAST", "ZAP_CANNON"]
+        "chargedMoves": [
+          "FOCUS_BLAST",
+          "ZAP_CANNON"
+        ]
       }
     ],
-    "coste_estimado": "300.000 de polvo estelar + Caramelos XL (Registeel)",
-    "fecha_actualizacion": "2026-12-10"
+    "coste_estimado": "300.000 polvos + Caramelos XL (Registeel)",
+    "sustitutos": [
+      "Tapu Fini por Cresselia",
+      "Skeledirge por Giratina Modificada",
+      "Cobalion por Registeel"
+    ],
+    "amenazas": [
+      "Skeledirge",
+      "Mandibuzz",
+      "Annihilape"
+    ],
+    "debilidades": "Sufre ante Fuego/Fantasma (Skeledirge) y Siniestro volador si Registeel queda sin escudos.",
+    "como_jugarlo": "Cresselia absorbe daño sin gastar escudos; usa a Giratina para desgastar al rival y reserva los escudos para los cañones de Registeel al final.",
+    "cuando_no_usarlo": "Evítalo si encuentras muchos Skeledirge o equipos con doble Lucha.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "ultra",
+    "estructura": "ABC",
+    "perfil": "Principiante / Económico",
+    "titulo": "Iniciales Económicos sin XL (Ultra)",
+    "descripcion": "Trío clásico de iniciales de 10.000 polvos para competir en Liga Ultra sin invertir Caramelos XL ni legendarios.",
+    "pokemon": [
+      {
+        "id": "swampert",
+        "rol": "Inicio (Lead)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "HYDRO_CANNON",
+          "EARTHQUAKE"
+        ]
+      },
+      {
+        "id": "venusaur",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "VINE_WHIP",
+        "chargedMoves": [
+          "FRENZY_PLANT",
+          "SLUDGE_BOMB"
+        ]
+      },
+      {
+        "id": "charizard",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "WING_ATTACK",
+        "chargedMoves": [
+          "BLAST_BURN",
+          "DRAGON_CLAW"
+        ]
+      }
+    ],
+    "coste_estimado": "30.000 polvos (sin Caramelos XL)",
+    "sustitutos": [
+      "Feraligatr por Swampert",
+      "Serperior por Venusaur",
+      "Talonflame por Charizard"
+    ],
+    "amenazas": [
+      "Giratina Modificada",
+      "Tapu Fini",
+      "Dragonite"
+    ],
+    "debilidades": "Menor volumen defensivo frente a Dragones y Agua/Hada como Tapu Fini.",
+    "como_jugarlo": "Juega por ventaja de energía con Swampert; usa Bomba Lodo de Venusaur para castigar Hadas y reserva un escudo para Charizard en el cierre.",
+    "cuando_no_usarlo": "Pierde consistencia frente a equipos muy voluminosos con Cresselia + Tapu Fini + Giratina.",
+    "fecha_actualizacion": "2026-12-16"
   },
   {
     "liga": "master",
+    "estructura": "ABC",
+    "perfil": "Alta inversión XL",
     "titulo": "Trío Legendario Dragón-Psíquico-Agua",
     "descripcion": "Composición clásica sin límite de PC que cubre Acero, Tierra y Dragón con presión neutra constante.",
     "pokemon": [
@@ -62,22 +316,197 @@
         "id": "dialga",
         "rol": "Inicio (Lead)",
         "fastMove": "DRAGON_BREATH",
-        "chargedMoves": ["IRON_HEAD", "DRACO_METEOR"]
+        "chargedMoves": [
+          "IRON_HEAD",
+          "DRACO_METEOR"
+        ]
       },
       {
         "id": "mewtwo",
         "rol": "Cambio seguro (Safe Swap)",
         "fastMove": "PSYCHO_CUT",
-        "chargedMoves": ["ICE_BEAM", "FOCUS_BLAST"]
+        "chargedMoves": [
+          "ICE_BEAM",
+          "FOCUS_BLAST"
+        ]
       },
       {
         "id": "kyogre",
         "rol": "Cerrador (Closer)",
         "fastMove": "WATERFALL",
-        "chargedMoves": ["SURF", "THUNDER"]
+        "chargedMoves": [
+          "SURF",
+          "THUNDER"
+        ]
       }
     ],
-    "coste_estimado": "300.000 de polvo estelar + 296 Caramelos XL por Pokémon (Nv. 50)",
-    "fecha_actualizacion": "2026-12-10"
+    "coste_estimado": "300.000 polvos + 296 Caramelos XL por Pokémon (Nv. 50)",
+    "sustitutos": [
+      "Palkia Origen por Dialga",
+      "Necrozma o Togekiss por Mewtwo",
+      "Primarina por Kyogre"
+    ],
+    "amenazas": [
+      "Landorus Tótem",
+      "Zygarde Completo",
+      "Rhyperior"
+    ],
+    "debilidades": "Vulnerable a Tierra de alta presión (Landorus Tótem) si Dialga pierde la alineación.",
+    "como_jugarlo": "Mewtwo fuerza escudos casi siempre como cambio seguro; alinea a Kyogre contra Tierra o Acero y cierra con Cometa Draco de Dialga.",
+    "cuando_no_usarlo": "Evítalo si no tienes los Pokémon subidos cerca de nivel 50 o si abundan equipos doble Tierra.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "master",
+    "estructura": "ABB",
+    "perfil": "Alta inversión XL",
+    "titulo": "ABB Doble Dragón/Agua con Tierra",
+    "descripcion": "Usa a Landorus Tótem para eliminar Acero y Hada, abriendo paso a Palkia Origen y Rhyperior en el cierre.",
+    "pokemon": [
+      {
+        "id": "landorus_therian",
+        "rol": "Inicio (Lead)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "SANDSEAR_STORM",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "id": "palkia_origin",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "DRAGON_BREATH",
+        "chargedMoves": [
+          "AQUA_TAIL",
+          "SPACIAL_REND"
+        ]
+      },
+      {
+        "id": "rhyperior",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "MUD_SLAP",
+        "chargedMoves": [
+          "ROCK_WRECKER",
+          "BREAKING_SWIPE"
+        ]
+      }
+    ],
+    "coste_estimado": "300.000 polvos + 296 Caramelos XL por Pokémon (Nv. 50)",
+    "sustitutos": [
+      "Garchomp por Landorus Tótem",
+      "Dialga por Palkia Origen",
+      "Primarina por Rhyperior"
+    ],
+    "amenazas": [
+      "Kyogre",
+      "Togekiss",
+      "Primarina"
+    ],
+    "debilidades": "Doble debilidad a Agua y Hada entre Landorus y Rhyperior.",
+    "como_jugarlo": "Debilita el ataque rival con Simún de Arena de Landorus; usa a Palkia Origen para atraer al Hada rival y remata con Romperrocas de Rhyperior.",
+    "cuando_no_usarlo": "No recomendado si ves muchos Kyogre de inicio o equipos con doble Hada.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "mega_1500",
+    "estructura": "ABC",
+    "perfil": "Copa Temática",
+    "titulo": "Copa Mega 1500: Núcleo Agua-Acero-Hada",
+    "descripcion": "Trío compacto y sin Caramelos XL adaptado a 1500 PC con respuestas sólidas ante Dragón, Fuego y Lucha.",
+    "pokemon": [
+      {
+        "id": "whiscash",
+        "rol": "Inicio (Lead)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "SCALD",
+          "MUD_BOMB"
+        ]
+      },
+      {
+        "id": "skarmory",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "STEEL_WING",
+        "chargedMoves": [
+          "SKY_ATTACK",
+          "BRAVE_BIRD"
+        ]
+      },
+      {
+        "id": "wigglytuff",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "CHARM",
+        "chargedMoves": [
+          "ICY_WIND",
+          "DISARMING_VOICE"
+        ]
+      }
+    ],
+    "coste_estimado": "60.000 polvos (sin Caramelos XL)",
+    "sustitutos": [
+      "Swampert por Whiscash",
+      "Altaria por Skarmory",
+      "Florges por Wigglytuff"
+    ],
+    "amenazas": [
+      "Lanturn",
+      "Talonflame",
+      "Venusaur"
+    ],
+    "debilidades": "Sufre ante Eléctrico/Agua (Lanturn) si Whiscash cae temprano.",
+    "como_jugarlo": "Cubre la debilidad Planta de Whiscash con Skarmory y guarda a Wigglytuff con un escudo para barrer Dragones y Siniestros al final.",
+    "cuando_no_usarlo": "Evítalo si el meta de la copa se llena de leads Eléctricos o doble Fuego.",
+    "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "mountain",
+    "estructura": "ABB",
+    "perfil": "Copa Temática",
+    "titulo": "Copa Montaña: Doble Tierra anti-Acero",
+    "descripcion": "Alineación ABB especializada en castigar tipos Acero, Roca y Fuego frecuentes en Copa Montaña.",
+    "pokemon": [
+      {
+        "id": "skarmory",
+        "rol": "Inicio (Lead)",
+        "fastMove": "STEEL_WING",
+        "chargedMoves": [
+          "SKY_ATTACK",
+          "BRAVE_BIRD"
+        ]
+      },
+      {
+        "id": "clodsire",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "EARTHQUAKE",
+          "SLUDGE_BOMB"
+        ]
+      },
+      {
+        "id": "whiscash",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "MUD_SHOT",
+        "chargedMoves": [
+          "SCALD",
+          "MUD_BOMB"
+        ]
+      }
+    ],
+    "coste_estimado": "85.000 polvos (sin Caramelos XL)",
+    "sustitutos": [
+      "Mandibuzz por Skarmory",
+      "Quagsire por Whiscash",
+      "Swampert por Clodsire"
+    ],
+    "amenazas": [
+      "Abomasnow",
+      "Walrein",
+      "Mantine"
+    ],
+    "debilidades": "Vulnerable a Hielo/Agua y Volador/Agua (Mantine) en la retaguardia.",
+    "como_jugarlo": "Skarmory frena a los Hielo y Planta de inicio; si encuentras un Acero o Eléctrico, cambia a Clodsire para absorber daño y cierra con Whiscash.",
+    "cuando_no_usarlo": "Cámbialo si aparecen muchos equipos con Mantine + Abomasnow.",
+    "fecha_actualizacion": "2026-12-16"
   }
 ]

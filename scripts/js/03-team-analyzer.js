@@ -1513,7 +1513,6 @@ function applyFeaturedTeam(lg,teamObj){
 async function renderFeaturedTeams(lg){
   const mount=$("eq-featured-mount");
   if(!mount)return;
-  const hasFullTrio=TEAM_SEL.filter(v=>v!=null).length===3;
   const shouldOpen=Boolean(EQ_FEATURED_OPEN);
   const renderKey=`${lg}|${shouldOpen?1:0}`;
   if(EQ_FEATURED_LAST_KEY===renderKey&&!mount.hidden)return;
@@ -1528,6 +1527,7 @@ async function renderFeaturedTeams(lg){
     mount.replaceChildren();
     return;
   }
+  const mkList=(arr)=>domEl("ul",{className:"eq-featured-ul"},arr.map(x=>domEl("li",{text:String(x)})));
   const cards=matched.map(t=>{
     const memberNodes=t.pokemon.map(spec=>{
       const name=resolveFeaturedSpeciesName(spec.id,lg);
@@ -1538,18 +1538,33 @@ async function renderFeaturedTeams(lg){
         domEl("span",{className:"mu",style:{margin:"0"},text:`${fTxt}${cTxt?" + "+cTxt:""}`})
       );
     });
+    const badges=[];
+    if(t.estructura)badges.push(domEl("span",{className:"tag",text:`Estructura ${t.estructura}`}));
+    if(t.perfil)badges.push(domEl("span",{className:"tag",text:t.perfil}));
     const loadBtn=domEl("button",{type:"button",className:"btn-sm","data-testid":"featured-team-load-btn",text:"Cargar en el analizador"});
     loadBtn.onclick=()=>applyFeaturedTeam(lg,t);
+    const guideRows=[];
+    if(t.como_jugarlo)guideRows.push(domEl("p",{className:"eq-featured-note"},domEl("strong",{text:"Cómo jugarlo: "}),t.como_jugarlo));
+    if(t.cuando_no_usarlo)guideRows.push(domEl("p",{className:"eq-featured-note"},domEl("strong",{text:"Cuándo evitarlo: "}),t.cuando_no_usarlo));
+    if(t.debilidades)guideRows.push(domEl("p",{className:"eq-featured-note"},domEl("strong",{text:"Debilidades clave: "}),t.debilidades));
+    if(Array.isArray(t.amenazas)&&t.amenazas.length)guideRows.push(domEl("p",{className:"eq-featured-note"},domEl("strong",{text:"Amenazas principales: "}),t.amenazas.join(", ")));
+    if(Array.isArray(t.sustitutos)&&t.sustitutos.length)guideRows.push(domEl("div",{className:"eq-featured-subs"},domEl("strong",{text:"Sustitutos viables:"}),mkList(t.sustitutos)));
+    const guideBox=guideRows.length?domEl("details",{className:"eq-featured-guide"},
+      domEl("summary",{text:"Ver plan de juego, sustitutos y amenazas"}),
+      domEl("div",{className:"eq-featured-guide-body"},guideRows)
+    ):null;
     return domEl("article",{className:"eq-featured-card","data-testid":"featured-team-card"},
       domEl("div",{className:"eq-featured-head"},
         domEl("div",{},
+          badges.length?domEl("div",{className:"pills",style:{marginBottom:"4px"}},badges):null,
           domEl("strong",{"data-testid":"featured-team-title",text:t.titulo||"Equipo destacado"}),
           t.descripcion?domEl("p",{className:"mu","data-testid":"featured-team-desc",style:{margin:"3px 0 0"},text:t.descripcion}):null
         ),
         loadBtn
       ),
       domEl("div",{className:"eq-featured-members","data-testid":"featured-team-members"},memberNodes),
-      t.coste_estimado?domEl("p",{className:"eq-featured-cost","data-testid":"featured-team-cost",text:`Coste estimado: ${t.coste_estimado}`}):null
+      t.coste_estimado?domEl("p",{className:"eq-featured-cost","data-testid":"featured-team-cost",text:`Coste estimado: ${t.coste_estimado}`}):null,
+      guideBox
     );
   });
   const box=domEl("details",{className:"box eq-featured-box",open:shouldOpen},
