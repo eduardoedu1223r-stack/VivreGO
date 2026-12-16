@@ -1851,13 +1851,13 @@ function team(){
     return `<tr><td>${tpill(t)}</td>${cells}<td class="mu" style="font-size:.82rem">${bal.length?bal.join(" · "):"Neutro"}</td></tr>`;
   }).join("");
 
-  const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
+  const matrixHtml=`<details class="box"><summary><strong>Ver tabla completa de debilidades y resistencias (18 tipos)</strong></summary><div class="tw" tabindex="0"><table class="mx-table"><thead><tr><th>Tipo atacante</th>${T.map(p=>`<th>${esc(p.n)}</th>`).join("")}<th>Balance</th></tr></thead><tbody>${typeRows}</tbody></table></div></details>`;
 
   const cmpBRes=TEAM_B_INPUT?compareTeamsSideBySide(lg,T,TEAM_B_INPUT,list):null;
   let cmpBBody='<p class="mu">Pega 3 slugs (ej. <code>azumarill,stunfisk_galarian,altaria</code>) o una URL con <code>?team=...</code> para comparar.</p>';
   if(cmpBRes){
     if(!cmpBRes.valid)cmpBBody=`<p class="warn">${esc(cmpBRes.msg)}</p>`;
-    else cmpBBody=`<div class="tw"><table><thead><tr><th>Métrica</th><th>Trío A (${T.map(p=>esc(p.n)).join(" / ")})</th><th>Trío B (${cmpBRes.teamB.map(p=>esc(p.n)).join(" / ")})</th></tr></thead><tbody>
+    else cmpBBody=`<div class="tw" tabindex="0"><table><thead><tr><th>Métrica</th><th>Trío A (${T.map(p=>esc(p.n)).join(" / ")})</th><th>Trío B (${cmpBRes.teamB.map(p=>esc(p.n)).join(" / ")})</th></tr></thead><tbody>
       <tr><td>Tipos ofensivos cubiertos</td><td><strong>${cmpBRes.a.cov}/18</strong></td><td><strong>${cmpBRes.b.cov}/18</strong></td></tr>
       <tr><td>Debilidades compartidas</td><td>${cmpBRes.a.wkCount} (${esc(cmpBRes.a.wkNames)})</td><td>${cmpBRes.b.wkCount} (${esc(cmpBRes.b.wkNames)})</td></tr>
       <tr><td>Coste Polvos / XL</td><td>${fmt(cmpBRes.a.dust)} · ${cmpBRes.a.xl}/3 XL</td><td>${fmt(cmpBRes.b.dust)} · ${cmpBRes.b.xl}/3 XL</td></tr>

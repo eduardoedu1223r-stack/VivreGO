@@ -245,7 +245,7 @@ function renderIvComparator(s,r,refProd){
       :stA.a>stB.a?"Gana IV A (mayor Ataque real)":"Gana IV B (mayor Ataque real)";
     const diffPct=((rA.p-rB.p)/rB.p*100);
     const diffTxt=(diffPct>=0?"+":"")+diffPct.toFixed(2).replace(".",",")+" %";
-    body=`<div class="tw"><table class="iv-cmp-table"><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
+    body=`<div class="tw" tabindex="0"><table class="iv-cmp-table"><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
       <tr><td>Puesto PvP</td><td>#${fmt(rA.rank)}</td><td>#${fmt(rB.rank)}</td></tr>
       <tr><td>PC final</td><td>${fmt(rA.cp)}</td><td>${fmt(rB.cp)}</td></tr>
       <tr><td>Nivel</td><td>Nv. ${lv(rA.l)}</td><td>Nv. ${lv(rB.l)}</td></tr>
@@ -346,7 +346,7 @@ function ivcalc(){
       </div>
       <div class="iv-tabs-grid" role="group" aria-label="Liga activa en tabla IV">${leagueTabs}</div>
       <div class="box iv-table-box">
-        <div class="tw"><table class="iv-table"><thead><tr>
+        <div class="tw" tabindex="0"><table class="iv-table"><thead><tr>
           <th><button type="button" class="iv-sort-btn" data-iv-sort="rank">Puesto${sortArrow("rank")}</button></th>
           <th><button type="button" class="iv-sort-btn" data-iv-sort="iv">IVs${sortArrow("iv")}</button></th>
           <th><button type="button" class="iv-sort-btn" data-iv-sort="cp">PC${sortArrow("cp")}</button></th>

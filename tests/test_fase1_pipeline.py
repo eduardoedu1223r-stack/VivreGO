@@ -398,6 +398,18 @@ class Fase1PipelineTests(unittest.TestCase):
         )
         self.assertFalse(ok_ph)
         self.assertIn("__BUILD_HASH__", msg_ph)
+        for expected in ("/guias/", "/cambios-temporada/", "/robots.txt", "/data/eventos.json", "/data/formatos.json"):
+            self.assertIn(expected, monitor.DEFAULT_PATHS)
+        ok_json, msg_json = monitor.verificar_ruta(
+            "https://example.test",
+            "/data/eventos.json",
+            reintentos=1,
+            espera=0,
+            opener=lambda req, timeout=15: _Resp(200, "html no json"),
+            sleep_fn=lambda _: None,
+        )
+        self.assertFalse(ok_json)
+        self.assertIn("JSON inválido", msg_json)
 
 
 if __name__ == "__main__":

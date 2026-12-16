@@ -8,6 +8,7 @@ en las rutas críticas del sitio desplegado.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 import urllib.error
@@ -22,8 +23,16 @@ DEFAULT_PATHS = (
     "/calculadora-tipos/",
     "/calendario-eventos/",
     "/movimientos/",
+    "/cambios-temporada/",
+    "/guias/",
+    "/robots.txt",
     "/sitemap.xml",
     "/data/dex.json",
+    "/data/eventos.json",
+    "/data/formatos.json",
+    "/data/moves_meta.json",
+    "/data/cambios_meta.json",
+    "/data/liga_super.json",
 )
 PLACEHOLDERS_PROHIBIDOS = ("__TS__", "__BUILD_HASH__", "__PAGE_TITLE__")
 USER_AGENT = (
@@ -72,6 +81,11 @@ def verificar_ruta(
                     encontrados = [ph for ph in PLACEHOLDERS_PROHIBIDOS if ph in body]
                     if encontrados:
                         return False, f"{url} contiene placeholders sin sustituir: {', '.join(encontrados)}"
+                    if ruta.endswith(".json"):
+                        try:
+                            json.loads(body)
+                        except json.JSONDecodeError as exc:
+                            return False, f"{url} devolvió JSON inválido: {exc}"
                     return True, f"OK ({status}, {len(body)} bytes)"
         except urllib.error.HTTPError as exc:
             ultimo_error = f"HTTP {exc.code}"

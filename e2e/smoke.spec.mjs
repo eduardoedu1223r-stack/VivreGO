@@ -64,12 +64,82 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
     await expect(page.getByTestId("global-search-results")).toContainText("Hidrocañón");
   });
 
-  test("Auditoría de accesibilidad (axe) sin violaciones critical/serious", async ({ page }) => {
-    for (const route of ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/"]) {
+  test("Auditoría de accesibilidad (axe): bloquea critical/serious y registra moderate", async ({ page }, testInfo) => {
+    const rutas = ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/", "/pokemon/azumarill/"];
+    const moderadas = [];
+    for (const route of rutas) {
       await page.goto(route);
       const results = await new AxeBuilder({ page }).analyze();
       const bad = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
       expect(bad, `Violaciones axe en ${route}: ${JSON.stringify(bad)}`).toEqual([]);
+      for (const v of results.violations.filter((item) => item.impact === "moderate")) {
+        moderadas.push({ project: testInfo.project.name, route, id: v.id, nodes: v.nodes.length, help: v.help });
+      }
+    }
+    if (moderadas.length > 0) {
+      console.warn(`[axe-moderate][${testInfo.project.name}] ${moderadas.length} advertencia(s):`, JSON.stringify(moderadas));
+    }
+  });
+
+  test("Navegación por teclado y gestión de foco en modal de configuración IV", async ({ page }) => {
+    await page.goto("/calculadora-iv/");
+    const openBtn = page.locator("[data-open-iv-modal='1']");
+    await expect(openBtn).toBeVisible();
+    await openBtn.focus();
+    await page.keyboard.press("Enter");
+
+    const modal = page.locator("#iv-settings-modal");
+    await expect(modal).toBeVisible();
+    const focusInsideOpen = await page.evaluate(() => {
+      const dlg = document.getElementById("iv-settings-modal");
+      return Boolean(dlg && dlg.contains(document.activeElement));
+    });
+    expect(focusInsideOpen).toBe(true);
+
+    await page.keyboard.press("Tab");
+    const focusInsideAfterTab = await page.evaluate(() => {
+      const dlg = document.getElementById("iv-settings-modal");
+      return Boolean(dlg && dlg.contains(document.activeElement));
+    });
+    expect(focusInsideAfterTab).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(modal).not.toBeVisible();
+    const returnedToTrigger = await page.evaluate(() => {
+      const active = document.activeElement;
+      return Boolean(active && active.getAttribute("data-open-iv-modal") === "1");
+    });
+    expect(returnedToTrigger).toBe(true);
+  });
+
+  test("Sin desbordamiento horizontal y tablas contenidas en escritorio y móvil", async ({ page }, testInfo) => {
+    const rutas = ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/", "/pokemon/azumarill/"];
+    for (const route of rutas) {
+      await page.goto(route);
+      const metrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const vw = window.innerWidth;
+        const overflowingTables = Array.from(document.querySelectorAll("table"))
+          .filter((tbl) => {
+            const rect = tbl.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return false;
+            const scroller = tbl.closest(".tw, .tp-matrix-scroll, [style*='overflow-x']");
+            if (scroller) {
+              return scroller.getBoundingClientRect().right > vw + 1;
+            }
+            return rect.right > vw + 1;
+          })
+          .map((tbl) => tbl.id || tbl.className || "table");
+        return { scrollWidth: doc.scrollWidth, innerWidth: vw, overflowingTables };
+      });
+      expect(
+        metrics.scrollWidth,
+        `Desbordamiento horizontal en ${route} (${testInfo.project.name}): scrollWidth=${metrics.scrollWidth} > innerWidth=${metrics.innerWidth}`
+      ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+      expect(
+        metrics.overflowingTables,
+        `Tablas desbordadas sin contenedor scroll en ${route} (${testInfo.project.name})`
+      ).toEqual([]);
     }
   });
 });

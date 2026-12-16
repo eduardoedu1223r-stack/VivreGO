@@ -401,7 +401,7 @@ function renderBentoMatrix(goMode){
       typeDomEl("h3",{style:{margin:"0"},text:`Tabla Interactiva de Relación de Tipos (18×18 · ${goMode?"Pokémon GO":"Saga principal"})`}),
       typeDomEl("span",{className:"mu",style:{margin:"0"},text:"Pasa el cursor o toca una celda para resaltar fila y columna"})
     ),
-    typeDomEl("div",{className:"tp-matrix-scroll",tabindex:"0",role:"region","aria-label":"Matriz de efectividad de tipos"},tbl)
+    typeDomEl("div",{className:"tp-matrix-scroll",tabIndex:0,tabindex:"0",role:"region","aria-label":"Matriz de efectividad de tipos"},tbl)
   );
 }
 
@@ -610,7 +610,7 @@ function renderTypes(){
         ),
         tbody
       );
-      cmpBox.appendChild(typeDomEl("div",{className:"tw"},tbl));
+      cmpBox.appendChild(typeDomEl("div",{className:"tw",tabIndex:0},tbl));
     }
     nodes.push(cmpBox);
   }
@@ -701,7 +701,7 @@ function renderTypes(){
   );
   const cmpRes=compareSpeciesDefense(TYPES_SPECIES_CMP);
   const cmpTableNode=cmpRes
-    ?typeDomEl("div",{className:"tw",style:{marginTop:"10px"}},
+    ?typeDomEl("div",{className:"tw",tabIndex:0,style:{marginTop:"10px"}},
       typeDomEl("table",{className:"mx-table"},
         typeDomEl("thead",{},
           typeDomEl("tr",{},
