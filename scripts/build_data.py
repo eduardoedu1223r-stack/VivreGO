@@ -1719,6 +1719,9 @@ def _escribir_paginas_pokemon(
     site_url=DEFAULT_SITE_URL,
     rotacion_copas=None,
     copas_activas=None,
+    equipos_dest=None,
+    meta_teams=None,
+    pvpoke_meta=None,
 ):
     """Genera dist/pokemon/<slug>/index.html (Top 120 principales o copas en rotación, consolidando Oscuros)."""
     pokemon_dir = dist_dir / "pokemon"
@@ -1836,7 +1839,8 @@ def _escribir_paginas_pokemon(
         art_dir.mkdir(parents=True, exist_ok=True)
         canonical_url = f"{base_url}pokemon/{sid}/"
         desc_pk = f"Ficha PvP de {nombre_es} en Pokémon GO: IV óptimos Rango 1, mejores ataques por liga y conteo exacto de básicos."
-        body_html = render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt, ap_list, apariciones_shadow.get(sid, []), moves_idx, extra_leagues_meta, TIPOS_ES, TIPOS_COLOR, FORMATOS_ES, nombre_especie, limpiar_nombre_ataque, _calcular_rango1_completo, slugs_validos)
+        movs_validos = {m.lower().replace("_", "-") for m in moves_idx if m not in _MOVIMIENTOS_EXCLUIDOS and not m.startswith("AEGISLASH_CHARGE_") and (not m.startswith("HIDDEN_POWER_") or m == "HIDDEN_POWER_NORMAL")}
+        body_html = render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt, ap_list, apariciones_shadow.get(sid, []), moves_idx, extra_leagues_meta, TIPOS_ES, TIPOS_COLOR, FORMATOS_ES, nombre_especie, limpiar_nombre_ataque, _calcular_rango1_completo, slugs_validos, equipos_dest=equipos_dest, meta_teams=meta_teams, ts=ts, pvpoke_meta=pvpoke_meta, movimientos_slugs=movs_validos)
         pk_ld = {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
@@ -3220,6 +3224,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         site_url=site_url,
         rotacion_copas=rotacion_copas_cfg,
         copas_activas=copas_activas_cfg,
+        equipos_dest=equipos_dest,
+        meta_teams=meta_teams,
+        pvpoke_meta=locals().get('pvpoke_meta'),
     )
 
     movimientos_slugs = _escribir_paginas_movimientos(

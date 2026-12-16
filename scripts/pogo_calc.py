@@ -190,3 +190,32 @@ def calcular_nivel_rango1(base_stats, cap, top=50, min_iv=0):
     res_val = int(res_lvl) if float(res_lvl).is_integer() else float(res_lvl)
     _RANGO1_LVL_CACHE[key] = res_val
     return res_val
+
+POWERUP_BRACKETS = (
+    (1.0, 2.5, 200, 1, 0), (3.0, 4.5, 400, 1, 0), (5.0, 6.5, 600, 1, 0), (7.0, 8.5, 800, 1, 0), (9.0, 10.5, 1000, 1, 0),
+    (11.0, 12.5, 1300, 2, 0), (13.0, 14.5, 1600, 2, 0), (15.0, 16.5, 1900, 2, 0), (17.0, 18.5, 2200, 2, 0), (19.0, 20.5, 2500, 2, 0),
+    (21.0, 22.5, 3000, 3, 0), (23.0, 24.5, 3500, 3, 0), (25.0, 25.5, 4000, 3, 0), (26.0, 26.5, 4000, 4, 0), (27.0, 28.5, 4500, 4, 0),
+    (29.0, 30.5, 5000, 4, 0), (31.0, 32.5, 6000, 6, 0), (33.0, 34.5, 7000, 8, 0), (35.0, 36.5, 8000, 10, 0), (37.0, 38.5, 9000, 12, 0),
+    (39.0, 39.5, 10000, 15, 0), (40.0, 41.5, 10000, 0, 10), (42.0, 43.5, 11000, 0, 12), (44.0, 45.5, 12000, 0, 15),
+    (46.0, 47.5, 13000, 0, 17), (48.0, 49.5, 14000, 0, 20),
+)
+
+
+def calcular_coste_mejora(from_lvl, to_lvl, modifier="normal"):
+    """Calcula polvo estelar, caramelos y caramelos XL para subir de nivel (identico a 06-iv-calculator.js)."""
+    start = max(1.0, min(50.0, float(from_lvl or 1.0)))
+    end = min(50.0, float(to_lvl or 1.0))
+    if end <= start:
+        return {"dust": 0, "candy": 0, "xl": 0}
+    mult = 1.2 if modifier == "shadow" else (0.9 if modifier == "purified" else 1.0)
+    dust = candy = xl = 0
+    lvl = start
+    while lvl < end - 1e-6:
+        for lo, hi, d_c, c_c, x_c in POWERUP_BRACKETS:
+            if lo <= lvl <= hi:
+                dust += math.ceil(d_c * mult)
+                candy += math.ceil(c_c * mult)
+                xl += math.ceil(x_c * mult)
+                break
+        lvl = round(lvl + 0.5, 1)
+    return {"dust": dust, "candy": candy, "xl": xl}
