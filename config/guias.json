@@ -21,8 +21,14 @@
       }
     ],
     "enlaces": [
-      { "texto": "Calcular Rango IV (#1 a #4096)", "href": "/calculadora-iv/" },
-      { "texto": "Ver Rankings Liga Súper", "href": "/liga-super/" }
+      {
+        "texto": "Calcular Rango IV (#1 a #4096)",
+        "href": "/calculadora-iv/"
+      },
+      {
+        "texto": "Ver Rankings Liga Súper",
+        "href": "/liga-super/"
+      }
     ]
   },
   {
@@ -44,11 +50,24 @@
           "Un equipo ABC cubre sus debilidades de forma cruzada para evitar vulnerabilidades compartidas. En cambio, un equipo ABB agrupa a propósito dos Pokémon con una debilidad común (B1 y B2) junto a un Lead (A) que castigue con contundencia a quienes explotan esa debilidad.",
           "En ABB, si el Lead rival no es favorable, entra B1 como cambio seguro para atraer al counter principal del rival y eliminarlo, dejando libre el camino para B2."
         ]
+      },
+      {
+        "subtitulo": "Caso práctico: armar y validar un trío paso a paso en VivreGO",
+        "parrafos": [
+          "Elige primero un núcleo de dos Pokémon que cubran mutuamente sus debilidades principales (por ejemplo, un tipo Agua/Tierra como Quagsire frente a amenazas Eléctricas y un Volador o Acero que absorba ataques de tipo Planta).",
+          "Introduce ambos en el Analizador de Equipos de VivreGO, revisa qué amenazas del Top del meta quedan sin respuesta en 1v1 y completa el tercer puesto con un Cambio Seguro que obligue al rival a gastar escudos o ceder la ventaja de alineación."
+        ]
       }
     ],
     "enlaces": [
-      { "texto": "Probar tu trío en el Analizador de Equipos", "href": "/analizador-equipos/" },
-      { "texto": "Consultar Calculadora de Tipos", "href": "/calculadora-tipos/" }
+      {
+        "texto": "Probar tu trío en el Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      },
+      {
+        "texto": "Consultar Calculadora de Tipos",
+        "href": "/calculadora-tipos/"
+      }
     ]
   },
   {
@@ -73,8 +92,14 @@
       }
     ],
     "enlaces": [
-      { "texto": "Explorar fichas y conteo de básicos", "href": "/liga-super/" },
-      { "texto": "Evaluar cobertura en Analizador de Equipos", "href": "/analizador-equipos/" }
+      {
+        "texto": "Explorar fichas y conteo de básicos",
+        "href": "/liga-super/"
+      },
+      {
+        "texto": "Evaluar cobertura en Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      }
     ]
   },
   {
@@ -99,8 +124,14 @@
       }
     ],
     "enlaces": [
-      { "texto": "Filtrar Meta Accesible en Rankings", "href": "/#ranking" },
-      { "texto": "Simular equipo de copa", "href": "/analizador-equipos/" }
+      {
+        "texto": "Filtrar Meta Accesible en Rankings",
+        "href": "/#ranking"
+      },
+      {
+        "texto": "Simular equipo de copa",
+        "href": "/analizador-equipos/"
+      }
     ]
   },
   {
@@ -124,9 +155,143 @@
       }
     ],
     "enlaces": [
-      { "texto": "Abrir Calculadora IV", "href": "/calculadora-iv/" },
-      { "texto": "Abrir Analizador de Equipos", "href": "/analizador-equipos/" },
-      { "texto": "Ver Cambios de Temporada", "href": "/cambios-temporada/" }
+      {
+        "texto": "Abrir Calculadora IV",
+        "href": "/calculadora-iv/"
+      },
+      {
+        "texto": "Abrir Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      },
+      {
+        "texto": "Ver Cambios de Temporada",
+        "href": "/cambios-temporada/"
+      }
+    ]
+  },
+  {
+    "slug": "pvp-desde-cero-turnos-energia-combate",
+    "titulo": "PvP desde cero: turnos, energía y conteo de básicos",
+    "descripcion": "Guía inicial para entender el reloj de turnos de 0,5 segundos, la acumulación de energía hasta 100, el conteo de básicos y el uso inteligente de los dos escudos.",
+    "resumen": "Domina la base mecánica de la Liga Combates GO: cuánto dura cada turno, cómo contar ataques rápidos sin mirar la barra y cuándo invertir tus dos escudos.",
+    "secciones": [
+      {
+        "subtitulo": "El reloj de combate: turnos de 0,5 segundos y ataques rápidos",
+        "parrafos": [
+          "Todos los combates de Pokémon GO PvP se dividen en turnos de 0,5 segundos. Cada ataque rápido tiene una duración fija de 1 a 5 turnos: mientras ejecutas un básico largo (como Calcinación de 5 turnos o Burbuja de 3 turnos), no puedes lanzar un cargado ni cambiar de Pokémon hasta que termine la animación.",
+          "Conocer la duración de los básicos te permite sincronizar tus ataques cargados justo al final del básico rival para no regalar turnos gratis de energía."
+        ]
+      },
+      {
+        "subtitulo": "Acumulación hasta 100 de energía y conteo práctico con ejemplos",
+        "parrafos": [
+          "La barra de energía tiene un tope estricto de 100 puntos; cualquier energía generada por encima de 100 se pierde. Por ejemplo, Quagsire con Disparo Lodo (+9 energía cada 2 turnos) necesita exactamente 4 básicos (36 energía) para llegar a Agua Cola (35 energía) y 6 básicos (54 energía) para Roca Afilada (55 energía, tras 7 básicos).",
+          "En contraste, Azumarill con Burbuja (+11 energía cada 3 turnos) alcanza Rayo Hielo (55 energía) en 5 básicos exactos y Carantoña (60 energía) en 6 básicos. Contar estos ciclos te permite anticipar qué ataque va a lanzar el rival antes de decidir si usar escudo."
+        ]
+      },
+      {
+        "subtitulo": "Cuándo gastar tus 2 escudos y cuándo absorber daño",
+        "parrafos": [
+          "Cada entrenador dispone de 2 escudos por combate. Como regla general, evita gastar ambos escudos en tu primer Pokémon si no vas a conservar la ventaja de cambio o cerrar el duelo con energía acumulada.",
+          "Absorbe movimientos neutros o resistidos en Pokémon con alto aguante (como Azumarill o Umbreon) para reservar los escudos a piezas frágiles de cierre que dependen de llegar a sus cargados."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Ver conteo de básicos en Quagsire",
+        "href": "/pokemon/quagsire/"
+      },
+      {
+        "texto": "Ver conteo de básicos en Azumarill",
+        "href": "/pokemon/azumarill/"
+      },
+      {
+        "texto": "Explorar catálogo de movimientos",
+        "href": "/movimientos/"
+      }
+    ]
+  },
+  {
+    "slug": "como-interpretar-rankings-pvp",
+    "titulo": "Cómo interpretar los rankings PvP sin caer en trampas",
+    "descripcion": "Aprende a leer la puntuación global frente al puesto en la tabla, el sesgo de las simulaciones 1v1 con escudos parejos y el valor real de los Pokémon anti-meta.",
+    "resumen": "Que un Pokémon esté #1 no significa que gane todos los combates ni que encaje en cualquier trío. Descubre qué miden realmente las puntuaciones y cómo detectar especialistas.",
+    "secciones": [
+      {
+        "subtitulo": "Puntuación global (rating) frente a puesto (#) en la clasificación",
+        "parrafos": [
+          "La puntuación de un Pokémon en los rankings refleja su promedio de rendimiento en simulaciones 1 contra 1 frente al meta de esa liga. Una diferencia entre el puesto #3 (93,1) y el puesto #18 (90,4) es mínima en la práctica y depende más de la composición del equipo que del número aislado.",
+          "Muchos jugadores cometen el error de juntar a los tres Pokémon con mayor puntuación individual sin revisar si comparten debilidades críticas o si todos dependen de los mismos escudos."
+        ]
+      },
+      {
+        "subtitulo": "El sesgo de los engaños (baits) y los escenarios de escudos",
+        "parrafos": [
+          "Las simulaciones estándar asumen que el atacante logra engañar al rival con un cargado barato (bait) antes de conectar su ataque fuerte. Pokémon con cargados de bajo coste y alta potencia aparente suelen inflar su puntuación en simulación, pero pierden consistencia si el rival no escuda el primer golpe.",
+          "Por el contrario, especies de cierre con cargados caros y devastadores pueden aparecer fuera del Top 40 en 1 escudo y dominar los finales de partida sin escudos (0v0)."
+        ]
+      },
+      {
+        "subtitulo": "Cómo identificar elecciones anti-meta de alto impacto",
+        "parrafos": [
+          "Un Pokémon ubicado entre el puesto #60 y #150 puede ser la pieza óptima si derrota de forma consistente a los tres o cuatro líderes más populares de la semana.",
+          "Antes de descartar una especie por su puesto general, revisa su bloque de Counters y Emparejamientos Clave en su ficha individual y comprueba qué cobertura aporta dentro de tu trío en el Analizador de Equipos."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Explorar Rankings Liga Súper",
+        "href": "/liga-super/"
+      },
+      {
+        "texto": "Probar sinergia en Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      }
+    ]
+  },
+  {
+    "slug": "cmp-breakpoints-bulkpoints-pvp",
+    "titulo": "CMP, Breakpoints y Bulkpoints: cuándo un IV decide el duelo",
+    "descripcion": "Análisis técnico sobre la prioridad de ataque cargado simultáneo (CMP), el redondeo de daño por turno y cuándo conviene sacrificar Rango #1 por Ataque o Defensa.",
+    "resumen": "Entiende cómo las estadísticas reales (Atk y Def efectivos) deciden empates de cargados en duelos espejo y suman +1 de daño por cada ataque rápido.",
+    "secciones": [
+      {
+        "subtitulo": "Estadísticas reales y prioridad de ataque simultáneo (CMP)",
+        "parrafos": [
+          "Cuando dos Pokémon pulsan su ataque cargado en el mismo turno de 0,5 segundos, se produce un empate de prioridad (CMP). El sistema siempre otorga el primer turno al Pokémon con mayor estadística real de Ataque, calculada multiplicando (Ataque base + IV de Ataque) por el multiplicador de nivel (CPM).",
+          "En duelos espejo frecuentes -como Quagsire contra Quagsire o Swampert contra Swampert-, un ejemplar con 4 o 5 puntos de IV en Ataque (por ejemplo, 5/14/13) lanza antes que un Rango #1 (0/15/15) y gana el intercambio directo con igualdad de escudos."
+        ]
+      },
+      {
+        "subtitulo": "Breakpoints y Bulkpoints: el efecto del redondeo de daño",
+        "parrafos": [
+          "La fórmula de daño de Pokémon GO aplica un redondeo hacia abajo antes de sumar 1 punto final. Debido a ese escalón entero, aumentar ligeramente el Ataque real puede hacer que un básico rápido (como Contraataque, Garra Umbría o Dragoaliento) pase de hacer 4 a 5 puntos de daño por golpe.",
+          "A ese umbral ofensivo se le llama Breakpoint, mientras que alcanzar la Defensa real necesaria para reducir en 1 punto el daño recibido por cada básico rival se denomina Bulkpoint. En ataques rápidos de 1 o 2 turnos, ganar o perder 1 punto por golpe supone más de 15 o 20 PS de diferencia en pocos segundos."
+        ]
+      },
+      {
+        "subtitulo": "Cómo comparar spreads sin perder aguante innecesario",
+        "parrafos": [
+          "No conviene sacrificar defensa de forma ciega solo por buscar CMP: si pierdes varios bulkpoints frente al resto del meta, ganarás el duelo espejo pero caerás ante enfrentamientos neutros.",
+          "Usa la Calculadora IV de VivreGO para comparar tu captura frente al Rango #1, revisa la brecha de Producto de Estadísticas (idealmente superior al 98 %) y verifica en qué nivel alcanza su límite de PC."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Comparar spreads en Calculadora IV",
+        "href": "/calculadora-iv/"
+      },
+      {
+        "texto": "Revisar stats base de Quagsire",
+        "href": "/pokemon/quagsire/"
+      },
+      {
+        "texto": "Ver Cambios de Temporada",
+        "href": "/cambios-temporada/"
+      }
     ]
   }
 ]
