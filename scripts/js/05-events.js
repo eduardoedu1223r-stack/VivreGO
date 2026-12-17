@@ -304,11 +304,9 @@ function foldIcsLine(line){
   if(cur)parts.push(cur);
   return parts.join("\r\n");
 }
-function downloadEventIcs(idx){
-  const ev=EVENTS[idx];
-  if(!ev)return;
+function buildEventVeventLines(ev, dtStamp){
   const{s,en}=eventBounds(ev);
-  if(isNaN(s)||isNaN(en))return;
+  if(isNaN(s)||isNaN(en))return null;
   const ti=tipoInfo(ev.tipo);
   const descParts=[];
   if(ev.descripcion)descParts.push(ev.descripcion);
@@ -319,44 +317,40 @@ function downloadEventIcs(idx){
   const utilityList=cleanList(ev.ventajas_utilidad);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
-  if(pokemonList.length){
-    descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
-  }
-  if(spawnsList.length){
-    descParts.push("Apariciones:\n"+spawnsList.map(p=>"- "+p).join("\n"));
-  }
-  if(movesList.length){
-    descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
-  }
-  if(utilityList.length){
-    descParts.push("Ventajas y utilidad:\n"+utilityList.map(u=>"- "+u).join("\n"));
-  }
-  if(bonosList.length){
-    descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));
-  }
-  if(ticketList.length){
-    descParts.push("Bonos de entrada de pago:\n"+ticketList.map(b=>"- "+b).join("\n"));
-  }
+  if(pokemonList.length)descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
+  if(spawnsList.length)descParts.push("Apariciones:\n"+spawnsList.map(p=>"- "+p).join("\n"));
+  if(movesList.length)descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
+  if(utilityList.length)descParts.push("Ventajas y utilidad:\n"+utilityList.map(u=>"- "+u).join("\n"));
+  if(bonosList.length)descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));
+  if(ticketList.length)descParts.push("Bonos de entrada de pago:\n"+ticketList.map(b=>"- "+b).join("\n"));
   descParts.push("Fuente: VivreGO (Pokémon GO)");
   const slugTitle=norm(ev.titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"evento";
   const uid=`vivrego-${slugTitle}-${formatIcsDateOnly(s)}@vivrego`;
   const fullDay=isFullDayEvent(ev);
   const isGlobal=!fullDay&&(hasExplicitTimezoneOffset(ev.inicio)||hasExplicitTimezoneOffset(ev.fin));
+  return{
+    slugTitle,
+    lines:[
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${dtStamp}`,
+      fullDay?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:(isGlobal?`DTSTART:${formatIcsUtc(s)}`:`DTSTART:${formatIcsLocal(s)}`),
+      fullDay?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:(isGlobal?`DTEND:${formatIcsUtc(en)}`:`DTEND:${formatIcsLocal(en)}`),
+      `SUMMARY:${escapeIcsText(ev.titulo)}`,
+      `CATEGORIES:${escapeIcsText(ti.label)}`,
+      `DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`,
+      "END:VEVENT"
+    ]
+  };
+}
+function triggerIcsDownload(veventLines, filename){
   const lines=[
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//VivreGO//Calendario Pokemon GO//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${uid}`,
-    `DTSTAMP:${formatIcsUtc(new Date())}`,
-    fullDay?`DTSTART;VALUE=DATE:${formatIcsDateOnly(s)}`:(isGlobal?`DTSTART:${formatIcsUtc(s)}`:`DTSTART:${formatIcsLocal(s)}`),
-    fullDay?`DTEND;VALUE=DATE:${formatIcsDateOnly(en)}`:(isGlobal?`DTEND:${formatIcsUtc(en)}`:`DTEND:${formatIcsLocal(en)}`),
-    `SUMMARY:${escapeIcsText(ev.titulo)}`,
-    `CATEGORIES:${escapeIcsText(ti.label)}`,
-    `DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`,
-    "END:VEVENT",
+    ...veventLines,
     "END:VCALENDAR"
   ];
   const icsContent=lines.map(foldIcsLine).join("\r\n")+"\r\n";
@@ -364,12 +358,40 @@ function downloadEventIcs(idx){
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;
-  link.download=`${slugTitle}.ics`;
+  link.download=filename;
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function downloadEventIcs(idx){
+  const ev=EVENTS[idx];
+  if(!ev)return;
+  const built=buildEventVeventLines(ev, formatIcsUtc(new Date()));
+  if(!built)return;
+  triggerIcsDownload(built.lines, `${built.slugTitle}.ics`);
+}
+function downloadUpcomingEventsIcs(){
+  const now=Date.now();
+  const dtStamp=formatIcsUtc(new Date());
+  const upcoming=(Array.isArray(EVENTS)?EVENTS:[]).map(ev=>{
+    const{s,en}=eventBounds(ev);
+    return{ev,s,en};
+  }).filter(x=>!isNaN(x.s)&&!isNaN(x.en)&&x.en.getTime()>=now).sort((a,b)=>a.s.getTime()-b.s.getTime());
+  if(!upcoming.length)return;
+  const veventLines=[];
+  upcoming.forEach(x=>{
+    const built=buildEventVeventLines(x.ev, dtStamp);
+    if(built)veventLines.push(...built.lines);
+  });
+  if(veventLines.length)triggerIcsDownload(veventLines, "vivrego-proximos-eventos.ics");
+}
+if(typeof document!=="undefined"&&document.addEventListener){
+  document.addEventListener("click",e=>{
+    if(e.target&&e.target.closest&&e.target.closest("#cal-download-all-ics"))downloadUpcomingEventsIcs();
+  });
+}
+
 function news(){
   if(EVENTS_STATE==="loading"){
     $("news").innerHTML='<div class="infog ev-type-evento"><p class="mu" style="margin:0">Cargando eventos...</p></div>';
