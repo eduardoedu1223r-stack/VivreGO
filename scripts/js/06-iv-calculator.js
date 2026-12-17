@@ -359,8 +359,25 @@ function ivcalc(){
     tableHtml='<div class="box"><p class="mu">Este Pokémon no es elegible en esta liga.</p></div>';
   }
 
+  let ctxHtml="";
+  if(rAct&&rAct.me){
+    const spPctNum=(rAct.me.p/rAct.best.p)*100;
+    const spGap=(100-spPctNum).toFixed(2).replace(".",",");
+    const needsXl=rAct.me.l>40;
+    const lgArr=(typeof DATA!=="undefined"&&activeLg!=="little"&&Array.isArray(DATA[activeLg]))?DATA[activeLg]:null;
+    const rkIdx=lgArr?lgArr.findIndex(r=>Array.isArray(r)&&r[0]===x[0]):-1;
+    const metaTxt=rkIdx>=0?`#${rkIdx+1} en el ranking cargado`:(lgArr?`Fuera del Top ${lgArr.length} cargado`:`Sin ranking cargado en esta vista`);
+    ctxHtml=`<section class="box iv-context" id="iv-context" aria-label="Contexto de inversión">
+      <p class="mu" style="margin:0 0 6px"><strong>Contexto objetivo para tu ${x[1]} (${rAct.me.a}/${rAct.me.d}/${rAct.me.h}):</strong></p>
+      <ul style="margin:0;padding-left:18px;display:grid;gap:4px">
+        <li><strong>Stat Product:</strong> ${pc(rAct.me.p,rAct.best.p)} % del #1${spPctNum<99.99?` (−${spGap} %)`:""} · Puesto #${fmt(rAct.rank)} de ${fmt(rAct.n)}.</li>
+        <li><strong>Caramelos XL:</strong> ${needsXl?`Sí requiere XL (sube hasta Nv. ${lv(rAct.me.l)}).`:`No requiere XL (tope Nv. ${lv(rAct.me.l)}).`}</li>
+        <li><strong>Meta de la liga:</strong> ${metaTxt}.</li>
+      </ul>
+    </section>`;
+  }
   const cmpHtml=renderIvComparator(s,rAct,rAct?rAct.best.p:1);
-  o.innerHTML=`${headerHtml}${warnHtml}${summaryBox}${tableHtml}${cmpHtml}`;
+  o.innerHTML=`${headerHtml}${warnHtml}${summaryBox}${tableHtml}${ctxHtml}${cmpHtml}`;
   if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
     const guide=document.createElement("details");
     guide.className="box iv-guide";
