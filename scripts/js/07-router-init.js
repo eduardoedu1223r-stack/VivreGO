@@ -358,7 +358,7 @@ function applySharedTeamIds(lg,spIds,listArg=null,movesSpec=""){
 }
 
 const VIEW_H1={
-  inicio:"Rankings PvP de Pokémon GO · VivreGO",
+  inicio:"VivreGO: herramientas y rankings PvP de Pokémon GO",
   iv:"Calculadora de IV PvP de Pokémon GO (Rango 1)",
   equipo:"Analizador de equipos PvP de Pokémon GO",
   tipos:"Calculadora de tipos y efectividad · Pokémon GO",
