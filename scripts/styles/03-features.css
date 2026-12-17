@@ -718,7 +718,7 @@ input.ct-search{flex:1 1 100%!important;width:100%!important;max-width:100%!impo
 @media(max-width:640px){.pk-hero{grid-template-columns:1fr;text-align:left}.pk-emblem{width:100%;height:78px;flex-direction:row}.pk-mu-grid{grid-template-columns:1fr}}
 .pk-tactic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pk-cost-grid{display:grid;gap:8px}.pk-cost-item{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:.83rem}.pk-mv-link{font-weight:800;color:var(--ink);text-decoration:none;border-bottom:1px dashed color-mix(in srgb,var(--blue) 55%,transparent)}.pk-mv-link:hover{color:var(--blue)}.pk-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}.pk-team-card{padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);display:flex;flex-direction:column;justify-content:space-between}.pk-source-note{margin:12px 0 0;font-size:.8rem;color:var(--muted)}@media(max-width:960px){.pk-tactic-grid,.pk-team-grid{grid-template-columns:1fr}}
 
-/* Portada: ancho consistente con las herramientas y H1 sin estrangular */
-main.wrap:has(> #view-inicio:not([hidden])){max-width:1380px}
-main.wrap:has(> #view-inicio:not([hidden])) #page-h1{max-width:none;margin:22px 0 10px;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.12}
-#view-inicio .sub{max-width:72ch}
+/* Portada: mantener ancho original (1000px) y centrar/desestrangular solo el encabezado */
+main.wrap:has(> #view-inicio:not([hidden])) #page-h1{max-width:none;margin:22px auto 10px;font-size:clamp(1.75rem,3vw,2.35rem);line-height:1.15;text-align:center}
+#view-inicio .kick{text-align:center}
+#view-inicio .sub{max-width:66ch;margin-left:auto;margin-right:auto;text-align:center}
