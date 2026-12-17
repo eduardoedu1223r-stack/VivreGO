@@ -408,105 +408,105 @@
     "fecha_actualizacion": "2026-12-16"
   },
   {
-    "liga": "mega_1500",
+    "liga": "mega_2500",
     "estructura": "ABC",
     "perfil": "Copa Temática",
-    "titulo": "Copa Mega 1500: Núcleo Agua-Acero-Hada",
-    "descripcion": "Trío compacto y sin Caramelos XL adaptado a 1500 PC con respuestas sólidas ante Dragón, Fuego y Lucha.",
+    "titulo": "Mega Ultra: Núcleo Acero-Agua-Hada",
+    "descripcion": "Trío equilibrado para Liga Ultra edición Mega con presión constante de daño neutro y buena cobertura ante Dragón y Hada.",
     "pokemon": [
       {
-        "id": "whiscash",
+        "id": "corviknight",
         "rol": "Inicio (Lead)",
-        "fastMove": "MUD_SHOT",
+        "fastMove": "SAND_ATTACK",
         "chargedMoves": [
-          "SCALD",
-          "MUD_BOMB"
+          "AIR_CUTTER",
+          "IRON_HEAD"
         ]
       },
       {
-        "id": "skarmory",
+        "id": "feraligatr",
         "rol": "Cambio seguro (Safe Swap)",
-        "fastMove": "STEEL_WING",
+        "fastMove": "SHADOW_CLAW",
         "chargedMoves": [
-          "SKY_ATTACK",
-          "BRAVE_BIRD"
+          "HYDRO_CANNON",
+          "ICE_BEAM"
         ]
       },
       {
-        "id": "wigglytuff",
+        "id": "clefable",
         "rol": "Cerrador (Closer)",
-        "fastMove": "CHARM",
+        "fastMove": "FAIRY_WIND",
         "chargedMoves": [
-          "ICY_WIND",
-          "DISARMING_VOICE"
+          "MYSTICAL_FIRE",
+          "MOONBLAST"
         ]
       }
     ],
-    "coste_estimado": "60.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "180.000 polvos (requiere XL en Clefable/Corviknight según IV)",
     "sustitutos": [
-      "Swampert por Whiscash",
-      "Altaria por Skarmory",
-      "Florges por Wigglytuff"
+      "Empoleon por Feraligatr",
+      "Florges por Clefable",
+      "Tinkaton por Corviknight"
     ],
     "amenazas": [
-      "Lanturn",
-      "Talonflame",
-      "Venusaur"
+      "Muk de Alola",
+      "Feraligatr",
+      "Tinkaton"
     ],
-    "debilidades": "Sufre ante Eléctrico/Agua (Lanturn) si Whiscash cae temprano.",
-    "como_jugarlo": "Cubre la debilidad Planta de Whiscash con Skarmory y guarda a Wigglytuff con un escudo para barrer Dragones y Siniestros al final.",
-    "cuando_no_usarlo": "Evítalo si el meta de la copa se llena de leads Eléctricos o doble Fuego.",
+    "debilidades": "Sufre si pierde la alineación frente a leads Acero/Veneno o doble Agua con energía.",
+    "como_jugarlo": "Usa a Corviknight para contener Hadas y Dragones; ante Fuego o Acero cambia a Feraligatr para presionar escudos con Hidrocañón y cierra con Clefable guardando un escudo.",
+    "cuando_no_usarlo": "Evítalo si el meta se llena de Tinkaton, Muk de Alola o Eléctricos en la retaguardia.",
     "fecha_actualizacion": "2026-12-16"
   },
   {
-    "liga": "mountain",
-    "estructura": "ABB",
+    "liga": "holiday",
+    "estructura": "ABC",
     "perfil": "Copa Temática",
-    "titulo": "Copa Montaña: Doble Tierra anti-Acero",
-    "descripcion": "Alineación ABB especializada en castigar tipos Acero, Roca y Fuego frecuentes en Copa Montaña.",
+    "titulo": "Copa Festividades: Control Hielo-Lucha-Normal",
+    "descripcion": "Alineación ABC adaptable en Copa Festividades (1500 PC) con presión rápida de escudos y cobertura contra Fuego, Volador y Fantasma.",
     "pokemon": [
       {
-        "id": "skarmory",
+        "id": "ninetales_alolan",
         "rol": "Inicio (Lead)",
-        "fastMove": "STEEL_WING",
+        "fastMove": "POWDER_SNOW",
         "chargedMoves": [
-          "SKY_ATTACK",
-          "BRAVE_BIRD"
+          "WEATHER_BALL_ICE",
+          "CHILLING_WATER"
         ]
       },
       {
-        "id": "clodsire",
+        "id": "annihilape",
         "rol": "Cambio seguro (Safe Swap)",
-        "fastMove": "MUD_SHOT",
+        "fastMove": "LOW_KICK",
         "chargedMoves": [
-          "EARTHQUAKE",
-          "SLUDGE_BOMB"
+          "RAGE_FIST",
+          "ICE_PUNCH"
         ]
       },
       {
-        "id": "whiscash",
+        "id": "dunsparce",
         "rol": "Cerrador (Closer)",
-        "fastMove": "MUD_SHOT",
+        "fastMove": "ROLLOUT",
         "chargedMoves": [
-          "SCALD",
-          "MUD_BOMB"
+          "DRILL_RUN",
+          "ROCK_SLIDE"
         ]
       }
     ],
-    "coste_estimado": "85.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "110.000 polvos (sin Caramelos XL)",
     "sustitutos": [
-      "Mandibuzz por Skarmory",
-      "Quagsire por Whiscash",
-      "Swampert por Clodsire"
+      "Cetitan por Ninetales de Alola",
+      "Lopunny por Annihilape",
+      "Furret por Dunsparce"
     ],
     "amenazas": [
-      "Abomasnow",
-      "Walrein",
-      "Mantine"
+      "Pyroar",
+      "Doublade",
+      "Mimikyu"
     ],
-    "debilidades": "Vulnerable a Hielo/Agua y Volador/Agua (Mantine) en la retaguardia.",
-    "como_jugarlo": "Skarmory frena a los Hielo y Planta de inicio; si encuentras un Acero o Eléctrico, cambia a Clodsire para absorber daño y cierra con Whiscash.",
-    "cuando_no_usarlo": "Cámbialo si aparecen muchos equipos con Mantine + Abomasnow.",
+    "debilidades": "Vulnerable a Incinerate (Pyroar/Litleo) si Dunsparce cae temprano o no tiene energía.",
+    "como_jugarlo": "Ninetales presiona con Meteorobola y reduce el Ataque rival con Agua Fría; cambia a Annihilape para escalar con Puño Furia y guarda a Dunsparce para barrer Voladores y Fuego al final.",
+    "cuando_no_usarlo": "Cámbialo si encuentras muchos leads de Fuego (Pyroar/Litleo) combinados con Doublade o Mimikyu.",
     "fecha_actualizacion": "2026-12-16"
   }
 ]
