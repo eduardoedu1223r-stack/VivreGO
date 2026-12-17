@@ -131,7 +131,7 @@ class Fase1PipelineTests(unittest.TestCase):
         }}
         process.stdout.write(JSON.stringify(out));
         """
-        proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+        proc = subprocess.run([node_bin, "-"], input=script, capture_output=True, text=True, encoding="utf-8", check=True)
         js_results = json.loads(proc.stdout)
         self.assertEqual(py_results, js_results)
 

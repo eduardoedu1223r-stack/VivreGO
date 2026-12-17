@@ -365,7 +365,7 @@ function ivcalc(){
     const spGap=(100-spPctNum).toFixed(2).replace(".",",");
     const needsXl=rAct.me.l>40;
     const lgArr=(typeof DATA!=="undefined"&&activeLg!=="little"&&Array.isArray(DATA[activeLg]))?DATA[activeLg]:null;
-    const rkIdx=lgArr?lgArr.findIndex(r=>Array.isArray(r)&&r[0]===x[0]):-1;
+    const rkIdx=lgArr?lgArr.findIndex(r=>r&&(r.i===x[0]||r[0]===x[0])):-1;
     const metaTxt=rkIdx>=0?`#${rkIdx+1} en el ranking cargado`:(lgArr?`Fuera del Top ${lgArr.length} cargado`:`Sin ranking cargado en esta vista`);
     ctxHtml=`<section class="box iv-context" id="iv-context" aria-label="Contexto de inversión">
       <p class="mu" style="margin:0 0 6px"><strong>Contexto objetivo para tu ${x[1]} (${rAct.me.a}/${rAct.me.d}/${rAct.me.h}):</strong></p>
@@ -376,8 +376,14 @@ function ivcalc(){
       </ul>
     </section>`;
   }
+  const prevCmp=(typeof document!=="undefined"&&typeof document.getElementById==="function")?document.getElementById("iv-cmp-details"):null;
+  const keepCmpOpen=Boolean(prevCmp&&prevCmp.open);
   const cmpHtml=renderIvComparator(s,rAct,rAct?rAct.best.p:1);
   o.innerHTML=`${headerHtml}${warnHtml}${summaryBox}${tableHtml}${ctxHtml}${cmpHtml}`;
+  if(keepCmpOpen&&typeof document!=="undefined"&&typeof document.getElementById==="function"){
+    const nextCmp=document.getElementById("iv-cmp-details");
+    if(nextCmp)nextCmp.open=true;
+  }
   if(typeof document!=="undefined"&&typeof o.appendChild==="function"){
     const guide=document.createElement("details");
     guide.className="box iv-guide";
