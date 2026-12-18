@@ -332,5 +332,85 @@
         "href": "/liga-super/"
       }
     ]
+  },
+  {
+    "slug": "cuando-usar-pokemon-oscuro-normal-purificado-pvp",
+    "titulo": "Cuándo usar un Pokémon oscuro, normal o purificado en PvP",
+    "descripcion": "Aprende cómo funciona el bono de daño oscuro (+20% ataque y -20% defensa), cuándo supera a la versión normal o purificada y cómo priorizar el gasto de polvos estelares en PvP.",
+    "resumen": "Compara las diferencias reales entre variantes oscuras, normales y purificadas para decidir en qué especies vale la pena invertir polvos, caramelos XL y MT Élite.",
+    "secciones": [
+      {
+        "subtitulo": "Qué cambia en combate: bono oscuro frente a durabilidad",
+        "parrafos": [
+          "Los Pokémon oscuros infligen un 20% más de daño con ataques rápidos y cargados, pero también reciben un 20% más de daño. Ese intercambio beneficia sobre todo a Pokémon con básicos de mucha presión o cargados rápidos que definen el duelo antes de perder su defensa.",
+          "En cambio, las especies cuya función principal es aguantar golpes y forzar escudos suelen rendir igual o mejor en su versión normal, donde conservan el bulk necesario para llegar a un segundo cargado."
+        ]
+      },
+      {
+        "subtitulo": "Cuándo conviene purificar y cuándo no",
+        "parrafos": [
+          "Purificar reduce el coste de polvos y caramelos para subir de nivel, suma +2 puntos a cada IV y sustituye Frustración por Retribución. Solo compensa hacerlo si Retribución aporta una cobertura útil que el Pokémon no tiene o si el ahorro de recursos es clave para alcanzar Liga Ultra o Master.",
+          "En la mayoría de los atacantes de alto rendimiento, purificar es un error irreversible porque pierdes el multiplicador de daño oscuro."
+        ]
+      },
+      {
+        "subtitulo": "Cómo decidir tu inversión en VivreGO",
+        "parrafos": [
+          "Compara siempre la posición y la consistencia de la variante oscura frente a la normal en los rankings de la liga que juegas, y verifica en la calculadora si los IV que tienes cumplen con el rango que buscas antes de desbloquear el segundo ataque cargado."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Comparar en Rankings PvP",
+        "href": "/#ranking"
+      },
+      {
+        "texto": "Probar en el Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      },
+      {
+        "texto": "Calcular Rango IV (#1 a #4096)",
+        "href": "/calculadora-iv/"
+      }
+    ]
+  },
+  {
+    "slug": "movimientos-legacy-mt-elite-eventos-pvp",
+    "titulo": "Movimientos Legacy, MT Élite y cómo aprovechar eventos para ahorrarlas",
+    "descripcion": "Guía para priorizar en qué movimientos exclusivos gastar una MT Élite y cómo usar los eventos de evolución para conseguir ataques Legacy sin gastar recursos escasos.",
+    "resumen": "Diferencia los ataques Legacy imprescindibles de los opcionales y planifica tus evoluciones en Días de la Comunidad y eventos especiales para ahorrar MT Élite.",
+    "secciones": [
+      {
+        "subtitulo": "No todos los movimientos Legacy valen una MT Élite",
+        "parrafos": [
+          "Las MT Élite (de ataque rápido o cargado) son uno de los recursos más limitados de Pokémon GO. Antes de gastar una, confirma en los rankings y en la tabla de movimientos si el ataque exclusivo es indispensable para que el Pokémon sea viable o si solo es una alternativa situacional.",
+          "Un buen criterio es priorizar especies que vayas a usar de forma constante en ligas principales antes que proyectos para una sola copa temática de una semana."
+        ]
+      },
+      {
+        "subtitulo": "Aprovechar eventos de evolución y el calendario",
+        "parrafos": [
+          "Muchos movimientos exclusivos regresan durante Días de la Comunidad, el recopilatorio de diciembre o eventos específicos de incursión y evolución. Guardar buenas bases sin evolucionar y esperar a esas ventanas te permite conseguir el ataque sin consumir MT Élite.",
+          "Revisa periódicamente el calendario de eventos para detectar con antelación qué Pokémon tendrán ataques exclusivos o bonificaciones de polvos y caramelos."
+        ]
+      },
+      {
+        "subtitulo": "Revisión antes de invertir",
+        "parrafos": [
+          "Si un Pokémon tiene tanto un movimiento Legacy como un posible uso de versión oscura, recuerda quitar Frustración durante un evento del Team GO Rocket antes de evolucionarlo; de lo contrario, no aprenderá el cargado exclusivo aunque lo evoluciones en horario de evento."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Consultar tabla de Movimientos",
+        "href": "/movimientos/"
+      },
+      {
+        "texto": "Ver Calendario de Eventos",
+        "href": "/#calendario"
+      }
+    ]
   }
 ]
