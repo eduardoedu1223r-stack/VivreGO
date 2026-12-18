@@ -293,5 +293,44 @@
         "href": "/cambios-temporada/"
       }
     ]
+  },
+  {
+    "slug": "como-conseguir-polvos-caramelos-y-caramelos-xl-pvp",
+    "titulo": "Cómo conseguir polvos estelares, caramelos y caramelos XL para PvP",
+    "descripcion": "Guía práctica para farmear y priorizar polvos estelares, caramelos normales y caramelos XL en Pokémon GO sin malgastar recursos en equipos competitivos.",
+    "resumen": "Aprende qué fuentes rinden más polvos y caramelos XL, cómo aprovechar las megaevoluciones y los eventos multiplicadores, y en qué orden conviene invertir para armar equipos en Liga Súper, Ultra y Master.",
+    "secciones": [
+      {
+        "subtitulo": "Fuentes principales de polvos estelares",
+        "parrafos": [
+          "La Liga Combates GO (GBL) es una de las fuentes más constantes de polvos estelares a lo largo de cada temporada, tanto por recompensas de cada set como por el premio de rango al final de temporada. Además, las capturas de Pokémon con evolución avanzada otorgan más polvos que las especies base.",
+          "Reservar el Trozo Estrella para ventanas con multiplicadores -como Días de la Comunidad, Horas del Pokémon Destacado o las fechas con bono de polvos en GBL- multiplica el retorno por cada minuto jugado."
+        ]
+      },
+      {
+        "subtitulo": "Cómo acelerar la obtención de caramelos y caramelos XL",
+        "parrafos": [
+          "Los caramelos normales se obtienen con capturas, transferencias, Bayas Pinia y caminando con tu compañero. Para especies raras o legendarias, los Caramelos Raros obtenidos en incursiones y en la Liga Combates GO son la vía más directa.",
+          "Para caramelos XL, mantener una megaevolución activa del mismo tipo que los Pokémon que capturas aumenta notablemente la probabilidad de obtener XL por captura. También puedes conseguirlos al caminar con un compañero de nivel alto, al transferir Pokémon o aprovechando temporadas con caramelo XL garantizado en intercambios."
+        ]
+      },
+      {
+        "subtitulo": "Cómo priorizar la inversión para no quedarte sin recursos",
+        "parrafos": [
+          "Antes de subir de nivel un Pokémon o desbloquear su segundo ataque cargado, comprueba en los rankings si realmente necesita Caramelos XL o un ataque de MT Élite, y verifica su IV en la calculadora.",
+          "En general, conviene consolidar primero un núcleo sólido en Liga Súper (menor coste de nivel y sin XL obligatorio en muchas especies) antes de comprometer grandes cantidades de polvos y XL en proyectos de Liga Ultra o Master."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Calcular Rango IV (#1 a #4096)",
+        "href": "/calculadora-iv/"
+      },
+      {
+        "texto": "Ver Rankings Liga Súper",
+        "href": "/liga-super/"
+      }
+    ]
   }
 ]
