@@ -12,6 +12,8 @@ on:
       - "tests/**"
       - "e2e/**"
       - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/actualizar.yml"
   pull_request:                   # al proponer cambios en una rama: validar completo sin publicar
     paths:
@@ -20,6 +22,8 @@ on:
       - "tests/**"
       - "e2e/**"
       - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/actualizar.yml"
 
 permissions:
@@ -157,7 +161,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PAT='^(scripts/js/|scripts/styles/|scripts/template\.html|scripts/build_data\.py|config/|e2e/|\.github/workflows/actualizar\.yml)'
+          PAT='^(scripts/js/|scripts/styles/|scripts/template\.html|scripts/build_data\.py|config/|e2e/|package(-lock)?\.json$|\.github/workflows/actualizar\.yml)'
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE_SHA="${{ github.event.pull_request.base.sha }}"
           else
