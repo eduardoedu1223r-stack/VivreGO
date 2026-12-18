@@ -22,10 +22,19 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const rawPath = (req.url || "/").split("?")[0];
-  let safeRel = decodeURIComponent(rawPath).replace(/^\/+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Bad request");
+    return;
+  }
+  const safeRel = decoded.replace(/^\/+/, "");
   let target = path.resolve(DIST_DIR, safeRel);
-  if (!target.startsWith(DIST_DIR)) {
-    res.writeHead(403);
+  const rel = path.relative(DIST_DIR, target);
+  if (rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Forbidden");
     return;
   }
