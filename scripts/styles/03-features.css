@@ -26,7 +26,8 @@
   .iv-cfg select{width:100%;max-width:100%}
   .iv-cfg label:not(.fld){display:flex;width:100%}
 }
-.cd{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.cd{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+#cdnote{text-align:center}
 .cd div{background:var(--ink);color:var(--on);border-radius:14px;padding:10px 16px;min-width:76px;text-align:center}
 .cd b{display:block;font-size:1.8rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.cd span{font-size:.85rem}
 .ev-type-comunidad{--ev-accent:var(--green)}
