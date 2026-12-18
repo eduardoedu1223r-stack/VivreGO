@@ -449,6 +449,13 @@ def validar_guias(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
         enlaces = g.get("enlaces")
         if not isinstance(enlaces, list) or not enlaces:
             errs.append(f"{et}: «enlaces» debe ser una lista no vacía.")
+        f_pub = g.get("fecha_publicacion")
+        f_act = g.get("fecha_actualizacion")
+        for k, v in (("fecha_publicacion", f_pub), ("fecha_actualizacion", f_act)):
+            if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+                errs.append(f"{et}: «{k}» inválida o faltante ({v!r}, usa YYYY-MM-DD).")
+        if isinstance(f_pub, str) and isinstance(f_act, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", f_pub) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", f_act) and f_act < f_pub:
+            errs.append(f"{et}: «fecha_actualizacion» ({f_act}) no puede ser anterior a «fecha_publicacion» ({f_pub}).")
     return guias
 
 

@@ -29,7 +29,9 @@
         "texto": "Ver Rankings Liga Súper",
         "href": "/liga-super/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "roles-equipo-lead-cambio-seguro-cerrador",
@@ -68,7 +70,9 @@
         "texto": "Consultar Calculadora de Tipos",
         "href": "/calculadora-tipos/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "gestion-escudos-ventaja-cambio-atrapadas",
@@ -100,7 +104,9 @@
         "texto": "Evaluar cobertura en Analizador de Equipos",
         "href": "/analizador-equipos/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "prepararse-copa-tematica-sin-malgastar-polvos",
@@ -132,7 +138,9 @@
         "texto": "Simular equipo de copa",
         "href": "/analizador-equipos/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "manual-practico-herramientas-vivrego",
@@ -167,7 +175,9 @@
         "texto": "Ver Cambios de Temporada",
         "href": "/cambios-temporada/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "pvp-desde-cero-turnos-energia-combate",
@@ -210,7 +220,9 @@
         "texto": "Explorar catálogo de movimientos",
         "href": "/movimientos/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "como-interpretar-rankings-pvp",
@@ -249,7 +261,9 @@
         "texto": "Probar sinergia en Analizador de Equipos",
         "href": "/analizador-equipos/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "cmp-breakpoints-bulkpoints-pvp",
@@ -292,7 +306,9 @@
         "texto": "Ver Cambios de Temporada",
         "href": "/cambios-temporada/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "como-conseguir-polvos-caramelos-y-caramelos-xl-pvp",
@@ -331,7 +347,9 @@
         "texto": "Ver Rankings Liga Súper",
         "href": "/liga-super/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "cuando-usar-pokemon-oscuro-normal-purificado-pvp",
@@ -373,7 +391,9 @@
         "texto": "Calcular Rango IV (#1 a #4096)",
         "href": "/calculadora-iv/"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   },
   {
     "slug": "movimientos-legacy-mt-elite-eventos-pvp",
@@ -411,6 +431,8 @@
         "texto": "Ver Calendario de Eventos",
         "href": "/#calendario"
       }
-    ]
+    ],
+    "fecha_publicacion": "2026-12-18",
+    "fecha_actualizacion": "2026-12-18"
   }
 ]
