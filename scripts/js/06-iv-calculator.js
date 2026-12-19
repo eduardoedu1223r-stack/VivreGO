@@ -59,14 +59,15 @@ function calcPowerUpCost(fromLvl,toLvl,modifier="normal"){
   const start=Math.max(1,Math.min(50,Number(fromLvl)||1));
   const end=Math.min(50,Number(toLvl)||1);
   if(end<=start)return{dust:0,candy:0,xl:0};
-  const mult=modifier==="shadow"?1.2:modifier==="purified"?0.9:1;
+  const dustMult=modifier==="shadow"?1.2:modifier==="purified"?0.9:modifier==="lucky"?0.5:1;
+  const candyMult=modifier==="shadow"?1.2:modifier==="purified"?0.9:1;
   let dust=0,candy=0,xl=0;
   for(let l=start;l<end;l+=0.5){
     const br=POWERUP_BRACKETS.find(b=>l>=b[0]&&l<=b[1]);
     if(!br)continue;
-    dust+=Math.ceil(br[2]*mult);
-    candy+=Math.ceil(br[3]*mult);
-    xl+=Math.ceil(br[4]*mult);
+    dust+=Math.ceil(br[2]*dustMult);
+    candy+=Math.ceil(br[3]*candyMult);
+    xl+=Math.ceil(br[4]*candyMult);
   }
   return{dust,candy,xl};
 }

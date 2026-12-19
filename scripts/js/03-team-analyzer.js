@@ -1916,3 +1916,131 @@ function team(){
     renderReplacementComparePanel(SUG_COMPARE.slot,SUG_COMPARE.idx);
   }
 }
+/* === Planificador de inversión PvP (Opción A vs. Opción B) === */
+const INV_STATE={
+  A:[{id:"",from:20,to:40,mod:"normal",m2:true},{id:"",from:20,to:40,mod:"normal",m2:true},{id:"",from:20,to:40,mod:"normal",m2:true}],
+  B:[{id:"",from:20,to:40,mod:"normal",m2:true},{id:"",from:20,to:40,mod:"normal",m2:true},{id:"",from:20,to:40,mod:"normal",m2:true}]
+};
+function getInvLeagueList(){
+  const lg=(typeof ACTIVE_TEAM_LEAGUE!=="undefined"&&DATA[ACTIVE_TEAM_LEAGUE])?ACTIVE_TEAM_LEAGUE:Object.keys(DATA).find(k=>Array.isArray(DATA[k])&&DATA[k].length);
+  return lg?DATA[lg]:[];
+}
+function getInvCurrentTeamIds(){
+  return ["t1","t2","t3"].map(id=>{const el=document.getElementById(id);return el?el.value.trim():"";}).filter(Boolean);
+}
+function findInvMon(raw,list){
+  if(!raw)return null;
+  const q=raw.toLowerCase();
+  return list.find(p=>p.i===raw||p.n.toLowerCase()===q)||null;
+}
+function calcInvSide(side,list){
+  let dustLvl=0,dustM2=0,candy=0,xl=0,missingM2=false,count=0;
+  for(const row of INV_STATE[side]){
+    const p=findInvMon(row.id,list);
+    if(!p)continue;
+    count++;
+    const c=(typeof calcPowerUpCost==="function")?calcPowerUpCost(row.from,row.to,row.mod):{dust:0,candy:0,xl:0};
+    dustLvl+=c.dust; candy+=c.candy; xl+=c.xl;
+    if(row.m2){
+      if(p.c==null){missingM2=true;}
+      else{
+        const m2Mult=row.mod==="shadow"?1.2:row.mod==="purified"?0.8:1;
+        dustM2+=Math.ceil(Number(p.c)*m2Mult);
+      }
+    }
+  }
+  return{dustLvl,dustM2,dust:dustLvl+dustM2,candy,xl,missingM2,count};
+}
+function fmtInvNum(n){
+  return (typeof fmt==="function")?fmt(n):String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+}
+function renderInvestPlanner(){
+  const root=document.getElementById("eq-inv-root");
+  if(!root)return;
+  const list=getInvLeagueList();
+  const dlOpts=list.slice(0,250).map(p=>`<option value="${esc(p.n)}">`).join("");
+  const sideHtml=side=>{
+    const rows=INV_STATE[side].map((r,i)=>`
+      <div class="eq-inv-row">
+        <input type="text" list="eq-inv-dl" class="eq-inv-mon" data-inv-side="${side}" data-inv-idx="${i}" data-inv-field="id" value="${esc(r.id)}" placeholder="Pokémon #${i+1}">
+        <label class="eq-inv-mini">Nv. act. <input type="number" min="1" max="50" step="0.5" data-inv-side="${side}" data-inv-idx="${i}" data-inv-field="from" value="${r.from}"></label>
+        <label class="eq-inv-mini">Nv. obj. <input type="number" min="1" max="50" step="0.5" data-inv-side="${side}" data-inv-idx="${i}" data-inv-field="to" value="${r.to}"></label>
+        <select data-inv-side="${side}" data-inv-idx="${i}" data-inv-field="mod" aria-label="Estado">
+          <option value="normal"${r.mod==="normal"?" selected":""}>Normal</option>
+          <option value="shadow"${r.mod==="shadow"?" selected":""}>Oscuro (+20%)</option>
+          <option value="purified"${r.mod==="purified"?" selected":""}>Purificado (−10% / −20% 2.º)</option>
+          <option value="lucky"${r.mod==="lucky"?" selected":""}>Con suerte (−50% polvo)</option>
+        </select>
+        <label class="eq-inv-chk"><input type="checkbox" data-inv-side="${side}" data-inv-idx="${i}" data-inv-field="m2"${r.m2?" checked":""}> 2.º ataque</label>
+      </div>`).join("");
+    const tot=calcInvSide(side,list);
+    return `
+      <div class="eq-inv-col" data-inv-col="${side}">
+        <div class="eq-inv-head">
+          <h4>Opción ${side}</h4>
+          <div class="eq-inv-actions">
+            <button type="button" class="btn-sm" data-inv-load="${side}">Cargar equipo</button>
+            <button type="button" class="btn-sm" data-inv-clear="${side}">Limpiar</button>
+          </div>
+        </div>
+        ${rows}
+        <div class="eq-inv-totals">
+          <div><span>Polvos (nivel + 2.º)</span><strong>${fmtInvNum(tot.dust)}${tot.missingM2?" *":""}</strong></div>
+          <div class="mu" style="font-size:.82rem">Nivel: ${fmtInvNum(tot.dustLvl)} · 2.º ataque: ${fmtInvNum(tot.dustM2)}</div>
+          <div><span>Caramelos (nivel)</span><strong>${fmtInvNum(tot.candy)}</strong></div>
+          <div><span>Caramelos XL (nivel)</span><strong>${fmtInvNum(tot.xl)}</strong></div>
+        </div>
+      </div>`;
+  };
+  const a=calcInvSide("A",list), b=calcInvSide("B",list);
+  let cmp="";
+  if(a.count>0&&b.count>0){
+    const dDust=b.dust-a.dust, dCandy=b.candy-a.candy, dXl=b.xl-a.xl;
+    const win=dDust===0?"Empate en Polvos Estelares":(dDust>0?`Opción A ahorra ${fmtInvNum(dDust)} polvos`:`Opción B ahorra ${fmtInvNum(-dDust)} polvos`);
+    cmp=`<div class="eq-inv-cmp"><strong>${win}</strong> · Dif. Caramelos (B−A): ${dCandy>=0?"+":""}${fmtInvNum(dCandy)} · Dif. XL (B−A): ${dXl>=0?"+":""}${fmtInvNum(dXl)}</div>`;
+  }
+  root.innerHTML=`<datalist id="eq-inv-dl">${dlOpts}</datalist><div class="eq-inv-grid">${sideHtml("A")}${sideHtml("B")}</div>${cmp}`;
+}
+function initInvestPlanner(){
+  if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
+  const det=document.getElementById("eq-invest-planner");
+  if(!det||det.dataset.invBound==="1")return;
+  det.dataset.invBound="1";
+  det.addEventListener("toggle",()=>{if(det.open)renderInvestPlanner();});
+  det.addEventListener("input",e=>{
+    const el=e.target, side=el.dataset.invSide, idx=Number(el.dataset.invIdx), f=el.dataset.invField;
+    if(!side||!f||Number.isNaN(idx))return;
+    INV_STATE[side][idx][f]=(f==="from"||f==="to")?Number(el.value):el.value;
+    if(f==="id"){
+      const p=findInvMon(el.value,getInvLeagueList());
+      if(p&&p.l)INV_STATE[side][idx].to=p.l;
+      if(p&&p.i&&p.i.endsWith("_shadow"))INV_STATE[side][idx].mod="shadow";
+    }
+    if(f!=="id")renderInvestPlanner();
+  });
+  det.addEventListener("change",e=>{
+    const el=e.target, side=el.dataset.invSide, idx=Number(el.dataset.invIdx), f=el.dataset.invField;
+    if(!side||!f||Number.isNaN(idx))return;
+    INV_STATE[side][idx][f]=el.type==="checkbox"?el.checked:(f==="from"||f==="to")?Number(el.value):el.value;
+    renderInvestPlanner();
+  });
+  det.addEventListener("click",e=>{
+    const loadSide=e.target.dataset.invLoad, clearSide=e.target.dataset.invClear;
+    if(loadSide){
+      const list=getInvLeagueList(), ids=getInvCurrentTeamIds();
+      INV_STATE[loadSide]=[0,1,2].map(i=>{
+        const p=findInvMon(ids[i],list);
+        if(!p)return{id:"",from:20,to:40,mod:"normal",m2:true};
+        return{id:p.n,from:20,to:p.l||40,mod:(p.i&&p.i.endsWith("_shadow"))?"shadow":"normal",m2:true};
+      });
+      renderInvestPlanner();
+    }else if(clearSide){
+      INV_STATE[clearSide]=[0,1,2].map(()=>({id:"",from:20,to:40,mod:"normal",m2:true}));
+      renderInvestPlanner();
+    }
+  });
+}
+if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initInvestPlanner);
+  else initInvestPlanner();
+}
