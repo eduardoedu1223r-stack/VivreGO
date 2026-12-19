@@ -56,6 +56,8 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
     position:absolute;
     top:0;
     left:calc(100% + 16px);
-    width:280px;
+    width:300px;
   }
+  .rk-meta-changes-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+  .rk-meta-changes-sum .tag{white-space:nowrap;flex-shrink:0}
 }
