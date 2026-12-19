@@ -2216,17 +2216,28 @@ function ensureEsimData(){
   const hasDex=(typeof DEX!=="undefined"&&Array.isArray(DEX)&&DEX.length>0);
   const hasMoves=(typeof MOVES_META==="object"&&MOVES_META&&Object.keys(MOVES_META).length>0);
   if(hasDex&&hasMoves)return;
-  if(ESIM_LOADING)return;
-  if(typeof ensureGlobalSearchData==="function"){
-    ESIM_LOADING=true;
-    Promise.resolve(ensureGlobalSearchData())
-      .catch(()=>{})
-      .finally(()=>{
-        ESIM_LOADING=false;
-        const det=document.getElementById("eq-energy-sim");
-        if(det&&det.open)renderEnergySim();
-      });
+  if(ESIM_LOADING||typeof fetchJson!=="function")return;
+  ESIM_LOADING=true;
+  const tasks=[];
+  if(!hasDex){
+    tasks.push(
+      fetchJson("data/dex.json")
+        .then(d=>{if(Array.isArray(d)&&d.length){DEX=d;if(typeof invalidateSearchCaches==="function")invalidateSearchCaches();}})
+        .catch(()=>{})
+    );
   }
+  if(!hasMoves){
+    tasks.push(
+      fetchJson("data/moves_meta.json")
+        .then(d=>{if(d&&typeof d==="object"&&!Array.isArray(d)){MOVES_META=d;if(typeof invalidateSearchCaches==="function")invalidateSearchCaches();}})
+        .catch(()=>{})
+    );
+  }
+  Promise.all(tasks).finally(()=>{
+    ESIM_LOADING=false;
+    const det=document.getElementById("eq-energy-sim");
+    if(det&&det.open)renderEnergySim();
+  });
 }
 function stopEsimAuto(){
   if(ESIM_TIMER){clearInterval(ESIM_TIMER);ESIM_TIMER=null;}
