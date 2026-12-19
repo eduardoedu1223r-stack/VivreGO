@@ -344,12 +344,18 @@
     <p id="rk-role-desc" class="rk-role-desc"></p>
     <p id="rk-accessible-note" class="mu" style="margin:-4px 0 8px" hidden></p>
     <p id="rk-role-notice" class="mu" style="margin:-4px 0 8px" hidden></p>
-    <details id="rk-meta-changes" class="box rk-meta-changes" data-testid="meta-changes-box" hidden>
-      <summary class="rk-meta-changes-sum"><strong>Novedades del meta</strong> <span id="rk-meta-changes-badge" class="tag" data-testid="meta-changes-badge"></span></summary>
-      <div id="rk-meta-changes-body" class="rk-meta-changes-body" data-testid="meta-changes-body"></div>
-    </details>
-    <section id="rk-cup-summary" class="box" style="margin-bottom:12px" hidden></section>
-    <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
+    <div class="rk-layout">
+      <div class="rk-main">
+        <div class="grid scroll-pane" id="grid">__SSR_GRID__</div>
+      </div>
+      <aside class="rk-side">
+        <details id="rk-meta-changes" class="box rk-meta-changes" data-testid="meta-changes-box" hidden>
+          <summary class="rk-meta-changes-sum"><strong>Novedades del meta</strong> <span id="rk-meta-changes-badge" class="tag" data-testid="meta-changes-badge"></span></summary>
+          <div id="rk-meta-changes-body" class="rk-meta-changes-body" data-testid="meta-changes-body"></div>
+        </details>
+        <section id="rk-cup-summary" class="box rk-cup-summary" hidden></section>
+      </aside>
+    </div>
     <details class="box about-rk">
       <summary><strong>Acerca de las clasificaciones</strong></summary>
       <ul>
