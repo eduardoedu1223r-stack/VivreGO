@@ -2211,6 +2211,23 @@ if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
 /* === Simulador de energía y conteo de ataques === */
 let ESIM_STATE={mon:"",fastKey:"",c1Key:"",c2Key:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,generated:0,auto:false,events:[]};
 let ESIM_TIMER=null;
+let ESIM_LOADING=false;
+function ensureEsimData(){
+  const hasDex=(typeof DEX!=="undefined"&&Array.isArray(DEX)&&DEX.length>0);
+  const hasMoves=(typeof MOVES_META==="object"&&MOVES_META&&Object.keys(MOVES_META).length>0);
+  if(hasDex&&hasMoves)return;
+  if(ESIM_LOADING)return;
+  if(typeof ensureGlobalSearchData==="function"){
+    ESIM_LOADING=true;
+    Promise.resolve(ensureGlobalSearchData())
+      .catch(()=>{})
+      .finally(()=>{
+        ESIM_LOADING=false;
+        const det=document.getElementById("eq-energy-sim");
+        if(det&&det.open)renderEnergySim();
+      });
+  }
+}
 function stopEsimAuto(){
   if(ESIM_TIMER){clearInterval(ESIM_TIMER);ESIM_TIMER=null;}
   ESIM_STATE.auto=false;
@@ -2264,9 +2281,10 @@ function getEsimSelectedMoves(p){
   const f=pool.fasts.find(x=>x.id===ESIM_STATE.fastKey||x.n===ESIM_STATE.fastKey)||pool.fasts[0]||{id:"",n:"",g:0,u:1,e:0};
   const c1=pool.charged.find(x=>x.id===ESIM_STATE.c1Key||x.n===ESIM_STATE.c1Key)||pool.charged[0]||null;
   const c2Default=pool.charged.find(x=>!c1||x.n!==c1.n)||null;
+  const c2Picked=pool.charged.find(x=>x.id===ESIM_STATE.c2Key||x.n===ESIM_STATE.c2Key)||null;
   const c2=ESIM_STATE.c2Key==="__none__"
     ?null
-    :(pool.charged.find(x=>x.id===ESIM_STATE.c2Key||x.n===ESIM_STATE.c2Key)||c2Default);
+    :((c2Picked&&(!c1||c2Picked.n!==c1.n))?c2Picked:c2Default);
   if(f.n)ESIM_STATE.fastKey=f.id||f.n;
   if(c1)ESIM_STATE.c1Key=c1.id||c1.n;
   if(ESIM_STATE.c2Key!=="__none__"&&c2)ESIM_STATE.c2Key=c2.id||c2.n;
@@ -2323,6 +2341,7 @@ function resetEsimRun(){
 function renderEnergySim(){
   const root=document.getElementById("eq-esim-root");
   if(!root)return;
+  ensureEsimData();
   const list=getEsimList();
   const p=findEsimMon(ESIM_STATE.mon,list);
   if(p&&!ESIM_STATE.mon)ESIM_STATE.mon=p.n;
@@ -2482,7 +2501,7 @@ function initEnergySim(){
   const det=document.getElementById("eq-energy-sim");
   if(!det||det.dataset.esimBound==="1")return;
   det.dataset.esimBound="1";
-  det.addEventListener("toggle",()=>{if(det.open)renderEnergySim();else stopEsimAuto();});
+  det.addEventListener("toggle",()=>{if(det.open){ensureEsimData();renderEnergySim();}else stopEsimAuto();});
   det.addEventListener("change",e=>{
     const el=e.target;
     if(el.dataset.esimMon){
