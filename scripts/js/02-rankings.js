@@ -720,6 +720,26 @@ async function renderMetaChangesPanel(lg){
   body.innerHTML=sections.join("");
 }
 
+function renderCupSummaryPanel(lg){
+  const box=$("rk-cup-summary");
+  if(!box)return;
+  const info=LEAGUES[lg];
+  const raw=Array.isArray(DATA[lg])?DATA[lg]:[];
+  if(!info||!info.isCup||!raw.length){
+    box.hidden=true;
+    box.innerHTML="";
+    return;
+  }
+  const T_ES={normal:"Normal",fire:"Fuego",water:"Agua",electric:"Eléctrico",grass:"Planta",ice:"Hielo",fighting:"Lucha",poison:"Veneno",ground:"Tierra",flying:"Volador",psychic:"Psíquico",bug:"Bicho",rock:"Roca",ghost:"Fantasma",dragon:"Dragón",dark:"Siniestro",steel:"Acero",fairy:"Hada"};
+  const top5=raw.slice(0,5).map(p=>`<strong>${esc(p.n||"")}</strong>`).join(", ");
+  const econ=raw.filter(p=>p&&p.i&&!String(p.i).endsWith("_shadow")&&(typeof p.l!=="number"||p.l<=40)&&!(Array.isArray(p.m)&&p.m.some(m=>m&&m.x))&&!(p.f&&p.f.x)&&(typeof p.c!=="number"||p.c<=50000)).slice(0,5).map(p=>`<strong>${esc(p.n||"")}</strong>`).join(", ");
+  const cnt={};
+  raw.slice(0,30).forEach(p=>{(Array.isArray(p.t)?p.t:[]).forEach(t=>{cnt[t]=(cnt[t]||0)+1;});});
+  const topTipos=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${esc(T_ES[k]||k)} (${v})`).join(", ");
+  box.innerHTML=`<h2 style="margin:0 0 6px;font-size:1.05rem">Resumen rápido del meta: ${esc(info.label||lg)}</h2><p class="mu" style="margin:0 0 6px"><strong>Top 5:</strong> ${top5||"—"}</p><p class="mu" style="margin:0 0 6px"><strong>Opciones económicas (sin XL ni Legacy):</strong> ${econ||"—"}</p><p class="mu" style="margin:0 0 10px"><strong>Tipos más frecuentes (Top 30):</strong> ${topTipos||"—"}</p><a href="/analizador-equipos/?league=${esc(lg)}" class="btn-sm" style="text-decoration:none">Analizar equipo en ${esc(info.label||lg)} →</a>`;
+  box.hidden=false;
+}
+
 function grid(resetScroll=true){
   const lg=resolveSafeLeagueKey(ACTIVE_RANKING_LEAGUE),role=$("rrole").value||"general",q=norm($("q").value.trim());
   ACTIVE_RANKING_LEAGUE=lg;
@@ -734,6 +754,7 @@ function grid(resetScroll=true){
   $("rk-desc").textContent=(info&&info.desc)?info.desc:"Los mejores Pokémon y ataques de este formato competitivo.";
   renderRankingFormatHeader(lg);
   if($("rk-meta-changes"))renderMetaChangesPanel(lg);
+  renderCupSummaryPanel(lg);
   const accNote=$("rk-accessible-note");
   if(accNote){
     const acc=getAccessibleFilterFlags();
