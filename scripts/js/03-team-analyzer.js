@@ -2209,7 +2209,12 @@ if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
   else initInvestPlanner();
 }
 /* === Simulador de energía y conteo de ataques === */
-let ESIM_STATE={mon:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,log:[]};
+let ESIM_STATE={mon:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,generated:0,auto:false,events:[]};
+let ESIM_TIMER=null;
+function stopEsimAuto(){
+  if(ESIM_TIMER){clearInterval(ESIM_TIMER);ESIM_TIMER=null;}
+  ESIM_STATE.auto=false;
+}
 function getEsimList(){
   const lg=(typeof ACTIVE_TEAM_LEAGUE!=="undefined"&&DATA[ACTIVE_TEAM_LEAGUE])?ACTIVE_TEAM_LEAGUE:Object.keys(DATA).find(k=>Array.isArray(DATA[k])&&DATA[k].length);
   return lg?DATA[lg]:[];
@@ -2227,10 +2232,41 @@ function getEsimMoves(p){
 }
 function isOptimalTiming(myTurns,oppTurns){
   const u=Math.max(1,Number(oppTurns)||1);
-  if(u<=1)return{ok:false,txt:"Rival de 1 turno: siempre das 1 turno al lanzar."};
+  if(u<=1)return{ok:false,txt:"Rival de 1 turno: siempre regalas 1 turno al lanzar."};
   const rem=myTurns%u;
   if(rem===u-1)return{ok:true,txt:`Timing óptimo: lanzas 1 turno antes del fin del básico rival (${rem}/${u}).`};
-  return{ok:false,txt:`Timing no óptimo (${rem}/${u} turnos del ciclo rival): podrías regalar energía gratis.`};
+  return{ok:false,txt:`Timing no óptimo (${rem}/${u} turnos del ciclo rival): podrías regalar energía.`};
+}
+function stepEsimFast(f){
+  if(!f||f.g<=0)return;
+  const startT=ESIM_STATE.turns+1;
+  const raw=ESIM_STATE.energy+f.g;
+  const waste=Math.max(0,raw-100);
+  ESIM_STATE.energy=Math.min(100,raw);
+  ESIM_STATE.turns+=f.u;
+  ESIM_STATE.fasts+=1;
+  ESIM_STATE.wasted+=waste;
+  ESIM_STATE.generated+=f.g;
+  const endT=ESIM_STATE.turns;
+  ESIM_STATE.events.push({
+    kind:"fast",
+    turnLbl:f.u>1?`T${startT}–${endT}`:`T${startT}`,
+    name:f.n,
+    detail:`${ESIM_STATE.energy} E${waste?` (+${waste} perd.)`:""}`,
+    waste
+  });
+}
+function stepEsimCharge(cm){
+  if(!cm||ESIM_STATE.energy<cm.e)return;
+  const t=isOptimalTiming(ESIM_STATE.turns,ESIM_STATE.oppTurns);
+  ESIM_STATE.energy-=cm.e;
+  ESIM_STATE.events.push({
+    kind:"charge",
+    turnLbl:`T${ESIM_STATE.turns}`,
+    name:cm.n,
+    detail:`−${cm.e}E → ${ESIM_STATE.energy}E`,
+    ok:t.ok
+  });
 }
 function renderEnergySim(){
   const root=document.getElementById("eq-esim-root");
@@ -2241,11 +2277,28 @@ function renderEnergySim(){
   const dlOpts=list.slice(0,250).map(x=>`<option value="${esc(x.n)}">`).join("");
   const {f,c}=getEsimMoves(p);
   const oppU=ESIM_STATE.oppTurns;
+  const pct=Math.min(100,Math.max(0,ESIM_STATE.energy));
+  const overPct=Math.min(100,Math.max(0,ESIM_STATE.wasted));
+  const r=36, circ=2*Math.PI*r, dashOff=circ*(1-pct/100);
+  const eff=ESIM_STATE.generated>0?Math.round((1-ESIM_STATE.wasted/ESIM_STATE.generated)*100):100;
+  const rankNum=p?list.indexOf(p)+1:0;
 
-  const seqCards=c.map(cm=>{
-    const seq=calcFastMovesSequence(f.g,cm.e,f.u,3);
-    const seqStr=seq.length?seq.map((s,i)=>`${i+1}.º: <strong>${s.basicos}</strong> (${s.turnos}t)`).join(" · "):"sin dato";
-    return `<div class="eq-esim-seq"><strong>${esc(cm.n)}</strong> (${cm.e}E) → ${seqStr}</div>`;
+  const readyMoves=c.filter(cm=>ESIM_STATE.energy>=cm.e).map(cm=>cm.n);
+  const nearCap=ESIM_STATE.energy+f.g>100&&f.g>0;
+  const timing=ESIM_STATE.turns>0?isOptimalTiming(ESIM_STATE.turns,oppU):null;
+
+  const chargeCards=c.map((cm,i)=>{
+    const isReady=ESIM_STATE.energy>=cm.e;
+    const fill=Math.min(100,Math.round(ESIM_STATE.energy/cm.e*100));
+    return `
+      <button type="button" class="eq-esim-mcard${isReady?" is-ready":""}${i===1?" is-alt":""}" data-esim-act="c${i}"${isReady?"":" disabled"}>
+        <div class="eq-esim-mcard-top">
+          <strong>${esc(cm.n)}</strong>
+          <span>${isReady?`LISTO (${ESIM_STATE.energy}/${cm.e})`:`${ESIM_STATE.energy}/${cm.e} E`}</span>
+        </div>
+        <div class="eq-esim-mcard-bar"><span style="width:${fill}%"></span></div>
+        <small>${isReady?"Pulsa para lanzar":`Faltan ${cm.e-ESIM_STATE.energy} E`}</small>
+      </button>`;
   }).join("");
 
   const chargeBtns=c.map((cm,i)=>{
@@ -2253,44 +2306,109 @@ function renderEnergySim(){
     return `<button type="button" class="btn-sm" data-esim-act="c${i}"${dis}>Lanzar ${esc(cm.n)} (−${cm.e}E)</button>`;
   }).join("");
 
-  const timing=ESIM_STATE.turns>0?isOptimalTiming(ESIM_STATE.turns,oppU):null;
-  const logHtml=ESIM_STATE.log.length
-    ?`<div class="eq-esim-log">${ESIM_STATE.log.slice(-6).map(x=>`<span>${esc(x)}</span>`).join("")}</div>`
-    :`<p class="mu" style="margin:6px 0 0;font-size:.82rem">Pulsa «+1 Básico» para acumular energía y probar el lanzamiento.</p>`;
+  const guideItems=c.map(cm=>{
+    const seq=calcFastMovesSequence(f.g,cm.e,f.u,3);
+    const seqStr=seq.length?seq.map((s,i)=>`${i+1}.º: ${s.basicos} (${s.turnos}t)`).join(" · "):"sin dato";
+    return `<li><strong>${esc(cm.n)}</strong> (${cm.e}E): ${seqStr}</li>`;
+  }).join("");
 
-  const pct=Math.min(100,Math.max(0,ESIM_STATE.energy));
+  const timelineHtml=ESIM_STATE.events.length
+    ?ESIM_STATE.events.slice(-8).map(ev=>`
+      <div class="eq-esim-step is-${ev.kind}${ev.waste?" is-waste":""}">
+        <span class="eq-esim-dot">${ev.kind==="charge"?"⚡":"•"}</span>
+        <span class="eq-esim-pill">${esc(ev.turnLbl)}</span>
+        <strong class="eq-esim-step-n">${esc(ev.name)}</strong>
+        <small>${esc(ev.detail)}</small>
+      </div>`).join("")
+    :`<p class="mu" style="margin:4px 0 0;font-size:.82rem">Pulsa «+1 ${esc(f.n||"Básico")}» o «Autoreproducir» para construir la secuencia.</p>`;
+
+  const ringColor=pct>=100?"#ef4444":readyMoves.length?"#38bdf8":"#60a5fa";
+
   root.innerHTML=`
     <datalist id="eq-esim-dl">${dlOpts}</datalist>
-    <div class="eq-esim-top">
-      <label class="eq-esim-field">Pokémon
-        <input type="text" list="eq-esim-dl" data-esim-mon="1" value="${esc(ESIM_STATE.mon)}" placeholder="Buscar Pokémon">
-      </label>
-      <label class="eq-esim-field">Rápido rival (turnos)
-        <select data-esim-opp="1">
-          ${[1,2,3,4,5].map(t=>`<option value="${t}"${oppU===t?" selected":""}>${t} turno${t>1?"s":""} (${(t*0.5).toFixed(1).replace(".",",")} s)</option>`).join("")}
-        </select>
-      </label>
-      <div class="eq-esim-meta">
-        ${p?`<strong>${esc(f.n)}</strong>: +${f.g}E / ${f.u}t (${(f.u*0.5).toFixed(1).replace(".",",")} s)`:"Sin datos del movimiento"}
+    <div class="eq-esim-header">
+      <div class="eq-esim-id">
+        <div class="eq-esim-title">
+          <strong>${p?`#${rankNum} ${esc(p.n)}`:"Selecciona un Pokémon"}</strong>
+          ${p?`<span class="tag">${esc(f.n)}: +${f.g}E / ${f.u}t (${(f.u*0.5).toFixed(1).replace(".",",")} s)</span>`:""}
+        </div>
+        <div class="eq-esim-inputs">
+          <label>Pokémon
+            <input type="text" list="eq-esim-dl" data-esim-mon="1" value="${esc(ESIM_STATE.mon)}" placeholder="Buscar Pokémon">
+          </label>
+          <label>Rápido rival (turnos)
+            <select data-esim-opp="1">
+              ${[1,2,3,4,5].map(t=>`<option value="${t}"${oppU===t?" selected":""}>${t} turno${t>1?"s":""} (${(t*0.5).toFixed(1).replace(".",",")} s)</option>`).join("")}
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="eq-esim-mode-box">
+        <span class="mu" style="font-size:.78rem">Modo educativo: Práctica paso a paso</span>
+        <div class="eq-esim-head-btns">
+          <button type="button" class="btn-sm" data-esim-act="reset">Reiniciar</button>
+          <button type="button" class="btn-sm${ESIM_STATE.auto?" is-playing":""}" data-esim-act="auto">${ESIM_STATE.auto?"Pausar":"Autoreproducir"}</button>
+        </div>
       </div>
     </div>
-    ${seqCards?`<div class="eq-esim-seqs">${seqCards}</div>`:""}
-    <div class="eq-esim-bar-wrap">
-      <div class="eq-esim-stats">
-        <span>Energía: <strong>${ESIM_STATE.energy} / 100</strong></span>
-        <span>Básicos: <strong>${ESIM_STATE.fasts}</strong></span>
-        <span>Turnos: <strong>${ESIM_STATE.turns}</strong> (${(ESIM_STATE.turns*0.5).toFixed(1).replace(".",",")} s)</span>
-        <span class="${ESIM_STATE.wasted>0?"eq-bad":""}">Sobrellenado: <strong>${ESIM_STATE.wasted}E</strong></span>
+
+    <div class="eq-esim-layout">
+      <div class="eq-esim-main">
+        <div class="eq-esim-gauge-row">
+          <div class="eq-esim-ring" aria-label="Energía ${pct} de 100">
+            <svg width="92" height="92" viewBox="0 0 92 92">
+              <circle cx="46" cy="46" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/>
+              <circle cx="46" cy="46" r="${r}" fill="none" stroke="${ringColor}" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}" transform="rotate(-90 46 46)"/>
+            </svg>
+            <div class="eq-esim-ring-txt"><strong>${ESIM_STATE.energy}</strong><span>/100</span></div>
+          </div>
+          <div class="eq-esim-bars">
+            <div class="eq-esim-bar-lbl"><strong>Energía actual: ${ESIM_STATE.energy} / 100</strong></div>
+            <div class="iv-bar" aria-hidden="true"><span class="${pct>=100?"top":""}" style="width:${pct}%"></span></div>
+            <div class="eq-esim-bar-lbl mu" style="margin-top:6px"><span>Sobrellenado (Overfarm perdido): <strong class="${ESIM_STATE.wasted>0?"eq-bad":""}">${ESIM_STATE.wasted} / 100</strong></span></div>
+            <div class="eq-esim-overbar" aria-hidden="true"><span style="width:${overPct}%"></span></div>
+          </div>
+        </div>
+
+        ${chargeCards?`<div class="eq-esim-mcards">${chargeCards}</div>`:""}
+
+        <div class="eq-esim-actions">
+          <button type="button" class="btn-sm eq-esim-primary" data-esim-act="fast"${f.g<=0?" disabled":""}>+1 ${esc(f.n||"Básico")} (+${f.g}E · ${f.u}t)</button>
+          ${chargeBtns}
+        </div>
+
+        <div class="eq-esim-timeline-box">
+          <div class="eq-esim-subhead">Secuencia de combate — Registro de turnos</div>
+          <div class="eq-esim-timeline">${timelineHtml}</div>
+        </div>
       </div>
-      <div class="iv-bar" aria-hidden="true"><span class="${pct>=100?"top":""}" style="width:${pct}%"></span></div>
-      ${timing?`<p class="eq-esim-timing ${timing.ok?"eq-ok":"eq-bad"}">${esc(timing.txt)}</p>`:""}
+
+      <aside class="eq-esim-side">
+        <div class="eq-esim-scard">
+          <h4>Estado de Energía y Alertas</h4>
+          <p class="mu" style="margin:0 0 6px;font-size:.82rem">Básicos: <strong>${ESIM_STATE.fasts}</strong> · Turnos: <strong>${ESIM_STATE.turns}</strong> (${(ESIM_STATE.turns*0.5).toFixed(1).replace(".",",")} s)</p>
+          <div class="eq-esim-alert"><strong>⚡ ${ESIM_STATE.energy} Energía</strong><small>${readyMoves.length?`Suficiente para ${esc(readyMoves.join(" y "))}`:"Sigue cargando básicos."}</small></div>
+          ${nearCap?`<div class="eq-esim-alert is-warn"><strong>⚠ ¡Cuidado con el tope de 100!</strong><small>El próximo básico desperdiciará ${ESIM_STATE.energy+f.g-100} E.</small></div>`:""}
+          ${timing?`<div class="eq-esim-alert ${timing.ok?"is-ok":"is-warn"}"><strong>${timing.ok?"✓ Buen timing":"! Timing mejorable"}</strong><small>${esc(timing.txt)}</small></div>`:""}
+        </div>
+
+        <div class="eq-esim-scard">
+          <h4>Guía de Conteo y Timing óptimo</h4>
+          <ul class="eq-esim-guide">
+            ${guideItems||"<li>Sin ataques cargados disponibles.</li>"}
+            <li>vs. Rival de ${oppU} turno${oppU>1?"s":""}: lanza en turnos ${oppU===1?"(siempre cedes 1t)":`múltiplos de ${oppU} − 1 (ej. ${oppU-1}, ${2*oppU-1}, ${3*oppU-1})`}.</li>
+          </ul>
+        </div>
+
+        <div class="eq-esim-scard">
+          <h4>Métricas de la Secuencia</h4>
+          <div class="eq-esim-metric"><span>Energía generada</span><strong>${ESIM_STATE.generated} E</strong></div>
+          <div class="eq-esim-metric"><span>Energía desperdiciada</span><strong class="${ESIM_STATE.wasted>0?"eq-bad":""}">${ESIM_STATE.wasted} E</strong></div>
+          <div class="eq-esim-metric"><span>Eficiencia energética</span><strong class="${eff>=90?"eq-ok":"eq-bad"}">${eff}%</strong></div>
+        </div>
+      </aside>
     </div>
-    <div class="eq-esim-actions">
-      <button type="button" class="btn-sm" data-esim-act="fast"${f.g<=0?" disabled":""}>+1 Básico (${esc(f.n||"Rápido")})</button>
-      ${chargeBtns}
-      <button type="button" class="btn-sm" data-esim-act="reset">Reiniciar</button>
-    </div>
-    ${logHtml}
     <p class="mu" style="margin:8px 0 0;font-size:.78rem">Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
 }
 function initEnergySim(){
@@ -2298,11 +2416,12 @@ function initEnergySim(){
   const det=document.getElementById("eq-energy-sim");
   if(!det||det.dataset.esimBound==="1")return;
   det.dataset.esimBound="1";
-  det.addEventListener("toggle",()=>{if(det.open)renderEnergySim();});
+  det.addEventListener("toggle",()=>{if(det.open)renderEnergySim();else stopEsimAuto();});
   det.addEventListener("change",e=>{
     const el=e.target;
     if(el.dataset.esimMon){
-      ESIM_STATE={...ESIM_STATE,mon:el.value,energy:0,turns:0,fasts:0,wasted:0,log:[]};
+      stopEsimAuto();
+      ESIM_STATE={...ESIM_STATE,mon:el.value,energy:0,turns:0,fasts:0,wasted:0,generated:0,events:[]};
       renderEnergySim();
     }else if(el.dataset.esimOpp){
       ESIM_STATE.oppTurns=Number(el.value)||2;
@@ -2310,27 +2429,32 @@ function initEnergySim(){
     }
   });
   det.addEventListener("click",e=>{
-    const act=e.target.dataset.esimAct;
+    const btn=e.target.closest?e.target.closest("[data-esim-act]"):e.target;
+    const act=btn&&btn.dataset?btn.dataset.esimAct:"";
     if(!act)return;
     const p=findEsimMon(ESIM_STATE.mon,getEsimList());
     const {f,c}=getEsimMoves(p);
     if(act==="reset"){
-      ESIM_STATE={...ESIM_STATE,energy:0,turns:0,fasts:0,wasted:0,log:[]};
-    }else if(act==="fast"&&f.g>0){
-      const raw=ESIM_STATE.energy+f.g;
-      const waste=Math.max(0,raw-100);
-      ESIM_STATE.energy=Math.min(100,raw);
-      ESIM_STATE.turns+=f.u;
-      ESIM_STATE.fasts+=1;
-      ESIM_STATE.wasted+=waste;
-      ESIM_STATE.log.push(`+${f.g}E (${ESIM_STATE.energy}E)${waste?` [waste ${waste}E]`:""}`);
-    }else if(act.startsWith("c")){
-      const idx=Number(act.slice(1)), cm=c[idx];
-      if(cm&&ESIM_STATE.energy>=cm.e){
-        const t=isOptimalTiming(ESIM_STATE.turns,ESIM_STATE.oppTurns);
-        ESIM_STATE.energy-=cm.e;
-        ESIM_STATE.log.push(`⚡ ${cm.n} (−${cm.e}E → ${ESIM_STATE.energy}E) ${t.ok?"✓":"!"}`);
+      stopEsimAuto();
+      ESIM_STATE={...ESIM_STATE,energy:0,turns:0,fasts:0,wasted:0,generated:0,events:[]};
+    }else if(act==="auto"){
+      if(ESIM_STATE.auto){stopEsimAuto();}
+      else if(f.g>0){
+        ESIM_STATE.auto=true;
+        ESIM_TIMER=setInterval(()=>{
+          const curP=findEsimMon(ESIM_STATE.mon,getEsimList());
+          const curM=getEsimMoves(curP);
+          if(!curM.f.g||ESIM_STATE.energy>=100){stopEsimAuto();renderEnergySim();return;}
+          stepEsimFast(curM.f);
+          renderEnergySim();
+        },650);
       }
+    }else if(act==="fast"){
+      stopEsimAuto();
+      stepEsimFast(f);
+    }else if(act.startsWith("c")){
+      stopEsimAuto();
+      stepEsimCharge(c[Number(act.slice(1))]);
     }
     renderEnergySim();
   });
