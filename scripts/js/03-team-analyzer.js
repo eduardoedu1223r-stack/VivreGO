@@ -2261,27 +2261,29 @@ function resolveEsimMoveId(id){
 function getEsimPool(p){
   const fasts=[], charged=[];
   const seenF=new Set(), seenC=new Set();
-  const addF=m=>{if(m&&m.n&&m.g>0&&!seenF.has(m.n)){seenF.add(m.n);fasts.push(m);}};
-  const addC=m=>{if(m&&m.n&&m.e>0&&!seenC.has(m.n)){seenC.add(m.n);charged.push(m);}};
+  const markF=new Map(), markC=new Map();
+  const addF=m=>{if(!m||!m.n||m.g<=0)return;if(seenF.has(m.n)){if(m.leg)markF.get(m.n).leg=true;return;}seenF.add(m.n);markF.set(m.n,m);fasts.push(m);};
+  const addC=m=>{if(!m||!m.n||m.e<=0)return;if(seenC.has(m.n)){if(m.leg)markC.get(m.n).leg=true;return;}seenC.add(m.n);markC.set(m.n,m);charged.push(m);};
   if(p){
     const defF=resolveMoveStats(p.f);
-    if(defF.n&&defF.g>0)addF({id:p.f&&p.f.id||defF.n,...defF});
+    if(defF.n&&defF.g>0)addF({id:p.f&&p.f.id||defF.n,...defF,leg:Boolean(p.f&&p.f.x)});
     (Array.isArray(p.m)?p.m:[]).forEach(cm=>{
       const r=resolveMoveStats(cm);
-      if(r.n&&r.e>0)addC({id:cm&&cm.id||r.n,...r});
+      if(r.n&&r.e>0)addC({id:cm&&cm.id||r.n,...r,leg:Boolean(cm&&cm.x)});
     });
     const dexList=(typeof DEX!=="undefined"&&Array.isArray(DEX))?DEX:[];
     const baseId=typeof p.i==="string"?p.i.replace(/_shadow$/,""):"";
     const dexRow=dexList.find(d=>Array.isArray(d)&&(d[0]===p.i||d[0]===baseId));
     if(dexRow&&Array.isArray(dexRow[5])){
       const [fIds=[],cIds=[],xIds=[]]=dexRow[5];
-      fIds.forEach(id=>addF(resolveEsimMoveId(id)));
-      cIds.forEach(id=>addC(resolveEsimMoveId(id)));
-      xIds.forEach(id=>{
+      const legSet=new Set(Array.isArray(xIds)?xIds:[]);
+      fIds.forEach(id=>{const m=resolveEsimMoveId(id);if(m)addF({...m,leg:legSet.has(id)});});
+      cIds.forEach(id=>{const m=resolveEsimMoveId(id);if(m)addC({...m,leg:legSet.has(id)});});
+      (Array.isArray(xIds)?xIds:[]).forEach(id=>{
         const m=resolveEsimMoveId(id);
         if(!m)return;
-        if(m.g>0)addF(m);
-        else if(m.e>0)addC(m);
+        if(m.g>0)addF({...m,leg:true});
+        else if(m.e>0)addC({...m,leg:true});
       });
     }
   }
@@ -2369,10 +2371,10 @@ function renderEnergySim(){
   const nearCap=ESIM_STATE.energy+f.g>100&&f.g>0;
   const timing=ESIM_STATE.turns>0?isOptimalTiming(ESIM_STATE.turns,oppU):null;
 
-  const fastOpts=pool.fasts.map(m=>`<option value="${esc(m.id||m.n)}"${(m.id||m.n)===(f.id||f.n)?" selected":""}>${esc(m.n)} (+${m.g}E · ${m.u}t)</option>`).join("");
-  const c1Opts=pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c1&&(m.id||m.n)===(c1.id||c1.n)?" selected":""}>${esc(m.n)} (${m.e}E)</option>`).join("");
+  const fastOpts=pool.fasts.map(m=>`<option value="${esc(m.id||m.n)}"${(m.id||m.n)===(f.id||f.n)?" selected":""}>${esc(m.n)}${m.leg?"*":""} (+${m.g}E · ${m.u}t)</option>`).join("");
+  const c1Opts=pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c1&&(m.id||m.n)===(c1.id||c1.n)?" selected":""}>${esc(m.n)}${m.leg?"*":""} (${m.e}E)</option>`).join("");
   const c2Opts=`<option value="__none__"${ESIM_STATE.c2Key==="__none__"?" selected":""}>Ninguno</option>`+
-    pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c2&&ESIM_STATE.c2Key!=="__none__"&&(m.id||m.n)===(c2.id||c2.n)?" selected":""}>${esc(m.n)} (${m.e}E)</option>`).join("");
+    pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c2&&ESIM_STATE.c2Key!=="__none__"&&(m.id||m.n)===(c2.id||c2.n)?" selected":""}>${esc(m.n)}${m.leg?"*":""} (${m.e}E)</option>`).join("");
 
   const chargeCards=c.map((cm,i)=>{
     const isReady=ESIM_STATE.energy>=cm.e;
@@ -2380,7 +2382,7 @@ function renderEnergySim(){
     return `
       <button type="button" class="eq-esim-mcard${isReady?" is-ready":""}${i===1?" is-alt":""}" data-esim-act="c${i}"${isReady?"":" disabled"}>
         <div class="eq-esim-mcard-top">
-          <strong>${esc(cm.n)}</strong>
+          <strong>${esc(cm.n)}${cm.leg?' <span class="tag" style="font-size:.66rem;padding:1px 5px">MT Élite</span>':""}</strong>
           <span>${isReady?`LISTO (${ESIM_STATE.energy}/${cm.e})`:`${ESIM_STATE.energy}/${cm.e} E`}</span>
         </div>
         <div class="eq-esim-mcard-bar"><span style="width:${fill}%"></span></div>
@@ -2505,7 +2507,7 @@ function renderEnergySim(){
         </div>
       </aside>
     </div>
-    <p class="mu" style="margin:8px 0 0;font-size:.78rem">Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
+    <p class="mu" style="margin:8px 0 0;font-size:.78rem">* Movimiento de legado / evento (suele requerir MT Élite). Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
 }
 function initEnergySim(){
   if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
