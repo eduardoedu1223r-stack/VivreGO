@@ -150,3 +150,4 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .eq-esim-alert.is-warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.12)}
 .eq-esim-guide{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;font-size:.82rem}
 .eq-esim-metric{display:flex;justify-content:space-between;gap:8px;font-size:.84rem}
+.eq-esim-inputs input,.eq-esim-inputs select{background:var(--surface,#0f172a);color:var(--fg,#e5e7eb);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:140px;max-width:210px}

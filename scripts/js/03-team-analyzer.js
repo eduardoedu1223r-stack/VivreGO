@@ -2209,7 +2209,7 @@ if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
   else initInvestPlanner();
 }
 /* === Simulador de energía y conteo de ataques === */
-let ESIM_STATE={mon:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,generated:0,auto:false,events:[]};
+let ESIM_STATE={mon:"",fastKey:"",c1Key:"",c2Key:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,generated:0,auto:false,events:[]};
 let ESIM_TIMER=null;
 function stopEsimAuto(){
   if(ESIM_TIMER){clearInterval(ESIM_TIMER);ESIM_TIMER=null;}
@@ -2224,11 +2224,54 @@ function findEsimMon(raw,list){
   const q=String(raw).toLowerCase();
   return list.find(p=>p.i===raw||p.n.toLowerCase()===q)||null;
 }
-function getEsimMoves(p){
-  if(!p)return{f:{n:"",g:0,u:1,e:0},c:[]};
-  const f=resolveMoveStats(p.f);
-  const c=(Array.isArray(p.m)?p.m:[]).map(m=>resolveMoveStats(m)).filter(x=>x.n&&x.e>0);
-  return{f,c};
+function resolveEsimMoveId(id){
+  const metaMap=(typeof MOVES_META==="object"&&MOVES_META)?MOVES_META:{};
+  const m=metaMap[id];
+  if(!m)return null;
+  return{id,n:m.n||id,g:Number(m.g)||0,u:Number(m.u)||1,e:Number(m.e)||0};
+}
+function getEsimPool(p){
+  const fasts=[], charged=[];
+  const seenF=new Set(), seenC=new Set();
+  const addF=m=>{if(m&&m.n&&m.g>0&&!seenF.has(m.n)){seenF.add(m.n);fasts.push(m);}};
+  const addC=m=>{if(m&&m.n&&m.e>0&&!seenC.has(m.n)){seenC.add(m.n);charged.push(m);}};
+  if(p){
+    const defF=resolveMoveStats(p.f);
+    if(defF.n&&defF.g>0)addF({id:p.f&&p.f.id||defF.n,...defF});
+    (Array.isArray(p.m)?p.m:[]).forEach(cm=>{
+      const r=resolveMoveStats(cm);
+      if(r.n&&r.e>0)addC({id:cm&&cm.id||r.n,...r});
+    });
+    const dexList=(typeof DEX!=="undefined"&&Array.isArray(DEX))?DEX:[];
+    const baseId=typeof p.i==="string"?p.i.replace(/_shadow$/,""):"";
+    const dexRow=dexList.find(d=>Array.isArray(d)&&(d[0]===p.i||d[0]===baseId));
+    if(dexRow&&Array.isArray(dexRow[5])){
+      const [fIds=[],cIds=[],xIds=[]]=dexRow[5];
+      fIds.forEach(id=>addF(resolveEsimMoveId(id)));
+      cIds.forEach(id=>addC(resolveEsimMoveId(id)));
+      xIds.forEach(id=>{
+        const m=resolveEsimMoveId(id);
+        if(!m)return;
+        if(m.g>0)addF(m);
+        else if(m.e>0)addC(m);
+      });
+    }
+  }
+  return{fasts,charged};
+}
+function getEsimSelectedMoves(p){
+  const pool=getEsimPool(p);
+  const f=pool.fasts.find(x=>x.id===ESIM_STATE.fastKey||x.n===ESIM_STATE.fastKey)||pool.fasts[0]||{id:"",n:"",g:0,u:1,e:0};
+  const c1=pool.charged.find(x=>x.id===ESIM_STATE.c1Key||x.n===ESIM_STATE.c1Key)||pool.charged[0]||null;
+  const c2Default=pool.charged.find(x=>!c1||x.n!==c1.n)||null;
+  const c2=ESIM_STATE.c2Key==="__none__"
+    ?null
+    :(pool.charged.find(x=>x.id===ESIM_STATE.c2Key||x.n===ESIM_STATE.c2Key)||c2Default);
+  if(f.n)ESIM_STATE.fastKey=f.id||f.n;
+  if(c1)ESIM_STATE.c1Key=c1.id||c1.n;
+  if(ESIM_STATE.c2Key!=="__none__"&&c2)ESIM_STATE.c2Key=c2.id||c2.n;
+  const c=[c1,c2].filter(Boolean);
+  return{pool,f,c1,c2,c};
 }
 function isOptimalTiming(myTurns,oppTurns){
   const u=Math.max(1,Number(oppTurns)||1);
@@ -2268,6 +2311,15 @@ function stepEsimCharge(cm){
     ok:t.ok
   });
 }
+function resetEsimRun(){
+  stopEsimAuto();
+  ESIM_STATE.energy=0;
+  ESIM_STATE.turns=0;
+  ESIM_STATE.fasts=0;
+  ESIM_STATE.wasted=0;
+  ESIM_STATE.generated=0;
+  ESIM_STATE.events=[];
+}
 function renderEnergySim(){
   const root=document.getElementById("eq-esim-root");
   if(!root)return;
@@ -2275,7 +2327,7 @@ function renderEnergySim(){
   const p=findEsimMon(ESIM_STATE.mon,list);
   if(p&&!ESIM_STATE.mon)ESIM_STATE.mon=p.n;
   const dlOpts=list.slice(0,250).map(x=>`<option value="${esc(x.n)}">`).join("");
-  const {f,c}=getEsimMoves(p);
+  const {pool,f,c1,c2,c}=getEsimSelectedMoves(p);
   const oppU=ESIM_STATE.oppTurns;
   const pct=Math.min(100,Math.max(0,ESIM_STATE.energy));
   const overPct=Math.min(100,Math.max(0,ESIM_STATE.wasted));
@@ -2286,6 +2338,11 @@ function renderEnergySim(){
   const readyMoves=c.filter(cm=>ESIM_STATE.energy>=cm.e).map(cm=>cm.n);
   const nearCap=ESIM_STATE.energy+f.g>100&&f.g>0;
   const timing=ESIM_STATE.turns>0?isOptimalTiming(ESIM_STATE.turns,oppU):null;
+
+  const fastOpts=pool.fasts.map(m=>`<option value="${esc(m.id||m.n)}"${(m.id||m.n)===(f.id||f.n)?" selected":""}>${esc(m.n)} (+${m.g}E · ${m.u}t)</option>`).join("");
+  const c1Opts=pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c1&&(m.id||m.n)===(c1.id||c1.n)?" selected":""}>${esc(m.n)} (${m.e}E)</option>`).join("");
+  const c2Opts=`<option value="__none__"${ESIM_STATE.c2Key==="__none__"?" selected":""}>Ninguno</option>`+
+    pool.charged.map(m=>`<option value="${esc(m.id||m.n)}"${c2&&ESIM_STATE.c2Key!=="__none__"&&(m.id||m.n)===(c2.id||c2.n)?" selected":""}>${esc(m.n)} (${m.e}E)</option>`).join("");
 
   const chargeCards=c.map((cm,i)=>{
     const isReady=ESIM_STATE.energy>=cm.e;
@@ -2335,6 +2392,15 @@ function renderEnergySim(){
         <div class="eq-esim-inputs">
           <label>Pokémon
             <input type="text" list="eq-esim-dl" data-esim-mon="1" value="${esc(ESIM_STATE.mon)}" placeholder="Buscar Pokémon">
+          </label>
+          <label>Ataque rápido
+            <select data-esim-mv="fastKey"${pool.fasts.length?"":" disabled"}>${fastOpts}</select>
+          </label>
+          <label>Cargado 1
+            <select data-esim-mv="c1Key"${pool.charged.length?"":" disabled"}>${c1Opts}</select>
+          </label>
+          <label>Cargado 2
+            <select data-esim-mv="c2Key"${pool.charged.length?"":" disabled"}>${c2Opts}</select>
           </label>
           <label>Rápido rival (turnos)
             <select data-esim-opp="1">
@@ -2420,8 +2486,15 @@ function initEnergySim(){
   det.addEventListener("change",e=>{
     const el=e.target;
     if(el.dataset.esimMon){
-      stopEsimAuto();
-      ESIM_STATE={...ESIM_STATE,mon:el.value,energy:0,turns:0,fasts:0,wasted:0,generated:0,events:[]};
+      ESIM_STATE.mon=el.value;
+      ESIM_STATE.fastKey="";
+      ESIM_STATE.c1Key="";
+      ESIM_STATE.c2Key="";
+      resetEsimRun();
+      renderEnergySim();
+    }else if(el.dataset.esimMv){
+      ESIM_STATE[el.dataset.esimMv]=el.value;
+      resetEsimRun();
       renderEnergySim();
     }else if(el.dataset.esimOpp){
       ESIM_STATE.oppTurns=Number(el.value)||2;
@@ -2433,17 +2506,16 @@ function initEnergySim(){
     const act=btn&&btn.dataset?btn.dataset.esimAct:"";
     if(!act)return;
     const p=findEsimMon(ESIM_STATE.mon,getEsimList());
-    const {f,c}=getEsimMoves(p);
+    const {f,c}=getEsimSelectedMoves(p);
     if(act==="reset"){
-      stopEsimAuto();
-      ESIM_STATE={...ESIM_STATE,energy:0,turns:0,fasts:0,wasted:0,generated:0,events:[]};
+      resetEsimRun();
     }else if(act==="auto"){
       if(ESIM_STATE.auto){stopEsimAuto();}
       else if(f.g>0){
         ESIM_STATE.auto=true;
         ESIM_TIMER=setInterval(()=>{
           const curP=findEsimMon(ESIM_STATE.mon,getEsimList());
-          const curM=getEsimMoves(curP);
+          const curM=getEsimSelectedMoves(curP);
           if(!curM.f.g||ESIM_STATE.energy>=100){stopEsimAuto();renderEnergySim();return;}
           stepEsimFast(curM.f);
           renderEnergySim();
