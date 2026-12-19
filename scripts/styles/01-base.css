@@ -101,3 +101,14 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .eq-inv-add:hover{background:rgba(255,255,255,.05)}
 .eq-inv-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .eq-inv-msg{font-size:.84rem;color:#4ade80}
+.eq-esim-top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.eq-esim-field{display:flex;flex-direction:column;gap:4px;font-size:.82rem}
+.eq-esim-meta{font-size:.86rem;padding-bottom:6px}
+.eq-esim-seqs{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:.86rem}
+.eq-esim-seq{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
+.eq-esim-bar-wrap{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.eq-esim-stats{display:flex;flex-wrap:wrap;gap:12px;font-size:.86rem;margin-bottom:6px}
+.eq-esim-timing{margin:6px 0 0;font-size:.84rem}
+.eq-esim-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.eq-esim-log{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.eq-esim-log span{font-size:.78rem;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04)}

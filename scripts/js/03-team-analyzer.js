@@ -2208,3 +2208,134 @@ if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initInvestPlanner);
   else initInvestPlanner();
 }
+/* === Simulador de energía y conteo de ataques === */
+let ESIM_STATE={mon:"",oppTurns:2,energy:0,turns:0,fasts:0,wasted:0,log:[]};
+function getEsimList(){
+  const lg=(typeof ACTIVE_TEAM_LEAGUE!=="undefined"&&DATA[ACTIVE_TEAM_LEAGUE])?ACTIVE_TEAM_LEAGUE:Object.keys(DATA).find(k=>Array.isArray(DATA[k])&&DATA[k].length);
+  return lg?DATA[lg]:[];
+}
+function findEsimMon(raw,list){
+  if(!raw)return list[0]||null;
+  const q=String(raw).toLowerCase();
+  return list.find(p=>p.i===raw||p.n.toLowerCase()===q)||null;
+}
+function getEsimMoves(p){
+  if(!p)return{f:{n:"",g:0,u:1,e:0},c:[]};
+  const f=resolveMoveStats(p.f);
+  const c=(Array.isArray(p.m)?p.m:[]).map(m=>resolveMoveStats(m)).filter(x=>x.n&&x.e>0);
+  return{f,c};
+}
+function isOptimalTiming(myTurns,oppTurns){
+  const u=Math.max(1,Number(oppTurns)||1);
+  if(u<=1)return{ok:false,txt:"Rival de 1 turno: siempre das 1 turno al lanzar."};
+  const rem=myTurns%u;
+  if(rem===u-1)return{ok:true,txt:`Timing óptimo: lanzas 1 turno antes del fin del básico rival (${rem}/${u}).`};
+  return{ok:false,txt:`Timing no óptimo (${rem}/${u} turnos del ciclo rival): podrías regalar energía gratis.`};
+}
+function renderEnergySim(){
+  const root=document.getElementById("eq-esim-root");
+  if(!root)return;
+  const list=getEsimList();
+  const p=findEsimMon(ESIM_STATE.mon,list);
+  if(p&&!ESIM_STATE.mon)ESIM_STATE.mon=p.n;
+  const dlOpts=list.slice(0,250).map(x=>`<option value="${esc(x.n)}">`).join("");
+  const {f,c}=getEsimMoves(p);
+  const oppU=ESIM_STATE.oppTurns;
+
+  const seqCards=c.map(cm=>{
+    const seq=calcFastMovesSequence(f.g,cm.e,f.u,3);
+    const seqStr=seq.length?seq.map((s,i)=>`${i+1}.º: <strong>${s.basicos}</strong> (${s.turnos}t)`).join(" · "):"sin dato";
+    return `<div class="eq-esim-seq"><strong>${esc(cm.n)}</strong> (${cm.e}E) → ${seqStr}</div>`;
+  }).join("");
+
+  const chargeBtns=c.map((cm,i)=>{
+    const dis=ESIM_STATE.energy<cm.e?" disabled":"";
+    return `<button type="button" class="btn-sm" data-esim-act="c${i}"${dis}>Lanzar ${esc(cm.n)} (−${cm.e}E)</button>`;
+  }).join("");
+
+  const timing=ESIM_STATE.turns>0?isOptimalTiming(ESIM_STATE.turns,oppU):null;
+  const logHtml=ESIM_STATE.log.length
+    ?`<div class="eq-esim-log">${ESIM_STATE.log.slice(-6).map(x=>`<span>${esc(x)}</span>`).join("")}</div>`
+    :`<p class="mu" style="margin:6px 0 0;font-size:.82rem">Pulsa «+1 Básico» para acumular energía y probar el lanzamiento.</p>`;
+
+  const pct=Math.min(100,Math.max(0,ESIM_STATE.energy));
+  root.innerHTML=`
+    <datalist id="eq-esim-dl">${dlOpts}</datalist>
+    <div class="eq-esim-top">
+      <label class="eq-esim-field">Pokémon
+        <input type="text" list="eq-esim-dl" data-esim-mon="1" value="${esc(ESIM_STATE.mon)}" placeholder="Buscar Pokémon">
+      </label>
+      <label class="eq-esim-field">Rápido rival (turnos)
+        <select data-esim-opp="1">
+          ${[1,2,3,4,5].map(t=>`<option value="${t}"${oppU===t?" selected":""}>${t} turno${t>1?"s":""} (${(t*0.5).toFixed(1).replace(".",",")} s)</option>`).join("")}
+        </select>
+      </label>
+      <div class="eq-esim-meta">
+        ${p?`<strong>${esc(f.n)}</strong>: +${f.g}E / ${f.u}t (${(f.u*0.5).toFixed(1).replace(".",",")} s)`:"Sin datos del movimiento"}
+      </div>
+    </div>
+    ${seqCards?`<div class="eq-esim-seqs">${seqCards}</div>`:""}
+    <div class="eq-esim-bar-wrap">
+      <div class="eq-esim-stats">
+        <span>Energía: <strong>${ESIM_STATE.energy} / 100</strong></span>
+        <span>Básicos: <strong>${ESIM_STATE.fasts}</strong></span>
+        <span>Turnos: <strong>${ESIM_STATE.turns}</strong> (${(ESIM_STATE.turns*0.5).toFixed(1).replace(".",",")} s)</span>
+        <span class="${ESIM_STATE.wasted>0?"eq-bad":""}">Sobrellenado: <strong>${ESIM_STATE.wasted}E</strong></span>
+      </div>
+      <div class="iv-bar" aria-hidden="true"><span class="${pct>=100?"top":""}" style="width:${pct}%"></span></div>
+      ${timing?`<p class="eq-esim-timing ${timing.ok?"eq-ok":"eq-bad"}">${esc(timing.txt)}</p>`:""}
+    </div>
+    <div class="eq-esim-actions">
+      <button type="button" class="btn-sm" data-esim-act="fast"${f.g<=0?" disabled":""}>+1 Básico (${esc(f.n||"Rápido")})</button>
+      ${chargeBtns}
+      <button type="button" class="btn-sm" data-esim-act="reset">Reiniciar</button>
+    </div>
+    ${logHtml}
+    <p class="mu" style="margin:8px 0 0;font-size:.78rem">Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
+}
+function initEnergySim(){
+  if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
+  const det=document.getElementById("eq-energy-sim");
+  if(!det||det.dataset.esimBound==="1")return;
+  det.dataset.esimBound="1";
+  det.addEventListener("toggle",()=>{if(det.open)renderEnergySim();});
+  det.addEventListener("change",e=>{
+    const el=e.target;
+    if(el.dataset.esimMon){
+      ESIM_STATE={...ESIM_STATE,mon:el.value,energy:0,turns:0,fasts:0,wasted:0,log:[]};
+      renderEnergySim();
+    }else if(el.dataset.esimOpp){
+      ESIM_STATE.oppTurns=Number(el.value)||2;
+      renderEnergySim();
+    }
+  });
+  det.addEventListener("click",e=>{
+    const act=e.target.dataset.esimAct;
+    if(!act)return;
+    const p=findEsimMon(ESIM_STATE.mon,getEsimList());
+    const {f,c}=getEsimMoves(p);
+    if(act==="reset"){
+      ESIM_STATE={...ESIM_STATE,energy:0,turns:0,fasts:0,wasted:0,log:[]};
+    }else if(act==="fast"&&f.g>0){
+      const raw=ESIM_STATE.energy+f.g;
+      const waste=Math.max(0,raw-100);
+      ESIM_STATE.energy=Math.min(100,raw);
+      ESIM_STATE.turns+=f.u;
+      ESIM_STATE.fasts+=1;
+      ESIM_STATE.wasted+=waste;
+      ESIM_STATE.log.push(`+${f.g}E (${ESIM_STATE.energy}E)${waste?` [waste ${waste}E]`:""}`);
+    }else if(act.startsWith("c")){
+      const idx=Number(act.slice(1)), cm=c[idx];
+      if(cm&&ESIM_STATE.energy>=cm.e){
+        const t=isOptimalTiming(ESIM_STATE.turns,ESIM_STATE.oppTurns);
+        ESIM_STATE.energy-=cm.e;
+        ESIM_STATE.log.push(`⚡ ${cm.n} (−${cm.e}E → ${ESIM_STATE.energy}E) ${t.ok?"✓":"!"}`);
+      }
+    }
+    renderEnergySim();
+  });
+}
+if(typeof document!=="undefined"&&typeof document.getElementById==="function"){
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initEnergySim);
+  else initEnergySim();
+}
