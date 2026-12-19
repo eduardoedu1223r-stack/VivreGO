@@ -2121,6 +2121,44 @@ def _escribir_pagina_copa(
         "pvpokeMeta": pvpoke_meta,
     })
 
+    def _pk_link(item):
+        raw_sid = str(item.get("i") or "")
+        nom = h(str(item.get("n") or ""))
+        base_sid = raw_sid[:-7] if raw_sid.endswith("_shadow") else raw_sid
+        if base_sid and (dist_dir / "pokemon" / base_sid / "index.html").is_file():
+            return f'<a href="/pokemon/{h(base_sid)}/">{nom}</a>'
+        return nom
+
+    top5 = [_pk_link(p) for p in entradas_liga[:5] if p.get("i")]
+    econ = [
+        _pk_link(p)
+        for p in entradas_liga
+        if p.get("i")
+        and not str(p.get("i")).endswith("_shadow")
+        and (not isinstance(p.get("l"), (int, float)) or p.get("l") <= 40)
+        and not any(isinstance(m, dict) and m.get("x") for m in (p.get("m") or []))
+        and not (isinstance(p.get("f"), dict) and p.get("f").get("x"))
+        and (not isinstance(p.get("c"), (int, float)) or p.get("c") <= 50000)
+    ][:5]
+    t_cnt = {}
+    for p in entradas_liga[:30]:
+        for tk in (p.get("t") or []):
+            t_cnt[tk] = t_cnt.get(tk, 0) + 1
+    top_tipos = ", ".join(
+        f"{h(TIPOS_ES.get(k, k))} ({v})"
+        for k, v in sorted(t_cnt.items(), key=lambda x: -x[1])[:4]
+    )
+    copa_resumen_html = (
+        f'<section class="box" style="margin-bottom:12px">'
+        f'<h2 style="margin:0 0 6px;font-size:1.05rem">Resumen rápido del meta: {h(titulo_formato)}</h2>'
+        f'<p class="mu" style="margin:0 0 6px"><strong>Top 5:</strong> {", ".join(top5) or "—"}</p>'
+        f'<p class="mu" style="margin:0 0 6px"><strong>Opciones económicas (sin XL ni Legacy):</strong> {", ".join(econ) or "—"}</p>'
+        f'<p class="mu" style="margin:0 0 10px"><strong>Tipos más frecuentes (Top 30):</strong> {top_tipos or "—"}</p>'
+        f'<a href="/analizador-equipos/?league={h(clave_liga)}" class="btn-sm" style="text-decoration:none">'
+        f'Analizar equipo en {h(titulo_formato)} →</a>'
+        f'</section>'
+    ) if entradas_liga else ""
+
     html_copa = _compactar_html(
         shell_html
         .replace("__TS__", h(ts))
@@ -2134,6 +2172,7 @@ def _escribir_pagina_copa(
         .replace("__OG_IMAGE__", h(og_image_url))
         .replace("__CANONICAL_URL__", h(canonical_url))
         .replace("__SSR_GRID__", ssr_html)
+        .replace("<!--__COPA_RESUMEN__-->", copa_resumen_html)
     )
     (carpeta_copa / "index.html").write_text(html_copa, encoding="utf-8")
 
