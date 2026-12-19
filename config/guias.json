@@ -18,6 +18,19 @@
           "El Rango #1 de una especie representa la combinación entre las 4096 posibles que maximiza el Producto de Estadísticas bajo el límite de PC y el piso de IV elegido. Sin embargo, el Rango IV solo compara ejemplares de la misma especie, nunca la fuerza competitiva entre especies distintas.",
           "En duelos espejo o cruces ajustados, un ejemplar con algo más de Ataque real gana la prioridad de ataque cargado simultáneo (CMP) o alcanza puntos de daño (breakpoints) clave en básicos."
         ]
+      },
+      {
+        "subtitulo": "Por qué en Súper y Ultra se suele buscar bajo Ataque",
+        "parrafos": [
+          "La fórmula de PC pondera el Ataque por encima de Defensa y Salud. Por eso, en ligas con tope de 1500 o 2500 PC, un ejemplar con menos IV de Ataque puede subir más niveles antes de tocar el límite y terminar con más producto de estadísticas (más aguante efectivo).",
+          "En Master League no existe tope de PC, así que la regla se invierte: casi siempre rinde mejor un 15/15/15 (o lo más cercano posible), priorizando 15 en Ataque para no perder empates de prioridad (CMP) en duelos espejo."
+        ]
+      },
+      {
+        "subtitulo": "Cuándo un IV no Rango #1 es mejor opción real",
+        "parrafos": [
+          "El Rango #1 maximiza el producto de estadísticas, pero no garantiza ganar todos los cruces. Un ejemplar con algo más de Ataque puede ganar el CMP en el duelo espejo o alcanzar un breakpoint ofensivo en su ataque rápido a cambio de ceder un punto de aguante. Antes de invertir Polvos y Caramelos XL en un Rango alto, compara su coste y sus puntos en la Calculadora de IV de VivreGO."
+        ]
       }
     ],
     "enlaces": [
@@ -93,6 +106,19 @@
           "Cuando sabes que el rival va a lanzar un ataque cargado en el turno exacto, cambiar a un compañero que resista ese tipo absorbe el impacto sin gastar escudo y te deja con ventaja de recursos.",
           "Valora siempre qué pesa más en cada partida: conservar la ventaja de cambio para alinear a tu Cerrador o ceder el cruce inicial a cambio de dos escudos de ventaja."
         ]
+      },
+      {
+        "subtitulo": "Cuándo escudar, cuándo recibir el golpe y cuándo cebar",
+        "parrafos": [
+          "Escuda cuando conservar la vida del Pokémon te asegura cerrar la partida, ganar el duelo clave de alineación o salir con energía suficiente para amenazar al siguiente rival. Deja pasar el ataque si el daño no cambia el resultado del cruce o si tu reserva de escudos vale más para tu Cerrador.",
+          "Antes de intentar un cebo, pregúntate qué pierdes si el rival no escuda: si tu Pokémon igualmente necesita ese escudo para ganar o queda a un ataque rápido de caer, muchas veces es más rentable lanzar directamente el cargado más fuerte y evitar una apuesta innecesaria."
+        ]
+      },
+      {
+        "subtitulo": "Ventaja de cambio frente a ventaja de escudos",
+        "parrafos": [
+          "En un cruce neutro, rara vez puedes quedarte con las dos ventajas a la vez. Prioriza la ventaja de cambio si tu Cerrador depende de evitar un tipo concreto; prioriza la ventaja de escudos si tus tres Pokémon cubren bien el resto del equipo rival o tienen ataques cargados capaces de presionar sin alineación perfecta."
+        ]
       }
     ],
     "enlaces": [
@@ -126,6 +152,18 @@
         "parrafos": [
           "En los rankings puedes activar Sin XL, 2.º ataque ≤ 50k y Sin Legacy para localizar opciones económicas y listas para combate sin depender de MT élite ni Caramelos XL.",
           "Combina esos candidatos en el Analizador de Equipos antes de invertir Polvos Estelares."
+        ]
+      },
+      {
+        "subtitulo": "Filtro de inversión antes de gastar Polvos",
+        "parrafos": [
+          "Antes de subir un Pokémon solo para una copa temporal, comprueba tres cosas: si también te sirve en Súper o Ultra abierta, cuántos días dura la rotación y si requiere segundo ataque cargado caro o MT Élite. Si es de un solo uso y muy costoso, busca un reemplazo económico con buen rendimiento en el ranking de esa copa."
+        ]
+      },
+      {
+        "subtitulo": "Orden práctico para armar el equipo",
+        "parrafos": [
+          "Empieza asegurando dos piezas que ya tengas construidas y que cubran tipos básicos de la copa. Recién entonces invierte Polvos en el tercer hueco para tapar las debilidades compartidas que te marque el Analizador de Equipos. Evita potenciar ejemplares con IV muy bajos solo por prisa si no te cambian un cruce clave."
         ]
       }
     ],
