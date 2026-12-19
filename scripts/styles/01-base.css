@@ -47,19 +47,15 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .pvpoke-warn{background:color-mix(in srgb,var(--gold) 12%,var(--surface));border:1px solid var(--gold);border-left:5px solid var(--gold);border-radius:12px;padding:12px 16px;margin:16px 0 0;color:var(--ink);font-size:.92rem;line-height:1.45;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .pvpoke-warn[hidden]{display:none}
 .pvpoke-warn strong{color:var(--gold)}
-.rk-layout{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.rk-layout{display:grid;grid-template-columns:1fr;gap:12px;position:relative}
 .rk-side{display:flex;flex-direction:column;gap:12px;order:-1}
 .rk-side .rk-meta-changes,.rk-side .rk-cup-summary{margin:0}
-@media (min-width:900px){
-  .rk-layout{
-    grid-template-columns:minmax(0,1fr) 280px;
-    gap:14px;
-  }
+@media (min-width:1360px){
   .rk-side{
     order:0;
-    position:sticky;
-    top:16px;
-    max-height:calc(100vh - 32px);
-    overflow-y:auto;
+    position:absolute;
+    top:0;
+    left:calc(100% + 16px);
+    width:280px;
   }
 }
