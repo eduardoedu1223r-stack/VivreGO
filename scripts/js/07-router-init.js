@@ -1394,7 +1394,7 @@ setInterval(tickEventsLoop,1000);
     modalEl=bd;
 
     bd.addEventListener("click",e=>{
-      if(e.target===bd||e.target.id==="glosario-close"){bd.hidden=true;return;}
+      if(e.target===bd||e.target.id==="glosario-close"){closeGlossary(true);return;}
       const catBtn=e.target.closest&&e.target.closest("[data-glo-cat]");
       if(catBtn){
         activeCat=catBtn.getAttribute("data-glo-cat")||"todos";
@@ -1403,16 +1403,41 @@ setInterval(tickEventsLoop,1000);
         return;
       }
       const navLink=e.target.closest&&e.target.closest("[data-glo-nav]");
-      if(navLink){bd.hidden=true;}
+      if(navLink){closeGlossary(false);}
     });
     const input=bd.querySelector("#glosario-q");
     if(input)input.addEventListener("input",e=>{query=e.target.value||"";renderList();});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modalEl&&!modalEl.hidden)modalEl.hidden=true;});
+    document.addEventListener("keydown",e=>{
+      if(!modalEl||modalEl.hidden)return;
+      if(e.key==="Escape"){e.preventDefault();closeGlossary(true);return;}
+      if(e.key==="Tab"){
+        const panel=modalEl.querySelector("#glosario-panel");
+        if(!panel)return;
+        const focusables=[...panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+          .filter(el=>!el.hidden&&el.offsetParent!==null);
+        if(!focusables.length)return;
+        const first=focusables[0],last=focusables[focusables.length-1];
+        if(e.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){
+          e.preventDefault();last.focus();
+        }else if(!e.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){
+          e.preventDefault();first.focus();
+        }
+      }
+    });
     renderList();
     return bd;
   }
 
+  let lastGlosarioTrigger=null;
+  function closeGlossary(restoreFocus){
+    if(!modalEl||modalEl.hidden)return;
+    modalEl.hidden=true;
+    if(restoreFocus&&lastGlosarioTrigger&&typeof lastGlosarioTrigger.focus==="function"){
+      lastGlosarioTrigger.focus();
+    }
+  }
   function openGlossary(){
+    lastGlosarioTrigger=document.activeElement||document.getElementById("glosario-fab");
     const m=ensureModal();
     m.hidden=false;
     const inp=m.querySelector("#glosario-q");
