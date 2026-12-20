@@ -128,7 +128,7 @@ test("pickHeroEvent y tick ignoran eventos destacados provisionales y usan solo 
   assert.equal(api.pickHeroEvent(now), null);
   api.render();
   api.tick();
-  assert.equal(nodes.cdnote.textContent, "No hay más eventos destacados con horario confirmado.");
+  assert.equal(nodes.cdnote.textContent, "No hay próximos eventos con horario confirmado.");
   assert.match(nodes.evs.innerHTML, /Día de la Comunidad Provisional/);
 
   const evConfirmado = {

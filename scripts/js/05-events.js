@@ -438,7 +438,7 @@ function formatKeyHourSlot(ev){
 }
 function pickHeroEvent(now){
   const a=sortedActiveEvents(now).filter(x=>eventEstado(x.ev)==="confirmado");
-  return a.find(x=>Boolean(x.ev.destacado)&&!isFullDayEvent(x.ev))||a.find(x=>now>=x.s&&Boolean(x.ev.destacado))||null;
+  return a.find(x=>Boolean(x.ev.destacado)&&!isFullDayEvent(x.ev))||a.find(x=>now>=x.s&&Boolean(x.ev.destacado))||a.find(x=>!isFullDayEvent(x.ev))||null;
 }
 function formatHeroCountdown(sec){
   const d=String(Math.floor(sec/86400)).padStart(2,"0"),h=String(Math.floor(sec%86400/3600)).padStart(2,"0"),m=String(Math.floor(sec%3600/60)).padStart(2,"0"),s=String(sec%60).padStart(2,"0");
@@ -483,11 +483,14 @@ function render(){
 }
 function tick(){
   const now=new Date(),n=$("cdnote");
-  const set=(a,b,c,d)=>{if($("d"))$("d").textContent=a;if($("h"))$("h").textContent=b;if($("m"))$("m").textContent=c;if($("s"))$("s").textContent=d};
+  const dEl=$("d");
+  const cdWrap=$("cd")||(dEl&&typeof dEl.closest==="function"?dEl.closest(".cd,.countdown,.timer"):null);
+  const set=(a,b,c,d)=>{if(dEl)dEl.textContent=a;if($("h"))$("h").textContent=b;if($("m"))$("m").textContent=c;if($("s"))$("s").textContent=d};
   if(EVENTS_STATE==="loading"){set("-","-","-","-");if(n)n.textContent="Cargando próximo evento...";return}
   if(EVENTS_STATE==="error"){set("-","-","-","-");if(n)n.textContent="Error al cargar los eventos.";return}
   const nx=pickHeroEvent(now);
-  if(!nx){set(0,0,0,0);if(n)n.textContent="No hay más eventos destacados con horario confirmado.";return}
+  if(!nx){set(0,0,0,0);if(cdWrap)cdWrap.hidden=true;if(n)n.textContent="No hay próximos eventos con horario confirmado.";return}
+  if(cdWrap)cdWrap.hidden=false;
   const on=now>=nx.s;
   const diff=Math.max(0,Math.floor(((on?nx.en:nx.s)-now)/1000));
   set(Math.floor(diff/86400),Math.floor(diff%86400/3600),Math.floor(diff%3600/60),diff%60);
