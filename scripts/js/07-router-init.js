@@ -1304,3 +1304,133 @@ loadInitialEventsAndMeta();
 route();
 setInterval(tickEventsLoop,1000);
 
+
+
+/* __VIVREGO_GLOSARIO_PVP__ */
+(function(){
+  if(typeof document==="undefined"||typeof document.createElement!=="function"||typeof document.addEventListener!=="function")return;
+  const TERMS=[{"id": "lead", "termino": "Lead", "alias_es": "Inicio", "categoria": "roles", "resumen": "Pokémon que abre el combate en el primer turno.", "explicacion": "Define si empiezas con ventaja, empate o desventaja de alineación. Un buen Lead suele presionar escudos rápido, obligar a cambiar al rival o tener salidas claras ante sus peores cruces.", "ejemplo": "Si tu Lead pierde claramente el primer duelo, cambia pronto al Safe Swap antes de regalar energía al rival.", "herramienta_href": "#equipo", "herramienta_label": "Ver roles en Equipo"}, {"id": "safe-swap", "termino": "Safe Swap", "alias_es": "Cambio seguro", "categoria": "roles", "resumen": "Pokémon pensado para responder cuando pierdes el Lead.", "explicacion": "Debe tener pocas derrotas aplastantes y buena capacidad para forzar escudos o recuperar la ventaja de cambio aunque entre ante una respuesta rival.", "ejemplo": "En estructuras ABB, el Safe Swap sirve para atraer al counter principal del rival y dejar libre al tercer Pokémon.", "herramienta_href": "#equipo", "herramienta_label": "Probar cambio seguro"}, {"id": "closer", "termino": "Closer", "alias_es": "Cerrador", "categoria": "roles", "resumen": "Pokémon que remata la partida cuando ya casi no quedan escudos.", "explicacion": "Suele destacar por ataques cargados de alto daño o gran aguante. Funciona mejor con ventaja de escudos o con el rival ya desgastado.", "ejemplo": "Guarda tus escudos durante el mid-game si tu Closer necesita sobrevivir a un ataque cargado para cerrar.", "herramienta_href": "#equipo", "herramienta_label": "Analizar estructura"}, {"id": "alignment", "termino": "Alignment", "alias_es": "Alineación", "categoria": "combate", "resumen": "Emparejamiento favorable entre tus Pokémon y los del rival.", "explicacion": "Controlar quién entra contra quién suele decidir partidas enteras. A veces conviene perder el primer duelo para asegurar una alineación dominante después.", "ejemplo": "No siempre es mejor ganar el cambio si eso permite que el rival farmee energía gratis con un counter directo.", "herramienta_href": "#equipo", "herramienta_label": "Ver amenazas 1v1"}, {"id": "bait", "termino": "Bait", "alias_es": "Amago / Engaño de escudo", "categoria": "combate", "resumen": "Lanzar un ataque cargado barato para gastar un escudo rival.", "explicacion": "Consiste en cargar energía suficiente para simular un ataque fuerte y disparar el barato primero. Si el rival escuda, ganas ventaja para rematar después con el movimiento caro.", "ejemplo": "Cargar hasta el coste del ataque más fuerte antes de lanzar el barato aumenta la probabilidad de que el rival use escudo.", "herramienta_href": "#equipo", "herramienta_label": "Ir al simulador de energía"}, {"id": "energy-advantage", "termino": "Energy Advantage", "alias_es": "Ventaja de energía", "categoria": "combate", "resumen": "Tener más energía acumulada que el rival al entrar o salir de un cruce.", "explicacion": "Permite lanzar un ataque cargado antes que el oponente, forzar escudos o rematar sin recibir daño adicional. Incluso 1 o 2 ataques rápidos de ventaja pueden voltear un duelo perdido.", "ejemplo": "Si un rival entra con poca vida, debilitarlo solo con ataques rápidos te permite salir cargado para el siguiente Pokémon.", "herramienta_href": "#equipo", "herramienta_label": "Contar ataques y energía"}, {"id": "cmp", "termino": "CMP", "alias_es": "Prioridad de Ataque Cargado", "categoria": "estadisticas", "resumen": "Desempate cuando ambos Pokémon lanzan un cargado en el mismo turno.", "explicacion": "El juego decide quién ataca primero comparando el estadístico real de Ataque (no solo los IVs). A mayor Ataque real, mayor prioridad en el empate.", "ejemplo": "En espejos (misma especie), un IV con más Ataque puede ganar el CMP aunque tenga peor rango general de stat product.", "herramienta_href": "#iv", "herramienta_label": "Comparar Ataque en IV"}, {"id": "breakpoint", "termino": "Breakpoint", "alias_es": "Punto de corte ofensivo", "categoria": "estadisticas", "resumen": "Umbral de Ataque en el que tu ataque rápido hace +1 punto de daño.", "explicacion": "Como el daño en Pokémon GO se redondea a enteros, subir ligeramente tu Ataque real puede incrementar el daño por cada golpe básico frente a un rival concreto.", "ejemplo": "En duelos largos con ataques rápidos de 1 o 2 turnos, ganar +1 de daño por golpe cambia por completo el resultado.", "herramienta_href": "#iv", "herramienta_label": "Revisar stats en IV"}, {"id": "bulkpoint", "termino": "Bulkpoint", "alias_es": "Punto de corte defensivo", "categoria": "estadisticas", "resumen": "Umbral de Defensa en el que recibes -1 punto de daño por golpe rápido.", "explicacion": "Es el equivalente defensivo del Breakpoint: alcanzar cierta Defensa real reduce en 1 el daño de cada ataque básico del rival y alarga la supervivencia.", "ejemplo": "Priorizar Defensa y PS en IVs de Liga Super/Ultra busca asegurar Bulkpoints contra rivales frecuentes.", "herramienta_href": "#iv", "herramienta_label": "Revisar Defensa en IV"}];
+  const CATS=[
+    ["todos","Todos"],
+    ["roles","Roles"],
+    ["combate","Combate"],
+    ["estadisticas","Estadísticas"]
+  ];
+  let activeCat="todos";
+  let query="";
+  let modalEl=null;
+
+  function escHtml(s){
+    return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function ensureStyles(){
+    if(document.getElementById("vivrego-glosario-style"))return;
+    const st=document.createElement("style");
+    st.id="vivrego-glosario-style";
+    st.textContent=[
+      "#glosario-fab{position:fixed;right:16px;bottom:16px;z-index:80;border:1px solid var(--bd,rgba(148,163,184,.35));background:var(--bg2,#0f172a);color:var(--fg,#f8fafc);border-radius:999px;padding:9px 14px;font:600 13px/1.2 inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}",
+      "#glosario-fab:hover{border-color:var(--ac,#38bdf8)}",
+      "#glosario-backdrop{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px}",
+      "#glosario-backdrop[hidden]{display:none}",
+      "#glosario-panel{width:min(760px,100%);max-height:85vh;display:flex;flex-direction:column;background:var(--bg2,#0f172a);color:var(--fg,#f8fafc);border:1px solid var(--bd,rgba(148,163,184,.28));border-radius:14px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.45)}",
+      "#glosario-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}",
+      "#glosario-head h2{margin:0;font-size:18px}",
+      "#glosario-close{background:transparent;border:1px solid var(--bd,rgba(148,163,184,.35));color:inherit;border-radius:8px;width:32px;height:32px;font-size:18px;cursor:pointer}",
+      "#glosario-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}",
+      "#glosario-q{flex:1 1 220px;padding:8px 10px;border-radius:8px;border:1px solid var(--bd,rgba(148,163,184,.35));background:var(--bg,#020617);color:inherit;font:inherit}",
+      ".glo-chip{padding:6px 10px;border-radius:999px;border:1px solid var(--bd,rgba(148,163,184,.35));background:transparent;color:inherit;font:500 12px/1.2 inherit;cursor:pointer}",
+      ".glo-chip.is-active{background:var(--ac,#38bdf8);color:#020617;border-color:transparent}",
+      "#glosario-list{overflow-y:auto;display:grid;gap:10px;padding-right:4px}",
+      ".glo-card{border:1px solid var(--bd,rgba(148,163,184,.22));border-radius:10px;padding:12px;background:rgba(148,163,184,.05)}",
+      ".glo-card-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}",
+      ".glo-card p{margin:4px 0;font-size:13px;line-height:1.45}",
+      ".glo-link{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--ac,#38bdf8);text-decoration:none}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+
+  function renderList(){
+    if(!modalEl)return;
+    const list=modalEl.querySelector("#glosario-list");
+    const q=query.trim().toLowerCase();
+    const filtered=TERMS.filter(t=>{
+      if(activeCat!=="todos"&&t.categoria!==activeCat)return false;
+      if(!q)return true;
+      const blob=(t.termino+" "+t.alias_es+" "+t.resumen+" "+t.explicacion+" "+t.ejemplo).toLowerCase();
+      return blob.indexOf(q)!==-1;
+    });
+    if(!filtered.length){
+      list.innerHTML='<p style="opacity:.75;font-size:13px;margin:8px 0">No hay términos que coincidan con tu búsqueda.</p>';
+      return;
+    }
+    list.innerHTML=filtered.map(t=>
+      '<article class="glo-card">'+
+        '<div class="glo-card-top"><strong>'+escHtml(t.termino)+'</strong><span style="font-size:12px;opacity:.75">'+escHtml(t.alias_es)+'</span></div>'+
+        '<p><strong>Resumen:</strong> '+escHtml(t.resumen)+'</p>'+
+        '<p>'+escHtml(t.explicacion)+'</p>'+
+        '<p style="opacity:.9"><strong>Ejemplo:</strong> '+escHtml(t.ejemplo)+'</p>'+
+        '<a class="glo-link" href="'+escHtml(t.herramienta_href)+'" data-glo-nav="1">'+escHtml(t.herramienta_label)+' →</a>'+
+      '</article>'
+    ).join("");
+  }
+
+  function ensureModal(){
+    if(modalEl)return modalEl;
+    ensureStyles();
+    const bd=document.createElement("div");
+    bd.id="glosario-backdrop";
+    bd.hidden=true;
+    bd.innerHTML=
+      '<div id="glosario-panel" role="dialog" aria-modal="true" aria-labelledby="glosario-title">'+
+        '<div id="glosario-head"><h2 id="glosario-title">Glosario PvP</h2><button type="button" id="glosario-close" aria-label="Cerrar glosario">×</button></div>'+
+        '<div id="glosario-controls">'+
+          '<input id="glosario-q" type="search" placeholder="Buscar término (ej. CMP, bait, lead)..." aria-label="Buscar en glosario PvP">'+
+          CATS.map(([id,lbl])=>'<button type="button" class="glo-chip'+(id==="todos"?" is-active":"")+'" data-glo-cat="'+id+'">'+lbl+'</button>').join("")+
+        '</div>'+
+        '<div id="glosario-list"></div>'+
+      '</div>';
+    document.body.appendChild(bd);
+    modalEl=bd;
+
+    bd.addEventListener("click",e=>{
+      if(e.target===bd||e.target.id==="glosario-close"){bd.hidden=true;return;}
+      const catBtn=e.target.closest&&e.target.closest("[data-glo-cat]");
+      if(catBtn){
+        activeCat=catBtn.getAttribute("data-glo-cat")||"todos";
+        bd.querySelectorAll("[data-glo-cat]").forEach(b=>b.classList.toggle("is-active",b===catBtn));
+        renderList();
+        return;
+      }
+      const navLink=e.target.closest&&e.target.closest("[data-glo-nav]");
+      if(navLink){bd.hidden=true;}
+    });
+    const input=bd.querySelector("#glosario-q");
+    if(input)input.addEventListener("input",e=>{query=e.target.value||"";renderList();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modalEl&&!modalEl.hidden)modalEl.hidden=true;});
+    renderList();
+    return bd;
+  }
+
+  function openGlossary(){
+    const m=ensureModal();
+    m.hidden=false;
+    const inp=m.querySelector("#glosario-q");
+    if(inp)inp.focus();
+  }
+
+  function mountFab(){
+    if(!document.body||document.getElementById("glosario-fab"))return;
+    ensureStyles();
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.id="glosario-fab";
+    btn.textContent="Glosario PvP";
+    btn.setAttribute("aria-label","Abrir glosario PvP interactivo");
+    btn.addEventListener("click",openGlossary);
+    document.body.appendChild(btn);
+  }
+
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountFab);
+  else mountFab();
+})();

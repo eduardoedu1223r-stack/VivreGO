@@ -1,0 +1,101 @@
+[
+  {
+    "id": "lead",
+    "termino": "Lead",
+    "alias_es": "Inicio",
+    "categoria": "roles",
+    "resumen": "Pokémon que abre el combate en el primer turno.",
+    "explicacion": "Define si empiezas con ventaja, empate o desventaja de alineación. Un buen Lead suele presionar escudos rápido, obligar a cambiar al rival o tener salidas claras ante sus peores cruces.",
+    "ejemplo": "Si tu Lead pierde claramente el primer duelo, cambia pronto al Safe Swap antes de regalar energía al rival.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Ver roles en Equipo"
+  },
+  {
+    "id": "safe-swap",
+    "termino": "Safe Swap",
+    "alias_es": "Cambio seguro",
+    "categoria": "roles",
+    "resumen": "Pokémon pensado para responder cuando pierdes el Lead.",
+    "explicacion": "Debe tener pocas derrotas aplastantes y buena capacidad para forzar escudos o recuperar la ventaja de cambio aunque entre ante una respuesta rival.",
+    "ejemplo": "En estructuras ABB, el Safe Swap sirve para atraer al counter principal del rival y dejar libre al tercer Pokémon.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Probar cambio seguro"
+  },
+  {
+    "id": "closer",
+    "termino": "Closer",
+    "alias_es": "Cerrador",
+    "categoria": "roles",
+    "resumen": "Pokémon que remata la partida cuando ya casi no quedan escudos.",
+    "explicacion": "Suele destacar por ataques cargados de alto daño o gran aguante. Funciona mejor con ventaja de escudos o con el rival ya desgastado.",
+    "ejemplo": "Guarda tus escudos durante el mid-game si tu Closer necesita sobrevivir a un ataque cargado para cerrar.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Analizar estructura"
+  },
+  {
+    "id": "alignment",
+    "termino": "Alignment",
+    "alias_es": "Alineación",
+    "categoria": "combate",
+    "resumen": "Emparejamiento favorable entre tus Pokémon y los del rival.",
+    "explicacion": "Controlar quién entra contra quién suele decidir partidas enteras. A veces conviene perder el primer duelo para asegurar una alineación dominante después.",
+    "ejemplo": "No siempre es mejor ganar el cambio si eso permite que el rival farmee energía gratis con un counter directo.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Ver amenazas 1v1"
+  },
+  {
+    "id": "bait",
+    "termino": "Bait",
+    "alias_es": "Amago / Engaño de escudo",
+    "categoria": "combate",
+    "resumen": "Lanzar un ataque cargado barato para gastar un escudo rival.",
+    "explicacion": "Consiste en cargar energía suficiente para simular un ataque fuerte y disparar el barato primero. Si el rival escuda, ganas ventaja para rematar después con el movimiento caro.",
+    "ejemplo": "Cargar hasta el coste del ataque más fuerte antes de lanzar el barato aumenta la probabilidad de que el rival use escudo.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Ir al simulador de energía"
+  },
+  {
+    "id": "energy-advantage",
+    "termino": "Energy Advantage",
+    "alias_es": "Ventaja de energía",
+    "categoria": "combate",
+    "resumen": "Tener más energía acumulada que el rival al entrar o salir de un cruce.",
+    "explicacion": "Permite lanzar un ataque cargado antes que el oponente, forzar escudos o rematar sin recibir daño adicional. Incluso 1 o 2 ataques rápidos de ventaja pueden voltear un duelo perdido.",
+    "ejemplo": "Si un rival entra con poca vida, debilitarlo solo con ataques rápidos te permite salir cargado para el siguiente Pokémon.",
+    "herramienta_href": "#equipo",
+    "herramienta_label": "Contar ataques y energía"
+  },
+  {
+    "id": "cmp",
+    "termino": "CMP",
+    "alias_es": "Prioridad de Ataque Cargado",
+    "categoria": "estadisticas",
+    "resumen": "Desempate cuando ambos Pokémon lanzan un cargado en el mismo turno.",
+    "explicacion": "El juego decide quién ataca primero comparando el estadístico real de Ataque (no solo los IVs). A mayor Ataque real, mayor prioridad en el empate.",
+    "ejemplo": "En espejos (misma especie), un IV con más Ataque puede ganar el CMP aunque tenga peor rango general de stat product.",
+    "herramienta_href": "#iv",
+    "herramienta_label": "Comparar Ataque en IV"
+  },
+  {
+    "id": "breakpoint",
+    "termino": "Breakpoint",
+    "alias_es": "Punto de corte ofensivo",
+    "categoria": "estadisticas",
+    "resumen": "Umbral de Ataque en el que tu ataque rápido hace +1 punto de daño.",
+    "explicacion": "Como el daño en Pokémon GO se redondea a enteros, subir ligeramente tu Ataque real puede incrementar el daño por cada golpe básico frente a un rival concreto.",
+    "ejemplo": "En duelos largos con ataques rápidos de 1 o 2 turnos, ganar +1 de daño por golpe cambia por completo el resultado.",
+    "herramienta_href": "#iv",
+    "herramienta_label": "Revisar stats en IV"
+  },
+  {
+    "id": "bulkpoint",
+    "termino": "Bulkpoint",
+    "alias_es": "Punto de corte defensivo",
+    "categoria": "estadisticas",
+    "resumen": "Umbral de Defensa en el que recibes -1 punto de daño por golpe rápido.",
+    "explicacion": "Es el equivalente defensivo del Breakpoint: alcanzar cierta Defensa real reduce en 1 el daño de cada ataque básico del rival y alarga la supervivencia.",
+    "ejemplo": "Priorizar Defensa y PS en IVs de Liga Super/Ultra busca asegurar Bulkpoints contra rivales frecuentes.",
+    "herramienta_href": "#iv",
+    "herramienta_label": "Revisar Defensa en IV"
+  }
+]
