@@ -16,24 +16,7 @@
     "fuente": "Pokémon GO Live",
     "fuente_secundaria_url": null,
     "ultima_revision": null,
-    "revisado_el": "2026-12-10"
-  },
-  {
-    "titulo": "Pokémon Champions Celebration",
-    "tipo": "evento",
-    "inicio": "2026-12-08",
-    "fin": "2026-12-14",
-    "todo_el_dia": true,
-    "destacado": false,
-    "variocolor": true,
-    "descripcion": "Evento especial de celebración temática de Pokémon Champions con apariciones destacadas y posibilidad de variocolor.",
-    "bonos": [],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-10"
+    "revisado_el": "2026-12-20"
   },
   {
     "titulo": "Minior Showers: Geminids",
@@ -57,86 +40,6 @@
     "fuente_secundaria_url": null,
     "ultima_revision": "2026-12-17",
     "revisado_el": "2026-12-17"
-  },
-  {
-    "titulo": "Día de la Comunidad de diciembre (Día 1)",
-    "tipo": "comunidad",
-    "inicio": "2026-12-12T14:00:00",
-    "fin": "2026-12-12T17:00:00",
-    "todo_el_dia": false,
-    "destacado": true,
-    "variocolor": true,
-    "descripcion": "Primera jornada del recopilatorio anual del Día de la Comunidad con regreso de Pokémon destacados y sus movimientos exclusivos.",
-    "bonos": [
-      "Mayor probabilidad de Pokémon variocolor",
-      "Ataques exclusivos al evolucionar"
-    ],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-10"
-  },
-  {
-    "titulo": "Día de la Comunidad de diciembre (Día 2)",
-    "tipo": "comunidad",
-    "inicio": "2026-12-13T14:00:00",
-    "fin": "2026-12-13T17:00:00",
-    "todo_el_dia": false,
-    "destacado": false,
-    "variocolor": true,
-    "descripcion": "Segunda jornada del recopilatorio anual del Día de la Comunidad con rotación de especies destacadas.",
-    "bonos": [
-      "Mayor probabilidad de Pokémon variocolor",
-      "Ataques exclusivos al evolucionar"
-    ],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-10"
-  },
-  {
-    "titulo": "Lunes Max: Eevee",
-    "tipo": "max",
-    "inicio": "2026-12-14T06:00:00",
-    "fin": "2026-12-14T21:00:00",
-    "todo_el_dia": false,
-    "destacado": false,
-    "variocolor": true,
-    "descripcion": "Eevee Dinamax protagoniza los nodos energéticos en Combates Max durante toda la jornada.",
-    "pokemon": [
-      "Eevee Dinamax"
-    ],
-    "bonos": [],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-10"
-  },
-  {
-    "titulo": "Hora de incursiones: Ho-Oh",
-    "tipo": "incursion",
-    "inicio": "2026-12-16T18:00:00",
-    "fin": "2026-12-16T19:00:00",
-    "todo_el_dia": false,
-    "destacado": false,
-    "variocolor": true,
-    "descripcion": "Ho-Oh aparecerá con mayor frecuencia en incursiones de nivel 5 durante una hora, con opción variocolor.",
-    "pokemon": [
-      "Ho-Oh"
-    ],
-    "bonos": [],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-10"
   },
   {
     "titulo": "Hora destacada: Bergmite",

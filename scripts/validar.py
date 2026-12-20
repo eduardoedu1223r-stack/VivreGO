@@ -279,6 +279,7 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
         errs.append(f"{etiqueta_archivo}: debe ser una lista [ ... ].")
         return
     ref_fecha = (ahora_utc or datetime.now(timezone.utc)).date()
+    estricto_ev = globals().get('_STRICT_EVENTS', False)
     provisionales = 0
     for i, ev in enumerate(eventos, 1):
         et = f"{etiqueta_archivo}, evento #{i}"
@@ -362,8 +363,8 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
             url_ok, url_msg = validar_url_fuente_evento(ev["fuente_url"])
             if not url_ok:
                 errs.append(f"{et} ({titulo_ref}): «fuente_url» no válida ({url_msg}).")
-            elif ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
-                errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «fuente_url» no vacía.")
+        if ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
+            errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «fuente_url» no vacía.")
 
         if "fuente_secundaria_url" in ev:
             sec_ok, sec_msg = validar_url_fuente_evento(ev["fuente_secundaria_url"])
@@ -386,7 +387,8 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
                     dt_rev_el = datetime.strptime(rev_el, "%Y-%m-%d").date()
                     dias_rev = (ref_fecha - dt_rev_el).days
                     if dias_rev > 7:
-                        avs.append(
+                        dest = errs if estricto_ev else avs
+                        dest.append(
                             f"{et} ({titulo_ref}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días)."
                         )
                 except ValueError:
@@ -1638,7 +1640,9 @@ def main():
     args = sys.argv[1:]
     check_dist = "--check-dist" in args
     strict_pvpoke = "--strict-pvpoke" in args
-    pos_args = [a for a in args if a not in ("--check-dist", "--strict-pvpoke")]
+    strict_events = "--strict-events" in args
+    globals()["_STRICT_EVENTS"] = strict_events
+    pos_args = [a for a in args if a not in ("--check-dist", "--strict-pvpoke", "--strict-events")]
 
     if not pos_args and check_dist:
         modo = "dist"
