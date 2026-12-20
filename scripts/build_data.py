@@ -1477,13 +1477,13 @@ def _limpiar_liga_json_residuales(data_dir, nombres_esperados):
     return eliminados
 
 
-def _render_ssr_grid(entradas_liga, liga_key, cap_txt):
+def _render_ssr_grid(entradas_liga, liga_key, cap_txt, max_filas=200):
     """Genera HTML inicial (SSR) de las filas del ranking para inyectar en <div id="grid">."""
     if not entradas_liga:
         return '<p class="mu">No hay datos cargados para esta liga todavía.</p>'
 
     filas = []
-    for idx, p in enumerate(entradas_liga, 1):
+    for idx, p in enumerate(entradas_liga[:max_filas], 1):
         sid = p.get("i") or ""
         nombre = h(str(p.get("n") or ""))
         tipos = p.get("t") if isinstance(p.get("t"), list) else []
