@@ -1329,7 +1329,7 @@ setInterval(tickEventsLoop,1000);
     const st=document.createElement("style");
     st.id="vivrego-glosario-style";
     st.textContent=[
-      "#glosario-fab{position:fixed;right:16px;bottom:16px;z-index:80;border:1px solid var(--bd,rgba(148,163,184,.35));background:var(--bg2,#0f172a);color:var(--fg,#f8fafc);border-radius:999px;padding:9px 14px;font:600 13px/1.2 inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}",
+      "#glosario-fab{background:transparent;border:1px solid var(--bd,rgba(148,163,184,.32));color:inherit;border-radius:8px;padding:5px 10px;font:600 13px/1.2 inherit;cursor:pointer;white-space:nowrap}",
       "#glosario-fab:hover{border-color:var(--ac,#38bdf8)}",
       "#glosario-backdrop{position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px}",
       "#glosario-backdrop[hidden]{display:none}",
@@ -1425,10 +1425,13 @@ setInterval(tickEventsLoop,1000);
     const btn=document.createElement("button");
     btn.type="button";
     btn.id="glosario-fab";
-    btn.textContent="Glosario PvP";
+    btn.textContent="Glosario";
     btn.setAttribute("aria-label","Abrir glosario PvP interactivo");
     btn.addEventListener("click",openGlossary);
-    document.body.appendChild(btn);
+    const ref=document.querySelector('a[data-nav="ranking"]');
+    const nav=ref?ref.parentElement:document.querySelector("header nav, nav");
+    if(nav)nav.appendChild(btn);
+    else document.body.appendChild(btn);
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountFab);
