@@ -1277,6 +1277,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
       <select id="sug-strat" aria-label="Estrategia de sugerencias">
         <option value="abc"${SUG_STRATEGY==="abc"?" selected":""}>Equilibrado (ABC)</option>
         <option value="abb"${SUG_STRATEGY==="abb"?" selected":""}>Atracción (ABB)</option>
+        <option value="aba"${SUG_STRATEGY==="aba"?" selected":""}>Protegido (ABA)</option>
       </select>
     </label>
     <label><input type="checkbox" id="sug-no-xl"${SUG_NO_XL?" checked":""}> Sin Caramelos XL (nv. ≤ 40)</label>
@@ -1289,6 +1290,12 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
       strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABB (cerrando trío)</strong>: tus dos Pokémon base comparten debilidad a <strong>${esc(TN[baseSharedWeak[0]]||baseSharedWeak[0])}</strong> (pareja B1 + B2); se prioriza un <strong>líder A</strong> que la resista y la castigue, penalizando cualquier tercera debilidad igual.</p>`;
     }else if(baseSharedWeak.length===0){
       strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABB (buscando pareja B2)</strong>: se prioriza un compañero que comparta exactamente 1 debilidad manejable (sin ×2,56) con uno de tus Pokémon mientras el otro la resiste y la castiga.</p>`;
+    }
+  }else if(SUG_STRATEGY==="aba"){
+    if(baseSharedWeak.length===1){
+      strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABA (cerrando trío)</strong>: tus Pokémon A1 (Inicio) y A2 (Cerrador) comparten debilidad a <strong>${esc(TN[baseSharedWeak[0]]||baseSharedWeak[0])}</strong>; se prioriza un <strong>cambio seguro B</strong> que la resista y proteja al núcleo.</p>`;
+    }else{
+      strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABA (protegido)</strong>: busca cubrir la debilidad compartida entre Inicio y Cerrador con un cambio seguro B resistente.</p>`;
     }
   }else{
     strategyDesc=`<p class="mu" style="margin-bottom:6px">Modo <strong>ABC (equilibrado)</strong>: se priorizan compañeros que cubran las debilidades actuales del equipo sin repetir vulnerabilidades.</p>`;
@@ -1809,7 +1816,44 @@ function team(){
   }
   const hasOverlap=hasCompleteRoles&&new Set([rLead.p.i,rSwitch.p.i,rCloser.p.i]).size<3;
   const safeSwapBest=pickDeterministicSafeSwap(T);
-  const structureLbl=wk.length===1?"Sinergia ABB":"Balanceado";
+  let structureLbl="ABC (Equilibrado)";
+  let structureTag='<span class="tag ok">ABC · Sinergia Sólida</span>';
+  let synergyExplain="Ningún tipo golpea súper eficaz a 2 o más miembros a la vez: cada Pokémon cubre huecos defensivos sin compartir debilidad crítica.";
+  if(T.length===3&&wk.length===1){
+    const wt=wk[0];
+    const wName=TN[wt]||wt;
+    const idxs=[0,1,2].filter(i=>mx(wt,T[i].t)>1);
+    const key=idxs.join(",");
+    const resist=i=>mx(wt,T[i].t)<1;
+    if(idxs.length===3){
+      structureLbl="Triple debilidad";
+      structureTag='<span class="tag gold">Alerta · Triple debilidad</span>';
+      synergyExplain=`Los 3 miembros son débiles a ${wName}. Conviene reemplazar al menos uno por un Pokémon que lo resista.`;
+    }else if(key==="1,2"){
+      const ok=resist(0);
+      structureLbl="ABB (Atracción)";
+      structureTag=ok?'<span class="tag ok">ABB · Válida</span>':'<span class="tag gold">ABB · Sin cobertura clara</span>';
+      synergyExplain=ok
+        ?`${T[1].n} y ${T[2].n} comparten debilidad a ${wName}, pero tu Inicio (${T[0].n}) la resiste para limpiar el camino.`
+        :`${T[1].n} y ${T[2].n} comparten debilidad a ${wName}, pero ${T[0].n} no la resiste: un rival de tipo ${wName} complica todo el trío.`;
+    }else if(key==="0,2"){
+      const ok=resist(1);
+      structureLbl="ABA (Protegido)";
+      structureTag=ok?'<span class="tag ok">ABA · Válida</span>':'<span class="tag gold">ABA · Cambio expuesto</span>';
+      synergyExplain=ok
+        ?`${T[0].n} (Inicio) y ${T[2].n} (Cerrador) comparten debilidad a ${wName}, cubiertos por tu cambio seguro (${T[1].n}), que la resiste.`
+        :`${T[0].n} y ${T[2].n} comparten debilidad a ${wName}, y ${T[1].n} no la resiste: queda difícil responder si pierdes el inicio.`;
+    }else if(key==="0,1"){
+      const ok=resist(2);
+      structureLbl="AAB (Revisar orden)";
+      structureTag='<span class="tag gold">AAB · Inicio expuesto</span>';
+      synergyExplain=`${T[0].n} y ${T[1].n} comparten debilidad a ${wName}${ok?`, aunque ${T[2].n} la resiste`:""}. Si pierdes el inicio, tu cambio seguro sufre el mismo counter; prueba mover a ${T[2].n} al primer slot.`;
+    }
+  }else if(wk.length>=2){
+    structureLbl="Revisar núcleo";
+    structureTag='<span class="tag gold">Revisar núcleo</span>';
+    synergyExplain=`El equipo comparte ${wk.length} debilidades (${wk.map(t=>TN[t]||t).join(", ")}). Reemplaza al miembro con más coincidencias para equilibrar el trío.`;
+  }
   let rolesBody="";
   if(hasCompleteRoles){
     const leadMon=bestPerm?T[bestPerm[0]]:rLead.p;
@@ -1832,7 +1876,7 @@ function team(){
     }
   }
 
-  const safeSwapNote=safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"";
+  const safeSwapNote=(safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"")+`<p class="mu" style="margin-top:6px"><strong>Sinergia ${esc(structureLbl)}:</strong> ${esc(synergyExplain)}</p>`;
   const cost=T.reduce((s,p)=>s+(p.c||0),0);
   const noCost=T.some(p=>p.c==null);
   const xlList=T.filter(p=>p.l>40);
@@ -1841,7 +1885,7 @@ function team(){
   const energyPanelHtml=renderTeamEnergyPanel(T);
   const legList=T.flatMap(p=>[p.f,...p.m].filter(m=>m&&(m.x||m.lg)).map(m=>m.n));
   const eqIconLegacy='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-  const synTag=wk.length===0?'<span class="tag ok">Sinergia Sólida</span>':(wk.length===1?'<span class="tag">Sinergia ABB</span>':'<span class="tag gold">Revisar núcleo</span>');
+  const synTag=structureTag;
   const wkBtns=wk.map(t=>'<button type="button" class="btn-sm" data-open-threat-type="'+esc(t)+'">Analizar amenaza '+esc(TN[t]||t)+' →</button>').join('');
   const legSub=legList.length?'<span class="eq-cost-sub">('+esc(legList.slice(0,2).join(', '))+(legList.length>2?'…':'')+')</span>':'';
   const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
