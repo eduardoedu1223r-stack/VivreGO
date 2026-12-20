@@ -4,6 +4,12 @@ const TEAM_AC=[{list:[],idx:-1},{list:[],idx:-1},{list:[],idx:-1}];
 let SUG_NO_XL=false;
 let SUG_NO_SHADOW=false;
 let SUG_STRATEGY="abc";
+let SUG_OPEN=false;
+if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+  document.addEventListener("toggle",e=>{
+    if(e.target&&e.target.id==="eq-sug-details")SUG_OPEN=Boolean(e.target.open);
+  },true);
+}
 let SUG_REPLACE_SLOT=null;
 let SUG_COMPARE=null;
 let TEAM_B_INPUT="";
@@ -1337,7 +1343,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
 
   const heuristicNote=`<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: las sugerencias evalúan como máximo los <strong>primeros ${metaTop.length} candidatos</strong> de la clasificación del formato y el requisito de Caramelos XL (nv. &gt; 40) se estima según el build óptimo Rango 1 para el límite de PC del formato (pudiendo variar con otros IV). Este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>`;
 
-  const sugOpen=(!isCompleteTrio||SUG_NO_XL||SUG_NO_SHADOW||SUG_STRATEGY!=="abc"||SUG_REPLACE_SLOT!=null)?" open":"";return `<details class="box"${sugOpen}><summary><strong>${esc(boxTitle)}</strong></summary>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</details>`;
+  const sugOpen=(SUG_OPEN||!isCompleteTrio||SUG_NO_XL||SUG_NO_SHADOW||SUG_STRATEGY!=="abc"||SUG_REPLACE_SLOT!=null)?" open":"";return `<details class="box" id="eq-sug-details"${sugOpen}><summary><strong>${esc(boxTitle)}</strong></summary>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</details>`;
 }
 
 function renderReplacementComparePanel(slot,candIdx){
