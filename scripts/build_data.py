@@ -3000,7 +3000,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
             ev_out["fuente_secundaria_url"] = None
         elif "fuente_secundaria_url" not in ev_out:
             ev_out["fuente_secundaria_url"] = None
-        for campo_opc in ("apariciones", "ataques_destacados", "ventajas_utilidad"):
+        for campo_opc in ("apariciones", "ataques_destacados", "ventajas_utilidad", "recursos", "prioridad_actividades"):
             if not isinstance(ev_out.get(campo_opc), list):
                 ev_out[campo_opc] = []
         eventos.append(ev_out)

@@ -145,6 +145,8 @@ function openEventModal(idx){
   const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
   const utilityList=cleanList(ev.ventajas_utilidad);
+  const resourcesList=cleanList(ev.recursos);
+  const priorityList=cleanList(ev.prioridad_actividades);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   const pokemonHtml=pokemonList.length
@@ -156,7 +158,7 @@ function openEventModal(idx){
   const ticketHtml=ticketList.length
     ?`<div class="evm-ticket"><strong class="evm-lbl"><span class="evm-ticket-badge">Entrada de pago</span> Bonos e investigación exclusiva</strong><ul class="evm-bonos evm-bonos-ticket">${ticketList.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`
     :"";
-  const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!bonosList.length&&!ticketList.length)
+  const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!resourcesList.length&&!priorityList.length&&!bonosList.length&&!ticketList.length)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
   const revTxt=formatRevisionDate(ev.ultima_revision);
@@ -208,7 +210,9 @@ function openEventModal(idx){
     const spawnsSec=buildChipsSection("Apariciones",spawnsList,"evm-chip");
     const movesSec=buildChipsSection("Ataques destacados",movesList,"evm-chip is-move");
     const utilitySec=buildListSection("Ventajas y utilidad",utilityList);
-    [spawnsSec,movesSec,utilitySec].forEach(sec=>{if(sec)extraWrap.appendChild(sec);});
+    const resourcesSec=buildListSection("Recursos a preparar",resourcesList);
+    const prioritySec=buildListSection("Prioridad de actividades",priorityList);
+    [spawnsSec,movesSec,utilitySec,resourcesSec,prioritySec].forEach(sec=>{if(sec)extraWrap.appendChild(sec);});
   }
   const actionsEl=modalContent.querySelector(".evm-actions");
   if(actionsEl){
@@ -315,12 +319,16 @@ function buildEventVeventLines(ev, dtStamp){
   const spawnsList=cleanList(ev.apariciones);
   const movesList=cleanList(ev.ataques_destacados);
   const utilityList=cleanList(ev.ventajas_utilidad);
+  const resourcesList=cleanList(ev.recursos);
+  const priorityList=cleanList(ev.prioridad_actividades);
   const bonosList=cleanList(ev.bonos);
   const ticketList=cleanList(ev.bonos_ticket);
   if(pokemonList.length)descParts.push("Pokémon destacados:\n"+pokemonList.map(p=>"- "+p).join("\n"));
   if(spawnsList.length)descParts.push("Apariciones:\n"+spawnsList.map(p=>"- "+p).join("\n"));
   if(movesList.length)descParts.push("Ataques destacados:\n"+movesList.map(m=>"- "+m).join("\n"));
   if(utilityList.length)descParts.push("Ventajas y utilidad:\n"+utilityList.map(u=>"- "+u).join("\n"));
+  if(resourcesList.length)descParts.push("Recursos a preparar:\n"+resourcesList.map(r=>"- "+r).join("\n"));
+  if(priorityList.length)descParts.push("Prioridad de actividades:\n"+priorityList.map((p,i)=>`${i+1}. ${p}`).join("\n"));
   if(bonosList.length)descParts.push("Bonificaciones:\n"+bonosList.map(b=>"- "+b).join("\n"));
   if(ticketList.length)descParts.push("Bonos de entrada de pago:\n"+ticketList.map(b=>"- "+b).join("\n"));
   descParts.push("Fuente: VivreGO (Pokémon GO)");

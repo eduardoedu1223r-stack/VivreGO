@@ -195,6 +195,8 @@ CAMPOS_LISTA_EVENTO_OPCIONALES = (
     "apariciones",
     "ataques_destacados",
     "ventajas_utilidad",
+    "recursos",
+    "prioridad_actividades",
     "bonos_ticket",
 )
 _BOOL_TEXTO = {"true": True, "false": False}
