@@ -1582,7 +1582,7 @@ async function renderFeaturedTeams(lg){
   });
   const box=domEl("details",{className:"box eq-featured-box",open:shouldOpen},
     domEl("summary",{className:"eq-featured-sum"},
-      domEl("h3",{className:"eq-featured-title",text:"Equipos destacados"}),
+      domEl("h2",{className:"eq-featured-title",text:"Equipos destacados"}),
       domEl("span",{className:"tag",text:`${cards.length} ${cards.length===1?"equipo":"equipos"}`})
     ),
     domEl("div",{className:"eq-featured-grid"},cards)
@@ -1648,7 +1648,7 @@ function renderTeamEnergyPanel(T){
     return `<li><strong>${esc(p.n)}</strong> — ${esc(fSt.n)} (+${fSt.g}E / ${fSt.u}t): ${mvList||"sin cargados"}</li>`;
   }).join("");
   const pressureNote=fastestMon?`<p class="mu" style="margin:6px 0 0"><strong>Mayor presión temprana de escudos:</strong> ${esc(fastestMon)} (primer cargado en ${fastestTurns} turnos / ${(fastestTurns*0.5).toFixed(1).replace(".",",")} s).</p>`:"";
-  return `<section class="box eq-energy-box"><h3>Ritmo de energía y conteo de básicos del trío</h3><ul class="eq-energy-list">${rows}</ul>${pressureNote}</section>`;
+  return `<section class="box eq-energy-box"><h2>Ritmo de energía y conteo de básicos del trío</h2><ul class="eq-energy-list">${rows}</ul>${pressureNote}</section>`;
 }
 
 function pickDeterministicSafeSwap(T){
@@ -1731,7 +1731,7 @@ function team(){
       }
       const mon=found.mon,rkLbl=found.rk?`#${found.rk}`:"Dex",cpMax=calcMaxCpForLeague(mon,lg);
       return `<article class="box eq-trio-card">
-        <div class="eq-card-z1"><div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h3>${esc(mon.n)}</h3></div>${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}</div>
+        <div class="eq-card-z1"><div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h2>${esc(mon.n)}</h2></div>${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}</div>
         <div class="eq-card-z2"><div class="pills">${mon.t.map(tpill).join("")}</div>${tagsHtml(mon)}</div>
         <div class="eq-card-z4"><div class="tm-move-row"><span class="tm-lbl">Rápido:</span>${pill(mon.f)}</div><div class="tm-move-row"><span class="tm-lbl">Cargados:</span>${mon.m.map(pill).join("")}</div></div>
       </article>`;
@@ -1773,7 +1773,7 @@ function team(){
       :p.m.map(pill).join("");
     return `<article class="box eq-trio-card">
       <div class="eq-card-z1">
-        <div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h3>${esc(p.n)}</h3></div>
+        <div class="tm-card-head"><span class="tm-rk">${rkLbl}</span><h2>${esc(p.n)}</h2></div>
         ${cpMax?`<span class="eq-cp-max">${fmt(cpMax)} PC</span>`:""}
       </div>
       <div class="eq-card-z2"><div class="pills">${p.t.map(tpill).join("")}${costBadge}${tagsHtml(p)}</div><span class="tag ok">${esc(er.primaryRole)}</span></div>
@@ -1894,7 +1894,7 @@ function team(){
   const synTag=structureTag;
   const wkBtns=wk.map(t=>'<button type="button" class="btn-sm" data-open-threat-type="'+esc(t)+'">Analizar amenaza '+esc(TN[t]||t)+' →</button>').join('');
   const legSub=legList.length?'<span class="eq-cost-sub">('+esc(legList.slice(0,2).join(', '))+(legList.length>2?'…':'')+')</span>':'';
-  const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h3>Cobertura ofensiva diferenciada</h3><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
+  const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h2>Cobertura ofensiva diferenciada</h2><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
 
   const threats=analyzeTeamThreats1v1(T,list,lg).slice(0,8);
   const unansweredCount=threats.filter(t=>t.unanswered).length;
@@ -2534,7 +2534,7 @@ function renderEnergySim(){
 
       <aside class="eq-esim-side">
         <div class="eq-esim-scard">
-          <h4>Estado de Energía y Alertas</h4>
+          <h3>Estado de Energía y Alertas</h3>
           <p class="mu" style="margin:0 0 6px;font-size:.82rem">Básicos: <strong>${ESIM_STATE.fasts}</strong> · Turnos: <strong>${ESIM_STATE.turns}</strong> (${(ESIM_STATE.turns*0.5).toFixed(1).replace(".",",")} s)</p>
           <div class="eq-esim-alert"><strong>⚡ ${ESIM_STATE.energy} Energía</strong><small>${readyMoves.length?`Suficiente para ${esc(readyMoves.join(" y "))}`:"Sigue cargando básicos."}</small></div>
           ${nearCap?`<div class="eq-esim-alert is-warn"><strong>⚠ ¡Cuidado con el tope de 100!</strong><small>El próximo básico desperdiciará ${ESIM_STATE.energy+f.g-100} E.</small></div>`:""}
@@ -2542,7 +2542,7 @@ function renderEnergySim(){
         </div>
 
         <div class="eq-esim-scard">
-          <h4>Guía de Conteo y Timing óptimo</h4>
+          <h3>Guía de Conteo y Timing óptimo</h3>
           <ul class="eq-esim-guide">
             ${guideItems||"<li>Sin ataques cargados disponibles.</li>"}
             <li>vs. Rival de ${oppU} turno${oppU>1?"s":""}: lanza en turnos ${oppU===1?"(siempre cedes 1t)":`múltiplos de ${oppU} − 1 (ej. ${oppU-1}, ${2*oppU-1}, ${3*oppU-1})`}.</li>
@@ -2550,7 +2550,7 @@ function renderEnergySim(){
         </div>
 
         <div class="eq-esim-scard">
-          <h4>Métricas de la Secuencia</h4>
+          <h3>Métricas de la Secuencia</h3>
           <div class="eq-esim-metric"><span>Energía generada</span><strong>${ESIM_STATE.generated} E</strong></div>
           <div class="eq-esim-metric"><span>Energía desperdiciada</span><strong class="${ESIM_STATE.wasted>0?"eq-bad":""}">${ESIM_STATE.wasted} E</strong></div>
           <div class="eq-esim-metric"><span>Eficiencia energética</span><strong class="${eff>=90?"eq-ok":"eq-bad"}">${eff}%</strong></div>

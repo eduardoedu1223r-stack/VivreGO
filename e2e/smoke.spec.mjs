@@ -73,7 +73,15 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
       const bad = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
       expect(bad, `Violaciones axe en ${route}: ${JSON.stringify(bad)}`).toEqual([]);
       for (const v of results.violations.filter((item) => item.impact === "moderate")) {
-        moderadas.push({ project: testInfo.project.name, route, id: v.id, nodes: v.nodes.length, help: v.help });
+        moderadas.push({
+  project: testInfo.project.name,
+  route,
+  id: v.id,
+  nodes: v.nodes.length,
+  help: v.help,
+  targets: v.nodes.map((n) => n.target),
+  html: v.nodes.map((n) => n.html.slice(0, 120)),
+});
       }
     }
     if (moderadas.length > 0) {
