@@ -6,7 +6,8 @@ import vm from "node:vm";
 
 const ROOT = process.cwd();
 const ivCode = fs.readFileSync(path.join(ROOT, "scripts/js/06-iv-calculator.js"), "utf8");
-const eqCode = fs.readFileSync(path.join(ROOT, "scripts/js/03-team-analyzer.js"), "utf8");
+const invCode = fs.readFileSync(path.join(ROOT, "scripts/js/03b-invest-planner.js"), "utf8");
+const esimCode = fs.readFileSync(path.join(ROOT, "scripts/js/03c-energy-simulator.js"), "utf8");
 
 function extractFn(src, name) {
   const start = src.indexOf(`function ${name}(`);
@@ -63,15 +64,11 @@ function makeSandbox() {
   vm.createContext(ctx);
   vm.runInContext(extractConstArray(ivCode, "POWERUP_BRACKETS"), ctx);
   vm.runInContext(extractFn(ivCode, "calcPowerUpCost"), ctx);
-  for (const fn of [
-    "calcInvRow",
-    "calcInvSide",
-    "isOptimalTiming",
-    "stepEsimFast",
-    "stepEsimCharge",
-    "resetEsimRun",
-  ]) {
-    vm.runInContext(extractFn(eqCode, fn), ctx);
+  for (const fn of ["calcInvRow", "calcInvSide"]) {
+    vm.runInContext(extractFn(invCode, fn), ctx);
+  }
+  for (const fn of ["isOptimalTiming", "stepEsimFast", "stepEsimCharge", "resetEsimRun"]) {
+    vm.runInContext(extractFn(esimCode, fn), ctx);
   }
   return ctx;
 }

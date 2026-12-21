@@ -14,7 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const EVENTS_JS_PATH = path.join(ROOT, "scripts", "js", "05-events.js");
 
-function createEventsHarness(events = []) {
+function createEventsHarness(events = [], fixedNow = null) {
   const src = fs.readFileSync(EVENTS_JS_PATH, "utf8");
   const nodes = {
     evs: { innerHTML: "", hidden: false, querySelector: () => null },
@@ -27,7 +27,18 @@ function createEventsHarness(events = []) {
     "cal-toggle-past": { hidden: true, textContent: "", setAttribute() {} },
   };
   const sandbox = {
-    Math, Number, String, Array, Object, Boolean, Date, RegExp, Set, Map,
+    Math, Number, String, Array, Object, Boolean,
+    Date: fixedNow
+      ? class FixedDate extends Date {
+          constructor(...args) {
+            super(...(args.length ? args : [fixedNow.getTime()]));
+          }
+          static now() {
+            return fixedNow.getTime();
+          }
+        }
+      : Date,
+    RegExp, Set, Map,
     EVENTS: events,
     EVENTS_STATE: "ready",
     CAL_FILTER: "all",
@@ -124,7 +135,7 @@ test("pickHeroEvent y tick ignoran eventos destacados provisionales y usan solo 
     destacado: true,
     estado: "provisional",
   };
-  const { api, nodes } = createEventsHarness([evProvisional]);
+  const { api, nodes } = createEventsHarness([evProvisional], now);
   assert.equal(api.pickHeroEvent(now), null);
   api.render();
   api.tick();
@@ -139,7 +150,7 @@ test("pickHeroEvent y tick ignoran eventos destacados provisionales y usan solo 
     destacado: true,
     estado: "confirmado",
   };
-  const h2 = createEventsHarness([evProvisional, evConfirmado]);
+  const h2 = createEventsHarness([evProvisional, evConfirmado], now);
   assert.equal(h2.api.pickHeroEvent(now).ev.titulo, "Hora Destacada Confirmada");
 });
 
