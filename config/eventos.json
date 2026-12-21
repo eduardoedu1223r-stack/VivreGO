@@ -11,12 +11,10 @@
     "bonos": [
       "Rotación de incursiones, huevos y recompensas de Liga Combates GO"
     ],
-    "estado": "provisional",
-    "fuente_url": "",
-    "fuente": "Pokémon GO Live",
-    "fuente_secundaria_url": null,
-    "ultima_revision": null,
-    "revisado_el": "2026-12-20"
+    "estado": "confirmado",
+    "fuente_url": "https://pokemongo.com/seasons/daydream-destinations",
+    "ultima_revision": "2026-12-21",
+    "revisado_el": "2026-12-21"
   },
   {
     "titulo": "Minior Showers: Geminids",
