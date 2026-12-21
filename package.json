@@ -7,7 +7,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
-    "@playwright/test": "^1.49.1",
-    "wrangler": "^4.173.1"
+    "@playwright/test": "^1.66.1",
+    "wrangler": "^4.176.0"
   }
 }
