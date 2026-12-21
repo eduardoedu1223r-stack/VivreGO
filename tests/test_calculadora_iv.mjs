@@ -639,3 +639,25 @@ test("sortIvRows ordena numéricamente por iv (a*256+d*16+h), brechas #1/#N-1 y 
   assert.match(html, /iv-tabs-grid/, "Debe renderizar pestañas alineadas");
   assert.match(html, /<details class="box" id="iv-cmp-details">/, "El comparador A vs B debe iniciar colapsado");
 });
+
+test("Regresión de tabla CPM (niveles enteros y medios niveles 1-51)", () => {
+  const f = Math.fround;
+  const expectedInt = [
+    [1, f(0.094)],
+    [10, f(0.4225)],
+    [20, f(0.5974)],
+    [30, f(0.7317)],
+    [40, f(0.7903)],
+    [45, f(0.81529999)],
+    [50, f(0.84029999)],
+    [51, f(0.84529999)],
+  ];
+  for (const [lvl, val] of expectedInt) {
+    assert.equal(api.cpm(lvl), val, `CPM incorrecto en nivel ${lvl}`);
+  }
+
+  // Medios niveles: sqrt((cpm(n)^2 + cpm(n+1)^2) / 2) en float32
+  const half = (lo, hi) => f(Math.sqrt(f(f(f(f(lo) * f(lo)) + f(f(hi) * f(hi))) / f(2))));
+  assert.equal(api.cpm(45.5), half(0.81529999, 0.82029999), "CPM incorrecto en nivel 45.5");
+  assert.equal(api.cpm(49.5), half(0.83529999, 0.84029999), "CPM incorrecto en nivel 49.5");
+});
