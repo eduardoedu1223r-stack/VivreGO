@@ -133,6 +133,63 @@ async function renderHomeSummary(){
     }
   }
 
+  if(!$("home-gbl-week")&&typeof document!=="undefined"&&typeof document.createElement==="function"&&typeof root.appendChild==="function"){
+    const {main,activeCups}=getGroupedLeagueKeys();
+    const focusLg=activeCups[0]||main[0]||"super";
+    const fInfo=LEAGUES[focusLg]||{label:focusLg};
+    const fHref=focusLg==="super"?"/liga-super/":focusLg==="ultra"?"/liga-ultra/":focusLg==="master"?"/liga-master/":`/copa-${focusLg}/`;
+    const det=document.createElement("details");
+    det.id="home-gbl-week";
+    det.className="box";
+    det.style.marginTop="12px";
+    det.innerHTML=`<summary><strong>Esta semana en GBL: ${esc(fInfo.label)}</strong></summary><div id="home-gbl-week-body" style="margin-top:10px"><p class="mu" style="margin:0">Abre para cargar Top 5, opciones sin XL, equipos destacados y atajos contra el Top 3.</p></div>`;
+    let loaded=false;
+    det.addEventListener("toggle",async()=>{
+      if(!det.open||loaded)return;
+      loaded=true;
+      const body=$("home-gbl-week-body");
+      if(!body)return;
+      body.innerHTML='<p class="mu" style="margin:0">Cargando datos de la copa…</p>';
+      try{
+        await ensureLeague(focusLg);
+      }catch(_){
+        body.innerHTML=`<p class="mu" style="margin:0">No se pudieron cargar los datos de ${esc(fInfo.label)}. <a href="${esc(resolveSiteHref(fHref))}">Ir a Rankings →</a></p>`;
+        return;
+      }
+      const list=Array.isArray(DATA[focusLg])?DATA[focusLg]:[];
+      const top5=list.slice(0,5);
+      const noXl=list.filter(p=>!Number.isFinite(Number(p.l))||Number(p.l)<=40).slice(0,5);
+      const mkLink=(p)=>{
+        const url=p&&p.i?resolveSiteHref(`/pokemon/${encodeURIComponent(p.i)}/`):resolveSiteHref(fHref);
+        return `<li><a href="${esc(url)}">${esc(p.n||p.i)}</a></li>`;
+      };
+      const top3=list.slice(0,3);
+      const rivalLinks=top3.map(p=>{
+        const u=resolveSiteHref(`/analizador-equipos/?rival=${encodeURIComponent(p.n||p.i)}`);
+        return `<a class="btn-sm" href="${esc(u)}">vs. ${esc(p.n||p.i)}</a>`;
+      }).join(" ");
+      let featHtml=`<p class="mu" style="margin:6px 0 0">Sin equipos curados para ${esc(fInfo.label)}. <a href="${esc(resolveSiteHref(fHref))}">Explorar Rankings →</a></p>`;
+      try{
+        const ft=await fetchJson("data/equipos_destacados.json");
+        const arr=ft&&Array.isArray(ft[focusLg])?ft[focusLg].slice(0,3):[];
+        if(arr.length){
+          featHtml=`<ul class="home-sum-list">${arr.map(t=>{
+            const ids=Array.isArray(t.equipo)?t.equipo.map(x=>typeof x==="string"?x:(x&&x.id||"")).filter(Boolean):[];
+            const href=ids.length?resolveSiteHref(`/analizador-equipos/?team=${encodeURIComponent(ids.join(","))}`):resolveSiteHref("/analizador-equipos/");
+            return `<li><a href="${esc(href)}">${esc(t.titulo||"Equipo destacado")}</a></li>`;
+          }).join("")}</ul>`;
+        }
+      }catch(_){}
+      body.innerHTML=`<div style="display:grid;gap:10px">
+        <div><strong>Top 5 general</strong><ul class="home-sum-list">${top5.map(mkLink).join("")}</ul></div>
+        <div><strong>Top 5 sin Caramelos XL (Nv. ≤ 40)</strong><ul class="home-sum-list">${noXl.map(mkLink).join("")}</ul></div>
+        <div><strong>Equipos destacados</strong>${featHtml}</div>
+        <div><strong>Probar mi equipo contra el Top 3</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${rivalLinks}</div></div>
+      </div>`;
+    });
+    root.appendChild(det);
+  }
+
   const metaBody=$("home-sum-meta-body");
   if(metaBody){
     const data=await loadMetaChanges();

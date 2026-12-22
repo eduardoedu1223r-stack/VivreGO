@@ -207,6 +207,8 @@ function route(){
       const searchStr=typeof location!=="undefined"&&location.search?location.search:"";
       const spParams=parseHashParams(searchStr.replace(/^\?/,""));
       const addId=(spParams.add||"").trim().toLowerCase();
+      const rivalParam=(spParams.rival||"").trim();
+      if(rivalParam&&typeof TEAM_RIVAL_INPUT!=="undefined")TEAM_RIVAL_INPUT=rivalParam;
       const lg=$("tleague").value;
       [0,1,2].forEach(i=>{
         const idx=TEAM_SEL[i];
