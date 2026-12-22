@@ -48,29 +48,48 @@
   },
   {
     "slug": "roles-equipo-lead-cambio-seguro-cerrador",
-    "titulo": "Roles de equipo: Lead, Cambio Seguro y Cerrador (estructuras ABC y ABB)",
-    "descripcion": "Domina la construcción de tríos en Pokémon GO PvP: función del Lead, Cambio Seguro y Cerrador, y cómo estructurar equipos ABC equilibrados y ABB de atracción.",
-    "resumen": "Cómo asignar cada Pokémon de tu equipo según su dependencia de escudos, ritmo de energía y cobertura mutua para responder ante aperturas favorables o adversas.",
+    "titulo": "Roles de equipo: Lead, Cambio Seguro y Cerrador (estructuras ABC, ABB y ABA)",
+    "descripcion": "Domina la construcción de tríos en Pokémon GO PvP: función del Lead, Cambio Seguro y Cerrador, y cómo jugar estructuras ABC, ABB y ABA según la apertura.",
+    "resumen": "Cómo asignar cada Pokémon según su dependencia de escudos, ritmo de energía y cobertura mutua, y qué hacer ante un lead favorable, neutro o adverso.",
     "secciones": [
       {
         "subtitulo": "Lead, Cambio Seguro y Cerrador en combate",
         "parrafos": [
-          "El Lead abre la partida con 2 escudos por bando, buscando presionar rápido o forzar el cambio rival. El Cambio Seguro entra tras perder la ventaja inicial para recuperar el ritmo con ventaja de energía o arrancar un escudo.",
-          "El Cerrador suele brillar en el tramo final con 0 o 1 escudo gracias a ataques cargados de alto impacto o gran resistencia base."
+          "El Lead abre el combate con 2 escudos por bando. Su objetivo es presionar rápido, forzar el cambio rival o salir con ventaja de energía/escudos.",
+          "El Cambio Seguro entra cuando el Lead pierde la apertura. No siempre busca ganar el duelo: su función es recuperar el ritmo con ventaja de energía, arrancar un escudo o dejar al rival tocado para que tu siguiente Pokémon remate.",
+          "El Cerrador suele brillar al final con 0 o 1 escudo, gracias a ataques cargados de alto impacto o gran resistencia base que no dependen tanto de protegerlo."
         ]
       },
       {
-        "subtitulo": "Estructuras ABC equilibradas frente a ABB de atracción",
+        "subtitulo": "Estructuras ABC, ABB y ABA comparadas",
         "parrafos": [
-          "Un equipo ABC cubre sus debilidades de forma cruzada para evitar vulnerabilidades compartidas. En cambio, un equipo ABB agrupa a propósito dos Pokémon con una debilidad común (B1 y B2) junto a un Lead (A) que castigue con contundencia a quienes explotan esa debilidad.",
-          "En ABB, si el Lead rival no es favorable, entra B1 como cambio seguro para atraer al counter principal del rival y eliminarlo, dejando libre el camino para B2."
+          "ABC (equilibrada): los tres Pokémon cubren sus debilidades de forma cruzada para evitar vulnerabilidades compartidas. Ejemplo por tipos: Agua/Tierra + Volador o Acero + un Cambio Seguro neutro (Normal o Fantasma). Es la estructura más fácil de aprender y menos castigada por la alineación.",
+          "ABB (de atracción): agrupas a propósito dos Pokémon con una debilidad común atrás (B1 y B2) y un Lead (A) que castigue con contundencia a quienes explotan esa debilidad. Ejemplo por tipos: Lead Siniestro o Fuego + dos Pokémon débiles a Lucha o Agua atrás.",
+          "ABA (doble amenaza al frente): el Lead (A1) y el Cerrador (A2) comparten rol o debilidad, mientras el Cambio Seguro (B) cubre esa amenaza. Da mucho control cuando aciertas la apertura, pero suele sufrir si pierdes el lead y te encierran contra el counter."
         ]
       },
       {
-        "subtitulo": "Caso práctico: armar y validar un trío paso a paso en VivreGO",
+        "subtitulo": "Qué hacer según la apertura (guion rápido)",
         "parrafos": [
-          "Elige primero un núcleo de dos Pokémon que cubran mutuamente sus debilidades principales (por ejemplo, un tipo Agua/Tierra como Quagsire frente a amenazas Eléctricas y un Volador o Acero que absorba ataques de tipo Planta).",
-          "Introduce ambos en el Analizador de Equipos de VivreGO, revisa qué amenazas del Top del meta quedan sin respuesta en 1v1 y completa el tercer puesto con un Cambio Seguro que obligue al rival a gastar escudos o ceder la ventaja de alineación."
+          "Lead ganador: mantén la presión y prioriza conservar la alineación (ventaja de cambio). Si el rival cambia, responde con tu counter sin malgastar ambos escudos.",
+          "Lead perdedor en ABC: sal con tu Cambio Seguro lo antes posible para evitar perder mucha vida o regalar energía gratis al rival.",
+          "Lead perdedor en ABB: cambia inmediatamente a B1 (el cebo) para atraer al único counter fuerte del rival. Aunque B1 caiga, A vuelve para farmearlo y deja el camino libre para que B2 barra al final.",
+          "Lead neutro: decide según el ritmo de energía y la dependencia de escudos de tu equipo; a menudo conviene farmear un básico extra o intentar un cambio de captura (catch) antes que forzar el duelo."
+        ]
+      },
+      {
+        "subtitulo": "Errores frecuentes al armar un trío",
+        "parrafos": [
+          "Juntar tres Pokémon que dependen de los 2 escudos: si te fuerzan a proteger en el Lead y el Cambio Seguro, tu Cerrador queda indefenso al final.",
+          "Confundir un Cambio Seguro con un counter rígido: un buen Cambio Seguro pierde por poco incluso en sus malos duelos y obliga al rival a gastar energía o escudo.",
+          "Usar ABB sin ser disciplinado con el cambio: si te quedas en un lead perdedor con A en vez de sacar a B1, entregas la ventaja estratégica de toda la estructura."
+        ]
+      },
+      {
+        "subtitulo": "Validar tu trío paso a paso en VivreGO",
+        "parrafos": [
+          "Introduce tus dos Pokémon principales en el Analizador de Equipos para ver qué debilidades dobles o compartidas quedan expuestas y qué amenazas del meta quedan sin respuesta en 1v1.",
+          "Completa el tercer puesto según tu estructura (cobertura cruzada para ABC o segundo cebo para ABB) y usa el comprobador de rival concreto para probar los leads más molestos del formato activo."
         ]
       }
     ],
@@ -82,10 +101,14 @@
       {
         "texto": "Consultar Calculadora de Tipos",
         "href": "/calculadora-tipos/"
+      },
+      {
+        "texto": "Revisar Rankings del formato activo",
+        "href": "/liga-super/"
       }
     ],
     "fecha_publicacion": "2026-12-18",
-    "fecha_actualizacion": "2026-12-18"
+    "fecha_actualizacion": "2026-12-22"
   },
   {
     "slug": "gestion-escudos-ventaja-cambio-atrapadas",
