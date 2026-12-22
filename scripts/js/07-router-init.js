@@ -1,9 +1,10 @@
 /* NAVEGACIÓN POR VISTAS (HASH ROUTING Y SOPORTE SSR) */
-const VIEWS=["inicio","calendario","iv","equipo","tipos","ranking","copas"];
+const VIEWS=["inicio","calendario","iv","equipo","tipos","comparador","ranking","copas"];
 const PATH_TO_VIEW={
   "/calculadora-iv":{view:"iv",league:null},
   "/analizador-equipos":{view:"equipo",league:null},
   "/calculadora-tipos":{view:"tipos",league:null},
+  "/comparador":{view:"comparador",league:null},
   "/calendario-eventos":{view:"calendario",league:null},
   "/liga-super":{view:"ranking",league:"super"},
   "/liga-ultra":{view:"ranking",league:"ultra"},
@@ -14,6 +15,7 @@ const VIEW_TO_PATH={
   iv:"/calculadora-iv/",
   equipo:"/analizador-equipos/",
   tipos:"/calculadora-tipos/",
+  comparador:"/comparador/",
   calendario:"/calendario-eventos/"
 };
 function resolveViewFromPathname(pathname){

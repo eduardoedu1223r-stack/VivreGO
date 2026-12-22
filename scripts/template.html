@@ -333,6 +333,58 @@
   </section>
 
   <!-- VISTA RANKING MULTILIGA -->
+  <section id="view-comparador" class="view" hidden>
+    <style>
+      .cmp-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+      .cmp-field{display:grid;gap:4px;flex:1 1 180px}
+      .cmp-field label{font-size:.82rem;color:var(--mu,#94a3b8)}
+      .cmp-field input,.cmp-field select{padding:8px 10px;border-radius:8px;border:1px solid var(--bd,rgba(148,163,184,.3));background:transparent;color:inherit}
+      .cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+      .cmp-card,.cmp-block{padding:16px}
+      .cmp-block{margin-top:14px}
+      .cmp-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+      .cmp-card-head h3{margin:0}
+      .cmp-badge{font-size:.74rem;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+      .cmp-badge-mu{background:rgba(148,163,184,.12);color:#cbd5e1;border-color:rgba(148,163,184,.28)}
+      .cmp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .cmp-chip{font-size:.78rem;padding:2px 8px;border-radius:6px;border:1px solid var(--bd,rgba(148,163,184,.28))}
+      .cmp-meta{font-size:.86rem;margin:6px 0 0}
+      .cmp-table-wrap{overflow-x:auto}
+      .cmp-table{width:100%;border-collapse:collapse;font-size:.92rem}
+      .cmp-table th,.cmp-table td{padding:8px;border-bottom:1px solid var(--bd,rgba(148,163,184,.18));text-align:left}
+      .cmp-win{font-weight:700;color:#7dd3fc}
+      .cmp-tags{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:.94rem}
+      @media (max-width:720px){.cmp-grid{grid-template-columns:1fr}}
+    </style>
+    <a href="/" class="back">← Volver al inicio</a>
+    <h2>Comparador de Pokémon A vs. B</h2>
+    <p class="sub">Compara estadísticas, tipos, coste de inversión desde nivel 15, roles y 1v1 directo con datos reales del formato activo.</p>
+    <div class="box" style="padding:14px">
+      <div class="cmp-controls">
+        <div class="cmp-field">
+          <label for="cmp-league">Formato</label>
+          <select id="cmp-league">
+            <option value="super">Liga Súper (1500 PC)</option>
+            <option value="ultra">Liga Ultra (2500 PC)</option>
+            <option value="master">Liga Master (Sin límite)</option>
+          </select>
+        </div>
+        <div class="cmp-field">
+          <label for="cmp-a">Pokémon A</label>
+          <input id="cmp-a" type="text" list="cmp-species-list" placeholder="Ej. clodsire" autocomplete="off">
+        </div>
+        <div class="cmp-field">
+          <label for="cmp-b">Pokémon B</label>
+          <input id="cmp-b" type="text" list="cmp-species-list" placeholder="Ej. quagsire" autocomplete="off">
+        </div>
+        <button id="cmp-go" type="button" class="btn-sm">Comparar</button>
+        <button id="cmp-swap" type="button" class="btn-sm">⇄ Invertir</button>
+        <button id="cmp-copy" type="button" class="btn-sm">Copiar enlace</button>
+      </div>
+      <datalist id="cmp-species-list"></datalist>
+    </div>
+    <div id="cmp-result"></div>
+  </section>
   <section id="view-ranking" class="view" hidden>
     <a href="#inicio" class="back">← Volver al inicio</a>
     <h2 id="rk-title" hidden>Ranking PvP</h2>

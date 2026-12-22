@@ -2170,6 +2170,16 @@ PAGINAS_HERRAMIENTAS = (
         "intro": "Comprueba resistencias dobles e inmunidades convertidas en ×0,39 en Pokémon GO, evalúa cobertura ofensiva dual y compara combinaciones de tipos lado a lado.",
     },
     {
+        "slug": "comparador",
+        "initView": "comparador",
+        "sectionId": "view-comparador",
+        "breadcrumb": "Comparador A vs. B",
+        "h1": "Comparador de Pokémon GO PvP (A vs. B)",
+        "title": "Comparador de Pokémon PvP A vs. B — VivreGO",
+        "desc": "Compara dos Pokémon lado a lado: estadísticas, tipos, coste de Polvos y XL, roles PvP y resumen objetivo.",
+        "intro": "Elige un formato y dos Pokémon para comparar su aguante, coste de inversión desde nivel 15, puntajes por rol y 1v1 directo con datos reales.",
+    },
+    {
         "slug": "calendario-eventos",
         "initView": "calendario",
         "sectionId": "view-calendario",
