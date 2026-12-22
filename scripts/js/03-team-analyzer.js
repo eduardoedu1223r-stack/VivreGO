@@ -85,11 +85,15 @@ function renderRivalCheckPanel(mount,T,list,lg){
   mount.innerHTML="";
   const det=domEl("details",{className:"box",id:"team-rival-details",open:Boolean(TEAM_RIVAL_INPUT)});
   det.appendChild(domEl("summary",{},domEl("strong",{text:"Comprobar contra un rival concreto"})));
-  const ctl=domEl("div",{className:"ctl",style:{marginTop:"8px"}});
-  const inp=domEl("input",{type:"search",id:"team-rival-input",value:TEAM_RIVAL_INPUT,placeholder:"Ej.: Azumarill, Bastiodon, Altaria","aria-label":"Rival concreto a comprobar"});
+  const ctl=domEl("div",{className:"ctl",style:{marginTop:"8px",position:"relative"}});
+  const inpWrap=domEl("div",{style:{position:"relative",flex:"1 1 220px",minWidth:"180px"}});
+  const inp=domEl("input",{type:"search",id:"team-rival-input",value:TEAM_RIVAL_INPUT,autocomplete:"off",placeholder:"Ej.: Azumarill, Bastiodon, Altaria","aria-label":"Rival concreto a comprobar",style:{width:"100%"}});
+  const acBox=domEl("div",{id:"team-rival-ac",hidden:true,role:"listbox",style:{position:"absolute",left:"0",right:"0",top:"calc(100% + 4px)",zIndex:"40",background:"var(--bg2,#0f172a)",border:"1px solid var(--bd,rgba(148,163,184,.35))",borderRadius:"8px",maxHeight:"240px",overflowY:"auto",boxShadow:"0 8px 24px rgba(0,0,0,.35)"}});
+  inpWrap.appendChild(inp);
+  inpWrap.appendChild(acBox);
   const btn=domEl("button",{type:"button",className:"btn-sm",text:"Evaluar"});
   const resWrap=domEl("div",{style:{marginTop:"10px"}});
-  ctl.appendChild(inp);
+  ctl.appendChild(inpWrap);
   ctl.appendChild(btn);
   det.appendChild(ctl);
   det.appendChild(resWrap);
@@ -141,8 +145,58 @@ function renderRivalCheckPanel(mount,T,list,lg){
     resWrap.appendChild(domEl("div",{className:"tw",tabIndex:0},tbl));
   };
 
-  btn.addEventListener("click",run);
-  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();run();}});
+  const closeAc=()=>{acBox.hidden=true;acBox.innerHTML="";};
+  const renderAc=()=>{
+    const q=String(inp.value||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    if(!q){closeAc();return;}
+    const seen=new Set();
+    const hits=[];
+    const fmtList=Array.isArray(list)?list:[];
+    const match=(raw)=>String(raw||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    fmtList.forEach(m=>{
+      if(!m||!m.i||seen.has(m.i))return;
+      const n=match(m.n), id=match(m.i);
+      if(n.includes(q)||id.includes(q)){
+        seen.add(m.i);
+        hits.push({name:m.n||m.i,inFmt:true,starts:n.startsWith(q)||id.startsWith(q)});
+      }
+    });
+    if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+      DEX.forEach(row=>{
+        if(!Array.isArray(row)||!row[0]||seen.has(row[0]))return;
+        const n=match(row[1]), id=match(row[0]);
+        if(n.includes(q)||id.includes(q)){
+          seen.add(row[0]);
+          hits.push({name:row[1]||row[0],inFmt:false,starts:n.startsWith(q)||id.startsWith(q)});
+        }
+      });
+    }
+    hits.sort((a,b)=>(b.inFmt-a.inFmt)||(b.starts-a.starts)||a.name.localeCompare(b.name,"es"));
+    const top=hits.slice(0,8);
+    if(!top.length){closeAc();return;}
+    acBox.innerHTML="";
+    top.forEach(h=>{
+      const opt=domEl("button",{type:"button",role:"option",style:{display:"flex",justifyContent:"space-between",alignItems:"center",width:"100%",textAlign:"left",padding:"8px 12px",background:"transparent",border:"0",borderBottom:"1px solid var(--bd,rgba(148,163,184,.15))",color:"inherit",cursor:"pointer",font:"inherit"}});
+      opt.appendChild(domEl("span",{text:h.name}));
+      if(!h.inFmt)opt.appendChild(domEl("span",{className:"mu",style:{fontSize:".75rem"},text:"Solo Pokédex"}));
+      opt.addEventListener("mousedown",e=>{
+        e.preventDefault();
+        inp.value=h.name;
+        closeAc();
+        run();
+      });
+      acBox.appendChild(opt);
+    });
+    acBox.hidden=false;
+  };
+  inp.addEventListener("input",renderAc);
+  inp.addEventListener("focus",renderAc);
+  inp.addEventListener("blur",()=>setTimeout(closeAc,120));
+  btn.addEventListener("click",()=>{closeAc();run();});
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();closeAc();run();}
+    else if(e.key==="Escape"){closeAc();}
+  });
   if(TEAM_RIVAL_INPUT)run();
   mount.appendChild(det);
 }
