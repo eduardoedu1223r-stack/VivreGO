@@ -3108,7 +3108,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
     super_cap_txt = "para 1500 PC con su mejor IV"
     home_title = "VivreGO — Eventos, IV y Rankings PvP de Pokémon GO"
     home_h1 = "VivreGO: herramientas y rankings PvP de Pokémon GO"
-    home_desc = "Herramientas en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings."
+    home_desc = "Herramientas en español para Pokémon GO PvP: rankings, calculadora IV, analizador de equipo, simulador de energía, planificador, fichas, tipos y eventos."
     home_url = f"{site_url}/"
     home_og_image = f"{site_url}/assets/og-vivrego.png"
     home_json_ld = _json_ld_script({
