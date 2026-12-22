@@ -180,9 +180,11 @@ async function renderHomeSummary(){
           }).join("")}</ul>`;
         }
       }catch(_){}
-      body.innerHTML=`<div style="display:grid;gap:10px">
-        <div><strong>Top 5 general</strong><ul class="home-sum-list">${top5.map(mkLink).join("")}</ul></div>
-        <div><strong>Top 5 sin Caramelos XL (Nv. ≤ 40)</strong><ul class="home-sum-list">${noXl.map(mkLink).join("")}</ul></div>
+      body.innerHTML=`<div style="display:grid;gap:12px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+          <div><strong>Top 5 general</strong><ul class="home-sum-list">${top5.map(mkLink).join("")}</ul></div>
+          <div><strong>Top 5 sin Caramelos XL (Nv. ≤ 40)</strong><ul class="home-sum-list">${noXl.map(mkLink).join("")}</ul></div>
+        </div>
         <div><strong>Equipos destacados</strong>${featHtml}</div>
         <div><strong>Probar mi equipo contra el Top 3</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${rivalLinks}</div></div>
       </div>`;
