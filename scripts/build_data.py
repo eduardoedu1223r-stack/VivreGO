@@ -2467,12 +2467,29 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
         art_dir.mkdir(parents=True, exist_ok=True)
         art_url = f"{guias_url}{slug}/"
 
-        secciones_html = "".join(
-            f'<section class="box" style="margin-top:14px"><h2>{h(sec["subtitulo"])}</h2>'
-            + "".join(f"<p>{h(p)}</p>" for p in sec.get("parrafos", []))
-            + "</section>"
-            for sec in g.get("secciones", [])
+        secciones_list = g.get("secciones", [])
+        palabras = sum(len(str(x).split()) for sec in secciones_list for x in [sec.get("subtitulo", "")] + list(sec.get("parrafos", [])))
+        min_lectura = max(1, round(palabras / 200))
+        fecha_act = h(str(g.get("fecha_actualizacion") or g.get("fecha_publicacion") or ""))
+        toc_html = "".join(
+            f'<li><a href="#sec-{i}">{h(sec["subtitulo"])}</a></li>'
+            for i, sec in enumerate(secciones_list, 1)
         )
+        otras_html = "".join(
+            f'<li><a href="/guias/{h(og["slug"])}/">{h(og["titulo"])}</a></li>'
+            for og in guias if og.get("slug") and og.get("slug") != slug
+        )
+        secciones_parts = []
+        for i, sec in enumerate(secciones_list, 1):
+            sub_txt = str(sec.get("subtitulo", ""))
+            cls_extra = " guia-sec-warn" if ("error" in sub_txt.lower() or "frecuente" in sub_txt.lower()) else ""
+            pars = "".join(f"<p>{h(pr)}</p>" for pr in sec.get("parrafos", []))
+            secciones_parts.append(
+                f'<section id="sec-{i}" class="box guia-sec{cls_extra}">'
+                f'<h2><span class="guia-sec-num">{i}.</span> {h(sub_txt)}</h2>'
+                f'{pars}</section>'
+            )
+        secciones_html = "".join(secciones_parts)
         ejemplos_html = ""
         if super_teams:
             picked = []
@@ -2496,18 +2513,55 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             )
 
         enlaces_html = "".join(
-            f'<a href="{h(lnk["href"])}" class="btn-sm" style="text-decoration:none">{h(lnk["texto"])} →</a>'
+            f'<a href="{h(lnk["href"])}" class="guia-tool-link">{h(lnk["texto"])} <span>→</span></a>'
             for lnk in g.get("enlaces", [])
         )
+        guia_css = (
+            '<style>'
+            '.guia-article{max-width:1120px;margin:0 auto}'
+            '.guia-head{padding-bottom:14px;border-bottom:1px solid var(--bd,rgba(148,163,184,.22));margin-bottom:18px}'
+            '.guia-kicker{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.82rem;color:var(--mu,#94a3b8);margin:8px 0 6px}'
+            '.guia-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}'
+            '.guia-head h1{font-size:clamp(1.55rem,2.6vw,2.25rem);line-height:1.2;letter-spacing:-.02em;margin:4px 0 10px;max-width:900px}'
+            '.guia-head .sub{font-size:1rem;line-height:1.55;max-width:820px;margin:0}'
+            '.guia-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}'
+            '.guia-main{display:grid;gap:14px;min-width:0}'
+            '.guia-sec{margin:0;padding:18px 20px;scroll-margin-top:80px}'
+            '.guia-sec h2{font-size:1.18rem;line-height:1.3;margin:0 0 10px;display:flex;gap:6px;align-items:baseline}'
+            '.guia-sec-num{color:#7dd3fc;font-weight:700}'
+            '.guia-sec p{line-height:1.65;margin:0 0 10px;font-size:.96rem}'
+            '.guia-sec p:last-child{margin-bottom:0}'
+            '.guia-sec-warn{border-left:3px solid #f59e0b}'
+            '.guia-side{display:grid;gap:14px;position:sticky;top:76px}'
+            '.guia-side-box{padding:15px 16px;margin:0}'
+            '.guia-side-box h3{font-size:.92rem;margin:0 0 10px;letter-spacing:.01em}'
+            '.guia-tools{display:grid;gap:8px}'
+            '.guia-tool-link{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;border-radius:8px;border:1px solid var(--bd,rgba(148,163,184,.28));background:rgba(56,189,248,.06);color:inherit;text-decoration:none;font-size:.88rem;font-weight:500}'
+            '.guia-tool-link:hover{border-color:#7dd3fc;background:rgba(56,189,248,.13)}'
+            '.guia-side-list{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem;line-height:1.35}'
+            '.guia-side-list a{text-decoration:none;color:var(--mu,#cbd5e1)}'
+            '.guia-side-list a:hover{color:#7dd3fc;text-decoration:underline}'
+            '@media (max-width:860px){.guia-layout{grid-template-columns:1fr}.guia-side{position:static}}'
+            '</style>'
+        )
+        toc_box = f'<div class="box guia-side-box"><h3>En esta guía</h3><ul class="guia-side-list">{toc_html}</ul></div>' if toc_html else ""
+        otras_box = f'<div class="box guia-side-box"><h3>Otras guías PvP</h3><ul class="guia-side-list">{otras_html}</ul></div>' if otras_html else ""
+        tools_box = f'<div class="box guia-side-box"><h3>Herramientas relacionadas</h3><div class="guia-tools">{enlaces_html}</div></div>' if enlaces_html else ""
         art_body = (
-            '<article class="view">'
+            f'{guia_css}'
+            '<article class="view guia-article">'
+            '<header class="guia-head">'
             '<a href="/guias/" class="back">← Todas las guías</a>'
+            f'<div class="guia-kicker"><span class="guia-badge">Guía PvP</span><span>{min_lectura} min de lectura</span>'
+            + (f'<span>· Actualizado {fecha_act}</span>' if fecha_act else '')
+            + '</div>'
             f'<h1>{h(g["titulo"])}</h1>'
             f'<p class="sub">{h(g["resumen"])}</p>'
-            f'{secciones_html}'
-            f'{ejemplos_html}'
-            '<div class="box" style="margin-top:16px"><h3>Aplica lo aprendido en VivreGO</h3>'
-            f'<div class="pills" style="margin-top:8px">{enlaces_html}</div></div>'
+            '</header>'
+            '<div class="guia-layout">'
+            f'<div class="guia-main">{secciones_html}{ejemplos_html}</div>'
+            f'<aside class="guia-side">{tools_box}{toc_box}{otras_box}</aside>'
+            '</div>'
             '</article>'
         )
         art_ld = {
