@@ -60,6 +60,93 @@ function calcMaxCpForLeague(p,lg){
   return calcCp(stats,[15,15,15],cpm(lvl));
 }
 
+let TEAM_RIVAL_INPUT="";
+
+function resolveRivalForTeam(query,list,lg){
+  const q=norm(String(query||"")).trim();
+  if(!q)return null;
+  const fromList=Array.isArray(list)
+    ?list.find(p=>norm(p.i)===q||norm(p.n)===q)||list.find(p=>norm(p.n).includes(q)||norm(p.i).includes(q))
+    :null;
+  if(fromList)return {mon:fromList,inFormat:true};
+  if(typeof DEX!=="undefined"&&Array.isArray(DEX)){
+    const row=DEX.find(x=>Array.isArray(x)&&(norm(x[0])===q||norm(x[1])===q))
+      ||DEX.find(x=>Array.isArray(x)&&(norm(x[1]).includes(q)||norm(x[0]).includes(q)));
+    if(row&&typeof buildFallbackTeamMonFromDex==="function"){
+      const fb=buildFallbackTeamMonFromDex(row[0],lg||"super");
+      if(fb)return {mon:fb,inFormat:false};
+    }
+  }
+  return null;
+}
+
+function renderRivalCheckPanel(mount,T,list,lg){
+  if(!mount)return;
+  mount.innerHTML="";
+  const det=domEl("details",{className:"box",id:"team-rival-details",open:Boolean(TEAM_RIVAL_INPUT)});
+  det.appendChild(domEl("summary",{},domEl("strong",{text:"Comprobar contra un rival concreto"})));
+  const ctl=domEl("div",{className:"ctl",style:{marginTop:"8px"}});
+  const inp=domEl("input",{type:"search",id:"team-rival-input",value:TEAM_RIVAL_INPUT,placeholder:"Ej.: Azumarill, Bastiodon, Altaria","aria-label":"Rival concreto a comprobar"});
+  const btn=domEl("button",{type:"button",className:"btn-sm",text:"Evaluar"});
+  const resWrap=domEl("div",{style:{marginTop:"10px"}});
+  ctl.appendChild(inp);
+  ctl.appendChild(btn);
+  det.appendChild(ctl);
+  det.appendChild(resWrap);
+
+  const run=()=>{
+    TEAM_RIVAL_INPUT=inp.value.trim();
+    resWrap.innerHTML="";
+    if(!TEAM_RIVAL_INPUT){
+      resWrap.appendChild(domEl("p",{className:"mu",text:"Escribe el nombre o ID de un Pokémon rival para ver qué ataques de tu equipo le pegan súper eficaz."}));
+      return;
+    }
+    const found=resolveRivalForTeam(TEAM_RIVAL_INPUT,list,lg);
+    if(!found){
+      resWrap.appendChild(domEl("p",{className:"mu",text:`No se encontró «${TEAM_RIVAL_INPUT}» en el formato ni en la Pokédex.`}));
+      return;
+    }
+    const rival=found.mon;
+    const tLabel=(rival.t||[]).map(t=>TN[t]||t).join(" / ");
+    resWrap.appendChild(domEl("p",{className:"mu",text:`Rival: ${rival.n} (${tLabel}) · ${found.inFormat?"Presente en el formato":"Solo Pokédex (sin duelo 1v1 simulado)"}`}));
+    const tbl=domEl("table",{});
+    const thead=domEl("thead",{},domEl("tr",{},
+      domEl("th",{text:"Tu Pokémon"}),
+      domEl("th",{text:"Ataques y efectividad vs. rival"}),
+      domEl("th",{text:"1v1 (si aplica)"})
+    ));
+    const tbody=domEl("tbody",{});
+    T.forEach(mem=>{
+      const moves=[mem.f,...(mem.m||[])].filter(Boolean);
+      const moveDesc=moves.map(mv=>{
+        const mult=mx(mv.t,rival.t);
+        const stab=(mem.t||[]).includes(mv.t)?" STAB":"";
+        const tag=mult>=1.59?"súper eficaz":(mult<=0.63?"resistido":"neutro");
+        return `${mv.n} (×${mult.toFixed(2).replace(".",",")}${stab}, ${tag})`;
+      }).join(" · ");
+      let outcomeTxt="Sin datos en formato";
+      if(found.inFormat&&typeof evaluate1v1Outcome==="function"){
+        const out=evaluate1v1Outcome(mem,rival,lg);
+        const src=out.source==="pvpoke"?"PvPoke":"estimación aprox.";
+        outcomeTxt=`${out.wins?"Gana":"Pierde"} (${out.rating} · ${src})`;
+      }
+      tbody.appendChild(domEl("tr",{},
+        domEl("td",{text:mem.n}),
+        domEl("td",{text:moveDesc||"—"}),
+        domEl("td",{text:outcomeTxt})
+      ));
+    });
+    tbl.appendChild(thead);
+    tbl.appendChild(tbody);
+    resWrap.appendChild(domEl("div",{className:"tw",tabIndex:0},tbl));
+  };
+
+  btn.addEventListener("click",run);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();run();}});
+  if(TEAM_RIVAL_INPUT)run();
+  mount.appendChild(det);
+}
+
 function buildFallbackTeamMonFromDex(sid,lg){
   const dexRow=typeof DEX!=="undefined"&&Array.isArray(DEX)?DEX.find(x=>Array.isArray(x)&&x[0]===sid):null;
   if(!dexRow)return null;
@@ -1931,8 +2018,9 @@ function team(){
   }
   const teamCompareHtml=`<details class="box" id="team-b-compare"${TEAM_B_INPUT?" open":""}><summary><strong>Comparar contra otro equipo (Trío B)</strong></summary><div class="ctl" style="margin-top:8px"><input type="search" id="team-b-input" value="${esc(TEAM_B_INPUT)}" placeholder="azumarill,stunfisk_galarian,altaria o URL ?team=..." aria-label="Trío B a comparar"><button type="button" class="btn-sm" data-compare-team-b="1">Comparar</button></div>${cmpBBody}</details>`;
 
-  o.innerHTML=`${dexErrHtml}<div class="three eq-trio-grid">${memberCards}</div>${shareBarHtml}${summaryGrid}<div id="team-threats-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
+  o.innerHTML=`${dexErrHtml}<div class="three eq-trio-grid">${memberCards}</div>${shareBarHtml}${summaryGrid}<div id="team-threats-mount"></div><div id="team-rival-mount"></div>${suggestHtml}${metaHtml}${teamCompareHtml}${matrixHtml}`;
 
+  renderRivalCheckPanel($("team-rival-mount"),T,list,lg);
   const threatsMount=$("team-threats-mount");
   if(threatsMount){
     const det=domEl("details",{className:"box",open:unansweredCount>0});
