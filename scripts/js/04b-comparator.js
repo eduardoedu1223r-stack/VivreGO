@@ -145,7 +145,7 @@
     const lgSel=document.getElementById("cmp-league");
     const aInp=document.getElementById("cmp-a");
     const bInp=document.getElementById("cmp-b");
-    if(!root || !out || !lgSel || !aInp || !bInp) return;
+    if(!root || root.hidden || !out || !lgSel || !aInp || !bInp) return;
 
     const lg=lgSel.value||"super";
     const lgObj=CMP_LEAGUES.find(x=>x.key===lg)||CMP_LEAGUES[0];
@@ -316,5 +316,5 @@
   window.cmpRender=cmpRender;
   window.cmpInit=cmpInit;
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", cmpInit);
-  else cmpInit();
+  else setTimeout(cmpInit, 0);
 })();
