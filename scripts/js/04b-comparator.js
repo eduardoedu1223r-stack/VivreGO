@@ -98,7 +98,7 @@
     try{
       const stats=[Number(dexRow[2]), Number(dexRow[3]), Number(dexRow[4])];
       // league(s, cap, v=[a,d,h], top=50, miniv=0)
-      const res=league(stats, cap||10000, [15,15,15], 1, 0);
+      const res=league(stats, cap||10000, [15,15,15], 50, 0);
       if(res && res.best) return res.best;
     }catch(_e){}
     return null;
