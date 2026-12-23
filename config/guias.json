@@ -31,20 +31,66 @@
         "parrafos": [
           "El Rango #1 maximiza el producto de estadísticas, pero no garantiza ganar todos los cruces. Un ejemplar con algo más de Ataque puede ganar el CMP en el duelo espejo o alcanzar un breakpoint ofensivo en su ataque rápido a cambio de ceder un punto de aguante. Antes de invertir Polvos y Caramelos XL en un Rango alto, compara su coste y sus puntos en la Calculadora de IV de VivreGO."
         ]
+      },
+      {
+        "subtitulo": "Comparativa de perfiles de IV en ligas con límite de PC",
+        "parrafos": [
+          "En Súper (1500 PC) y Ultra (2500 PC), el Ataque pesa más en la fórmula de PC que Defensa y Salud. Por eso un Rango #1 suele priorizar bajo Ataque para ganar más producto de estadísticas (bulk), aunque no siempre es mejor en cada duelo."
+        ],
+        "tabla": {
+          "headers": [
+            "Perfil de IV",
+            "Qué gana",
+            "Qué pierde",
+            "Cuándo conviene"
+          ],
+          "rows": [
+            [
+              "Rango alto (ej. 0/15/14)",
+              "Mayor bulk y supervivencia para llegar a un cargado extra.",
+              "Suele perder CMP en el espejo contra copias con más Ataque.",
+              "Pokémon de apoyo, Safe Swaps o especies que sobreviven al límite."
+            ],
+            [
+              "Ataque ligeramente mayor (ej. 5/13/12)",
+              "Gana CMP en espejos y puede activar breakpoints de daño rápido.",
+              "Menor defensa o PS totales en duelos neutros.",
+              "Leads muy populares donde el espejo es frecuente o quieres CMP."
+            ],
+            [
+              "15/15/15 (o cercano)",
+              "Máximo rendimiento real en Master y en especies que no llegan al tope de PC.",
+              "En Súper/Ultra desperdicias PC si la especie sí supera el límite.",
+              "Liga Master o Pokémon con PC máximo cercano al límite de la liga."
+            ]
+          ]
+        }
+      },
+      {
+        "subtitulo": "Errores frecuentes al elegir qué Pokémon subir",
+        "lista": [
+          "Invertir en un 15/15/15 para Súper o Ultra cuando la especie sí supera el tope de PC.",
+          "Descartar un Rango #80 con buen coste solo por esperar un Rango #1 perfecto: la especie y sus movimientos pesan mucho más que unas décimas de Stat Product.",
+          "Ignorar el coste de Caramelos XL al comparar candidatos en la Calculadora de IV."
+        ]
       }
     ],
     "enlaces": [
       {
-        "texto": "Calcular Rango IV (#1 a #4096)",
+        "texto": "Calculadora de IV y costes",
         "href": "/calculadora-iv/"
       },
       {
-        "texto": "Ver Rankings Liga Súper",
-        "href": "/liga-super/"
+        "texto": "Planificador de inversión PvP",
+        "href": "/analizador-equipos/?abrir=eq-invest-planner"
+      },
+      {
+        "texto": "Comparador A vs. B",
+        "href": "/comparador/"
       }
     ],
     "fecha_publicacion": "2026-12-18",
-    "fecha_actualizacion": "2026-12-18"
+    "fecha_actualizacion": "2026-12-23"
   },
   {
     "slug": "roles-equipo-lead-cambio-seguro-cerrador",
@@ -91,24 +137,58 @@
           "Introduce tus dos Pokémon principales en el Analizador de Equipos para ver qué debilidades dobles o compartidas quedan expuestas y qué amenazas del meta quedan sin respuesta en 1v1.",
           "Completa el tercer puesto según tu estructura (cobertura cruzada para ABC o segundo cebo para ABB) y usa el comprobador de rival concreto para probar los leads más molestos del formato activo."
         ]
+      },
+      {
+        "subtitulo": "Comparativa rápida: ABC vs. ABB vs. ABA",
+        "parrafos": [
+          "Ninguna estructura es superior por defecto: la elección depende de cuán frecuente es tu counter principal en el meta actual y de qué tan cómodo te sientas sacrificando un Pokémon para abrir paso al segundo."
+        ],
+        "tabla": {
+          "headers": [
+            "Estructura",
+            "Idea central",
+            "Fortaleza",
+            "Debilidad principal"
+          ],
+          "rows": [
+            [
+              "ABC (balanceada)",
+              "Tres Pokémon con coberturas complementarias y pocos puntos débiles compartidos.",
+              "Fácil de leer y con respuestas variadas ante el meta abierto.",
+              "Si pierdes la alineación inicial, puede costar recuperar el cruce."
+            ],
+            [
+              "ABB (cebo + cierre)",
+              "A cubre las debilidades de dos Pokémon parecidos (B y B); el primer B saca al counter rival.",
+              "Muy consistente para abrir camino al segundo B sin depender de ganar el Lead.",
+              "Si el rival tiene dos respuestas contra B, la partida se complica rápido."
+            ],
+            [
+              "ABA (doble núcleo)",
+              "Lead y Cerrador comparten tipo o debilidades; B actúa como puente defensivo.",
+              "Domina Leads favorables y permite jugar fuerte por alineación.",
+              "Más exigente si pierdes el Lead, porque te obliga a decidir cuándo quedarte o cambiar."
+            ]
+          ]
+        }
       }
     ],
     "enlaces": [
       {
-        "texto": "Probar tu trío en el Analizador de Equipos",
+        "texto": "Analizador de equipos",
         "href": "/analizador-equipos/"
       },
       {
-        "texto": "Consultar Calculadora de Tipos",
-        "href": "/calculadora-tipos/"
+        "texto": "Rankings de Liga Súper",
+        "href": "/liga-super/"
       },
       {
-        "texto": "Revisar Rankings del formato activo",
-        "href": "/liga-super/"
+        "texto": "Calculadora de tipos",
+        "href": "/calculadora-tipos/"
       }
     ],
     "fecha_publicacion": "2026-12-18",
-    "fecha_actualizacion": "2026-12-22"
+    "fecha_actualizacion": "2026-12-23"
   },
   {
     "slug": "gestion-escudos-ventaja-cambio-atrapadas",
@@ -138,24 +218,73 @@
         ]
       },
       {
-        "subtitulo": "Ventaja de cambio frente a ventaja de escudos",
+        "subtitulo": "Tres escenarios prácticos: proteger, ceder o atrapar",
         "parrafos": [
-          "En un cruce neutro, rara vez puedes quedarte con las dos ventajas a la vez. Prioriza la ventaja de cambio si tu Cerrador depende de evitar un tipo concreto; prioriza la ventaja de escudos si tus tres Pokémon cubren bien el resto del equipo rival o tienen ataques cargados capaces de presionar sin alineación perfecta."
+          "En vez de memorizar cada cruce, clasifica la jugada según el recurso que te devuelve más control sobre el cierre de la partida."
+        ],
+        "tabla": {
+          "headers": [
+            "Escenario",
+            "Qué pasa",
+            "Decisión rentable",
+            "Riesgo principal"
+          ],
+          "rows": [
+            [
+              "Proteger el cruce (escudo por cambio)",
+              "Tu Pokémon tiene match favorable si sobrevive un cargado más y mantiene energía para el siguiente rival.",
+              "Usar 1 escudo y salir con energía cargada para presionar al reemplazo.",
+              "Gastar escudo ante un cebo y quedar sin defensa para el Cerrador."
+            ],
+            [
+              "Ceder el cambio (ventaja de escudos)",
+              "Perdiste el Lead, pero puedes aguantar un cargado y bajar mucho la vida del rival sin escudar.",
+              "Recibir el golpe, caer con ventaja de escudos (1-0 o 2-0) y entrar a rematar con energía.",
+              "Darle demasiado farm gratis al Pokémon rival que queda vivo."
+            ],
+            [
+              "Atrapada (catch) en turno exacto",
+              "Contaste los básicos del rival y ya alcanzó el cargado que te amenaza; tienes un compañero que lo resiste.",
+              "Cambiar en el turno en que el rival pulsa su cargado para absorberlo sin gastar escudo.",
+              "Que el rival sobrellene energía, lea el cambio y contraataque con tu respuesta."
+            ]
+          ]
+        }
+      },
+      {
+        "subtitulo": "Cómo ajustar tus decisiones según tu nivel",
+        "lista": [
+          "Si estás empezando: prioriza no gastar dos escudos en el Lead y cuenta solo los ataques rápidos del primer duelo.",
+          "Nivel intermedio: antes de lanzar un cargado, pregúntate si el rival puede atraparlo en un compañero resistente y retrasa 1 o 2 turnos (sobrellenado).",
+          "Nivel avanzado: compara el valor real de cada escudo restante; un escudo con tu Cerrador vivo suele valer más que ganar el Lead a la fuerza."
+        ]
+      },
+      {
+        "subtitulo": "Errores frecuentes al gestionar escudos",
+        "lista": [
+          "Escudar por reflejo un ataque neutro que no te debilita y te deja en 2-0 de escudos en contra.",
+          "Lanzar siempre al llegar a la energía justa, volviéndote predecible para catches rivales.",
+          "Intentar un catch con poca vida restante o sin un compañero que realmente resista el cargado esperado.",
+          "Cebar cuando tu ataque de mayor daño habría cerrado el duelo o forzado escudo igual."
         ]
       }
     ],
     "enlaces": [
       {
-        "texto": "Explorar fichas y conteo de básicos",
-        "href": "/liga-super/"
+        "texto": "Simulador de energía y conteo",
+        "href": "/analizador-equipos/?abrir=eq-energy-sim"
       },
       {
-        "texto": "Evaluar cobertura en Analizador de Equipos",
+        "texto": "Analizador de equipos",
         "href": "/analizador-equipos/"
+      },
+      {
+        "texto": "Calculadora de tipos",
+        "href": "/calculadora-tipos/"
       }
     ],
     "fecha_publicacion": "2026-12-18",
-    "fecha_actualizacion": "2026-12-18"
+    "fecha_actualizacion": "2026-12-23"
   },
   {
     "slug": "prepararse-copa-tematica-sin-malgastar-polvos",

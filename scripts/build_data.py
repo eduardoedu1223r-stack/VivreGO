@@ -2521,6 +2521,14 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             sub_txt = str(sec.get("subtitulo", ""))
             cls_extra = " guia-sec-warn" if ("error" in sub_txt.lower() or "frecuente" in sub_txt.lower()) else ""
             pars = "".join(f"<p>{h(pr)}</p>" for pr in sec.get("parrafos", []))
+            lista_items = sec.get("lista") or []
+            if lista_items:
+                pars += "<ul class=\"guia-list\">" + "".join(f"<li>{h(it)}</li>" for it in lista_items) + "</ul>"
+            tabla_cfg = sec.get("tabla")
+            if isinstance(tabla_cfg, dict) and tabla_cfg.get("headers") and tabla_cfg.get("rows"):
+                th_html = "".join(f"<th>{h(th)}</th>" for th in tabla_cfg["headers"])
+                tr_html = "".join("<tr>" + "".join(f"<td>{h(td)}</td>" for td in row) + "</tr>" for row in tabla_cfg["rows"])
+                pars += f'<div class="tw" tabindex="0"><table><thead><tr>{th_html}</tr></thead><tbody>{tr_html}</tbody></table></div>'
             secciones_parts.append(
                 f'<section id="sec-{i}" class="box guia-sec{cls_extra}">'
                 f'<h2><span class="guia-sec-num">{i}.</span> {h(sub_txt)}</h2>'
@@ -2569,6 +2577,8 @@ def _escribir_paginas_guias(dist_dir, guias, css_name, ts, licencia, site_url=DE
             '.guia-sec p{line-height:1.65;margin:0 0 10px;font-size:.96rem}'
             '.guia-sec p:last-child{margin-bottom:0}'
             '.guia-sec-warn{border-left:3px solid #f59e0b}'
+            '.guia-list{margin:8px 0 10px 18px;padding:0;display:grid;gap:6px;font-size:.94rem;line-height:1.55}'
+            '.guia-sec .tw{margin-top:10px}'
             '.guia-side{display:grid;gap:14px;position:static;overflow:visible;max-height:none}'
             '.guia-side-box{padding:15px 16px;margin:0;overflow:visible;max-height:none}'
             '.guia-side-box h3{font-size:.92rem;margin:0 0 10px;letter-spacing:.01em}'
