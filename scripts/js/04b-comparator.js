@@ -14,40 +14,42 @@
     return Number.isFinite(v)?v.toLocaleString("es-PE"):"—";
   }
   function cmpGetDexMap(){
-    if(typeof DEX!=="undefined" && DEX && typeof DEX==="object"){
-      if(Array.isArray(DEX)){
-        const m={};
-        DEX.forEach(r=>{ if(r&&r[0]) m[String(r[0])]=r; });
-        return m;
-      }
-      return DEX;
+    const m={};
+    if(typeof DEX!=="undefined" && Array.isArray(DEX)){
+      DEX.forEach(r=>{ if(r&&r[0]) m[String(r[0]).toLowerCase()]=r; });
     }
-    return {};
-  }
-  function cmpDexName(id, row){
-    if(row && row[1]) return String(row[1]);
-    return String(id||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+    return m;
   }
   function cmpGetRankingList(lg){
     if(typeof DATA!=="undefined" && DATA && Array.isArray(DATA[lg])) return DATA[lg];
     return [];
   }
+  function cmpDexName(id, row){
+    if(row && row[1]) return String(row[1]);
+    return String(id||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  }
   function cmpFindMon(query, lg){
     const q=String(query||"").trim().toLowerCase();
     if(!q) return null;
+    const norm=q.replace(/-/g,"_");
     const list=cmpGetRankingList(lg);
+    const idx=list.findIndex(m=>String(m.i||"").toLowerCase()===norm || String(m.n||"").toLowerCase()===q);
+    if(idx>=0){
+      const mon=list[idx];
+      return {id:String(mon.i), rank:idx+1, mon:mon, inMeta:true};
+    }
     if(typeof resolveRivalForTeam==="function" && list.length){
       try{
         const r=resolveRivalForTeam(q, list, lg);
-        if(r && r.mon) return {id:String(r.mon.id||r.mon[0]||q), mon:r.mon, inMeta:true};
+        if(r && r.mon && r.mon.i){
+          const ri=list.findIndex(m=>m.i===r.mon.i);
+          return {id:String(r.mon.i), rank:ri>=0?ri+1:null, mon:r.mon, inMeta:true};
+        }
       }catch(_e){}
     }
-    const norm=q.replace(/-/g,"_");
-    const hit=list.find(m=>String(m.id||"").toLowerCase()===norm || String(m.n||m.name||"").toLowerCase()===q);
-    if(hit) return {id:String(hit.id), mon:hit, inMeta:true};
     const dexMap=cmpGetDexMap();
-    const dexHit=dexMap[norm] || Object.values(dexMap).find(r=>String(r[0]||"").toLowerCase()===norm || String(r[1]||"").toLowerCase()===q);
-    if(dexHit) return {id:String(dexHit[0]), mon:null, dex:dexHit, inMeta:false};
+    const dexHit=dexMap[norm] || Object.values(dexMap).find(r=>String(r[1]||"").toLowerCase()===q);
+    if(dexHit) return {id:String(dexHit[0]), rank:null, mon:null, dex:dexHit, inMeta:false};
     return null;
   }
   function cmpBuildDatalist(lg){
@@ -56,47 +58,54 @@
     const seen=new Set();
     const opts=[];
     cmpGetRankingList(lg).slice(0,250).forEach(m=>{
-      const id=String(m.id||"");
-      const name=String(m.n||m.name||id);
+      const id=String(m.i||"");
+      const name=String(m.n||id);
       if(!id||seen.has(id)) return;
       seen.add(id);
       opts.push(`<option value="${cmpEsc(id)}">${cmpEsc(name)} (Meta)</option>`);
     });
-    const dexMap=cmpGetDexMap();
-    Object.values(dexMap).slice(0,600).forEach(r=>{
-      const id=String(r[0]||"");
-      if(!id||seen.has(id)) return;
-      seen.add(id);
-      opts.push(`<option value="${cmpEsc(id)}">${cmpEsc(r[1]||id)} (Solo Pokédex)</option>`);
-    });
+    if(typeof DEX!=="undefined" && Array.isArray(DEX)){
+      DEX.slice(0,600).forEach(r=>{
+        const id=String(r[0]||"");
+        if(!id||seen.has(id)) return;
+        seen.add(id);
+        opts.push(`<option value="${cmpEsc(id)}">${cmpEsc(r[1]||id)} (Solo Pokédex)</option>`);
+      });
+    }
     dl.innerHTML=opts.join("");
   }
   function cmpCalcBest(dexRow, cap){
-    if(!dexRow || !Array.isArray(dexRow[2]) || typeof league!=="function") return null;
+    if(!dexRow || dexRow[2]==null || dexRow[3]==null || dexRow[4]==null || typeof league!=="function") return null;
     try{
-      const stats=dexRow[2]; // [atk, def, sta]
+      const stats=[Number(dexRow[2]), Number(dexRow[3]), Number(dexRow[4])];
       const res=league(stats, cap||10000, 1, 1, 0);
       if(res && res.best) return res.best;
       if(Array.isArray(res) && res[0]) return res[0];
     }catch(_e){}
     return null;
   }
-  function cmpCostFor(best, isShadow){
-    if(!best || typeof calcPowerUpCost!=="function") return null;
-    const toLvl=Number(best.l || best.lvl || best.level || 0);
+  function cmpCostFor(lvl, isShadow, secondMoveCost){
+    if(typeof calcPowerUpCost!=="function") return null;
+    const toLvl=Number(lvl||0);
     if(!toLvl) return null;
     const mod=isShadow?"shadow":"normal";
-    return calcPowerUpCost(15, toLvl, mod);
+    const c=calcPowerUpCost(15, toLvl, mod);
+    const m2=Number(secondMoveCost||0);
+    return {dust:c.dust, candy:c.candy, xl:c.xl, m2:Number.isFinite(m2)?m2:0};
   }
   function cmpTypes(entry){
     if(entry.mon && Array.isArray(entry.mon.t)) return entry.mon.t;
-    if(entry.dex && Array.isArray(entry.dex[3])) return entry.dex[3];
+    if(entry.dex && Array.isArray(entry.dex[6])) return entry.dex[6];
     return [];
   }
   function cmpMoves(entry){
-    if(entry.mon && Array.isArray(entry.mon.mv)) return entry.mon.mv;
-    if(entry.mon && entry.mon.m) return [entry.mon.m.f, entry.mon.m.c1, entry.mon.m.c2].filter(Boolean);
-    return [];
+    if(!entry.mon) return [];
+    const out=[];
+    if(entry.mon.f && entry.mon.f.n) out.push(`${entry.mon.f.n} (${entry.mon.f.u||"?"}t)`);
+    if(Array.isArray(entry.mon.m)){
+      entry.mon.m.forEach(mv=>{ if(mv&&mv.n) out.push(`${mv.n} (${mv.e||"?"}e)`); });
+    }
+    return out;
   }
   function cmpRoleScore(entry, key){
     if(entry.mon && entry.mon.sc && entry.mon.sc[key]!=null){
@@ -116,6 +125,20 @@
     }catch(_e){}
   }
 
+  let CMP_LOADING=false;
+  function cmpEnsureData(lg){
+    const tasks=[];
+    if(typeof ensureDex==="function" && (typeof DEX_STATE==="undefined" || DEX_STATE!=="ready")){
+      tasks.push(ensureDex().catch(()=>[]));
+    }
+    if(typeof ensureLeague==="function" && (typeof LEAGUE_STATE==="undefined" || LEAGUE_STATE[lg]!=="ready")){
+      tasks.push(ensureLeague(lg).catch(()=>[]));
+    }
+    if(!tasks.length) return Promise.resolve();
+    CMP_LOADING=true;
+    return Promise.all(tasks).finally(()=>{ CMP_LOADING=false; });
+  }
+
   function cmpRender(){
     const root=document.getElementById("view-comparador");
     const out=document.getElementById("cmp-result");
@@ -126,6 +149,15 @@
 
     const lg=lgSel.value||"super";
     const lgObj=CMP_LEAGUES.find(x=>x.key===lg)||CMP_LEAGUES[0];
+
+    const listReady=(typeof DATA!=="undefined" && Array.isArray(DATA[lg]) && DATA[lg].length>0);
+    const dexReady=(typeof DEX!=="undefined" && Array.isArray(DEX) && DEX.length>0);
+    if((!listReady || !dexReady) && !CMP_LOADING){
+      out.innerHTML='<p class="mu">Cargando datos del formato y Pokédex…</p>';
+      cmpEnsureData(lg).then(()=>cmpRender());
+      return;
+    }
+
     cmpBuildDatalist(lg);
 
     const aQ=aInp.value.trim();
@@ -139,30 +171,32 @@
     const a=cmpFindMon(aQ, lg);
     const b=cmpFindMon(bQ, lg);
     if(!a || !b){
-      out.innerHTML=`<p class="mu">No se encontró ${!a?`«${cmpEsc(aQ)}»`:""}${!a&&!b?" ni ":""}${!b?`«${cmpEsc(bQ)}»`:""}. Prueba con un ID (ej. <code>clodsire</code>, <code>quagsire</code>) o espera a que termine de cargar la Pokédex.</p>`;
+      out.innerHTML=`<p class="mu">No se encontró ${!a?`«${cmpEsc(aQ)}»`:""}${!a&&!b?" ni ":""}${!b?`«${cmpEsc(bQ)}»`:""}. Prueba con un ID (ej. <code>clodsire</code>, <code>quagsire</code>).</p>`;
       return;
     }
 
-    a.dex=a.dex || dexMap[a.id] || null;
-    b.dex=b.dex || dexMap[b.id] || null;
-    const aName=(a.mon&&(a.mon.n||a.mon.name)) || cmpDexName(a.id, a.dex);
-    const bName=(b.mon&&(b.mon.n||b.mon.name)) || cmpDexName(b.id, b.dex);
+    a.dex=a.dex || dexMap[a.id.toLowerCase()] || null;
+    b.dex=b.dex || dexMap[b.id.toLowerCase()] || null;
+    const aName=(a.mon && a.mon.n) || cmpDexName(a.id, a.dex);
+    const bName=(b.mon && b.mon.n) || cmpDexName(b.id, b.dex);
 
     cmpUpdateUrl(a.id, b.id, lg);
 
     const aBest=cmpCalcBest(a.dex, lgObj.cap);
     const bBest=cmpCalcBest(b.dex, lgObj.cap);
+    const aLvl=(a.mon && a.mon.l!=null)?a.mon.l:(aBest?(aBest.l||aBest.lvl):null);
+    const bLvl=(b.mon && b.mon.l!=null)?b.mon.l:(bBest?(bBest.l||bBest.lvl):null);
     const aProd=aBest?Number(aBest.p||aBest.sp||aBest.statProd||0):0;
     const bProd=bBest?Number(bBest.p||bBest.sp||bBest.statProd||0):0;
 
-    const aCost=cmpCostFor(aBest, a.id.endsWith("_shadow"));
-    const bCost=cmpCostFor(bBest, b.id.endsWith("_shadow"));
+    const aCost=cmpCostFor(aLvl, a.id.endsWith("_shadow"), a.mon&&a.mon.c);
+    const bCost=cmpCostFor(bLvl, b.id.endsWith("_shadow"), b.mon&&b.mon.c);
 
     const aTypes=cmpTypes(a).map(t=>`<span class="cmp-chip">${cmpEsc(t)}</span>`).join("") || '<span class="mu">—</span>';
     const bTypes=cmpTypes(b).map(t=>`<span class="cmp-chip">${cmpEsc(t)}</span>`).join("") || '<span class="mu">—</span>';
 
-    const aBadge=a.inMeta?`<span class="cmp-badge">Ranking #${cmpEsc(a.mon.rk!=null?a.mon.rk:"—")}</span>`:'<span class="cmp-badge cmp-badge-mu">Solo Pokédex</span>';
-    const bBadge=b.inMeta?`<span class="cmp-badge">Ranking #${cmpEsc(b.mon.rk!=null?b.mon.rk:"—")}</span>`:'<span class="cmp-badge cmp-badge-mu">Solo Pokédex</span>';
+    const aBadge=a.inMeta?`<span class="cmp-badge">Ranking #${cmpEsc(a.rank!=null?a.rank:"—")}</span>`:'<span class="cmp-badge cmp-badge-mu">Solo Pokédex</span>';
+    const bBadge=b.inMeta?`<span class="cmp-badge">Ranking #${cmpEsc(b.rank!=null?b.rank:"—")}</span>`:'<span class="cmp-badge cmp-badge-mu">Solo Pokédex</span>';
 
     const rolesArr=(typeof ROLES!=="undefined" && Array.isArray(ROLES))?ROLES:[
       {key:"general",label:"General"},{key:"inicios",label:"Inicios"},
@@ -196,37 +230,38 @@
       const hi=aCost.dust<bCost.dust?aName:bName;
       const diffD=Math.abs(aCost.dust-bCost.dust);
       const diffXL=Math.abs((aCost.xl||0)-(bCost.xl||0));
-      tags.push(`<li><strong>Más barato (desde Nv. 15):</strong> ${cmpEsc(hi)} (−${cmpFmtNum(diffD)} polvos${diffXL?` / ${cmpFmtNum(diffXL)} XL`:""})</li>`);
+      tags.push(`<li><strong>Más barato subir (desde Nv. 15):</strong> ${cmpEsc(hi)} (−${cmpFmtNum(diffD)} polvos${diffXL?` / ${cmpFmtNum(diffXL)} XL`:""})</li>`);
     }
     if(bestRoleDiff.winner && bestRoleDiff.diff>=1){
       tags.push(`<li><strong>Mayor ventaja en rol:</strong> ${cmpEsc(bestRoleDiff.winner)} en ${cmpEsc(bestRoleDiff.label)} (+${bestRoleDiff.diff.toFixed(1)} pts)</li>`);
     }
-    if(a.inMeta && b.inMeta && typeof evaluate1v1Outcome==="function"){
-      try{
-        const duel=evaluate1v1Outcome(a.mon, b.mon, lg);
-        if(duel && duel.label){
-          tags.push(`<li><strong>1v1 directo (${cmpEsc(duel.source||"PvPoke")}):</strong> ${cmpEsc(duel.label)}</li>`);
-        }
-      }catch(_e){}
+    if(a.inMeta && b.inMeta && a.mon.mu && a.mon.mu[b.id]!=null){
+      const rating=Number(a.mon.mu[b.id]);
+      const winner=rating>500?aName:(rating<500?bName:"Empate");
+      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(winner)} (rating ${rating} para ${cmpEsc(aName)})</li>`);
+    }else if(a.inMeta && b.inMeta && b.mon.mu && b.mon.mu[a.id]!=null){
+      const rating=Number(b.mon.mu[a.id]);
+      const winner=rating>500?bName:(rating<500?aName:"Empate");
+      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(winner)} (rating ${rating} para ${cmpEsc(bName)})</li>`);
     }
 
-    const aMoves=cmpMoves(a).map(m=>`<span class="cmp-chip">${cmpEsc(typeof m==="string"?m:(m&&m.n)||"")}</span>`).join(" ") || '<span class="mu">Sin datos de formato</span>';
-    const bMoves=cmpMoves(b).map(m=>`<span class="cmp-chip">${cmpEsc(typeof m==="string"?m:(m&&m.n)||"")}</span>`).join(" ") || '<span class="mu">Sin datos de formato</span>';
+    const aMoves=cmpMoves(a).map(m=>`<span class="cmp-chip">${cmpEsc(m)}</span>`).join(" ") || '<span class="mu">Sin datos de formato</span>';
+    const bMoves=cmpMoves(b).map(m=>`<span class="cmp-chip">${cmpEsc(m)}</span>`).join(" ") || '<span class="mu">Sin datos de formato</span>';
 
     out.innerHTML=`
       <div class="cmp-grid">
         <div class="box cmp-card">
           <div class="cmp-card-head"><h3>${cmpEsc(aName)}</h3>${aBadge}</div>
           <div class="cmp-chips">${aTypes}</div>
-          <p class="mu cmp-meta">Rango 1 PC/Nv.: ${aBest?`${cmpEsc(aBest.cp||"—")} PC · Nv. ${cmpEsc(aBest.l||aBest.lvl||"—")}`:"—"}</p>
-          <p class="mu cmp-meta">Coste Nv. 15 → Óptimo: ${aCost?`${cmpFmtNum(aCost.dust)} polvos · ${cmpFmtNum(aCost.candy)} car. · ${cmpFmtNum(aCost.xl)} XL`:"—"}</p>
+          <p class="mu cmp-meta">Rango 1 PC/Nv.: ${aBest?`${cmpEsc(aBest.cp||"—")} PC · `:"—"}Nv. ${cmpEsc(aLvl!=null?aLvl:"—")}</p>
+          <p class="mu cmp-meta">Coste Nv. 15 → Óptimo: ${aCost?`${cmpFmtNum(aCost.dust)} polvos · ${cmpFmtNum(aCost.candy)} car. · ${cmpFmtNum(aCost.xl)} XL`:"—"}${aCost&&aCost.m2?` (+${cmpFmtNum(aCost.m2)} 2.º cargado)`:""}</p>
           <div class="cmp-chips">${aMoves}</div>
         </div>
         <div class="box cmp-card">
           <div class="cmp-card-head"><h3>${cmpEsc(bName)}</h3>${bBadge}</div>
           <div class="cmp-chips">${bTypes}</div>
-          <p class="mu cmp-meta">Rango 1 PC/Nv.: ${bBest?`${cmpEsc(bBest.cp||"—")} PC · Nv. ${cmpEsc(bBest.l||bBest.lvl||"—")}`:"—"}</p>
-          <p class="mu cmp-meta">Coste Nv. 15 → Óptimo: ${bCost?`${cmpFmtNum(bCost.dust)} polvos · ${cmpFmtNum(bCost.candy)} car. · ${cmpFmtNum(bCost.xl)} XL`:"—"}</p>
+          <p class="mu cmp-meta">Rango 1 PC/Nv.: ${bBest?`${cmpEsc(bBest.cp||"—")} PC · `:"—"}Nv. ${cmpEsc(bLvl!=null?bLvl:"—")}</p>
+          <p class="mu cmp-meta">Coste Nv. 15 → Óptimo: ${bCost?`${cmpFmtNum(bCost.dust)} polvos · ${cmpFmtNum(bCost.candy)} car. · ${cmpFmtNum(bCost.xl)} XL`:"—"}${bCost&&bCost.m2?` (+${cmpFmtNum(bCost.m2)} 2.º cargado)`:""}</p>
           <div class="cmp-chips">${bMoves}</div>
         </div>
       </div>
