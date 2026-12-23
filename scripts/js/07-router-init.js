@@ -1467,3 +1467,40 @@ setInterval(tickEventsLoop,1000);
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountFab);
   else mountFab();
 })();
+
+/* __VIVREGO_ABRIR_DETALLE__ */
+(function(){
+  const ALLOWED = new Set(["eq-invest-planner", "eq-energy-sim"]);
+  function openTarget(id){
+    if(!id || !ALLOWED.has(id)) return;
+    setTimeout(function(){
+      const el = document.getElementById(id);
+      if(el && el.tagName === "DETAILS"){
+        el.open = true;
+        if(typeof el.scrollIntoView === "function"){
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    }, 120);
+  }
+  function checkUrl(){
+    try {
+      const p = new URLSearchParams(window.location.search).get("abrir");
+      if(p) openTarget(p);
+    } catch(_e) {}
+  }
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", checkUrl);
+  } else {
+    checkUrl();
+  }
+  document.addEventListener("click", function(e){
+    const a = e.target && e.target.closest ? e.target.closest('a[href*="abrir="]') : null;
+    if(!a) return;
+    try {
+      const u = new URL(a.href, window.location.origin);
+      const id = u.searchParams.get("abrir");
+      if(id && ALLOWED.has(id)) openTarget(id);
+    } catch(_e) {}
+  });
+})();
