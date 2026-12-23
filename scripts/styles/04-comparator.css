@@ -1,9 +1,9 @@
 /* COMPARADOR A VS B */
 .cmp-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0 18px;padding:14px;border:1px solid var(--line,#263653);border-radius:12px;background:var(--card,#131e33)}
-.cmp-field{display:flex;flex-direction:column;gap:4px;min-width:195px;flex:1}
+.cmp-field{display:flex;flex-direction:column;gap:4px;min-width:170px;flex:1}
 .cmp-field label{font-size:12px;color:var(--mu,#9fb0cf)}
 .cmp-field input,.cmp-field select{width:100%;min-height:38px}
-.cmp-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cmp-actions{display:flex;gap:8px;flex-wrap:nowrap;flex-shrink:0}
 
 .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 @media (max-width:720px){.cmp-grid{grid-template-columns:1fr}}
