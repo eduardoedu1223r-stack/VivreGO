@@ -1,9 +1,11 @@
 /* COMPARADOR A VS B */
 .cmp-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0 18px;padding:14px;border:1px solid var(--line,#263653);border-radius:12px;background:var(--card,#131e33)}
-.cmp-field{display:flex;flex-direction:column;gap:4px;min-width:170px;flex:1}
+.cmp-field{display:flex;flex-direction:column;gap:4px;min-width:190px;flex:1}
+.cmp-field.cmp-field-lg{min-width:215px}
 .cmp-field label{font-size:12px;color:var(--mu,#9fb0cf)}
 .cmp-field input,.cmp-field select{width:100%;min-height:38px}
 .cmp-actions{display:flex;gap:8px;flex-wrap:nowrap;flex-shrink:0}
+@media (max-width:640px){.cmp-actions{flex-wrap:wrap;width:100%}}
 
 .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 @media (max-width:720px){.cmp-grid{grid-template-columns:1fr}}
@@ -14,10 +16,18 @@
 .cmp-card-head h3{margin:0;font-size:19px;line-height:1.15}
 .cmp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cmp-chip{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(148,163,184,.16);color:var(--fg,#e6eefc);border:1px solid rgba(148,163,184,.24)}
+.cmp-chip.cmp-legacy{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.45)}
 .cmp-type{font-weight:600;border:none;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .cmp-badge{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.4);white-space:nowrap}
 .cmp-badge-mu{background:rgba(148,163,184,.14);color:var(--mu,#9fb0cf);border-color:rgba(148,163,184,.3)}
 .cmp-meta{margin:4px 0;font-size:13px;line-height:1.45}
+
+.cmp-moves-sel{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0 6px}
+.cmp-mv-row{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center}
+.cmp-mv-row label{font-size:11.5px;color:var(--mu,#9fb0cf)}
+.cmp-mv-row select{width:100%;min-height:32px;font-size:12.5px}
+.cmp-custom-note{margin:6px 0 0;font-size:12px;color:#fbbf24;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:8px;padding:7px 10px}
+
 .cmp-sp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#263653);display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
 .cmp-sp strong{font-size:15px}
 

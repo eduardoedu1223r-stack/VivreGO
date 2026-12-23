@@ -18,6 +18,12 @@
     dark:"#334155", steel:"#64748b", fairy:"#f472b6"
   };
 
+  let CMP_LOADING=false;
+  const CMP_SEL_MOVES={
+    a:{key:"", f:"", c1:"", c2:""},
+    b:{key:"", f:"", c1:"", c2:""}
+  };
+
   function cmpEsc(s){
     return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
@@ -46,6 +52,21 @@
   function cmpDexName(id, row){
     if(row && row[1]) return String(row[1]);
     return String(id||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  }
+  function cmpMoveInfo(id){
+    const map=(typeof MOVES_META==="object" && MOVES_META)?MOVES_META:{};
+    const m=map[id];
+    if(m && typeof m==="object") return m;
+    return {n:String(id||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()), en:id, t:"", p:0, e:0, g:0, u:0};
+  }
+  function cmpFindMoveIdByName(name, pool){
+    const target=String(name||"").trim().toLowerCase();
+    if(!target) return "";
+    for(const id of pool){
+      const m=cmpMoveInfo(id);
+      if(String(m.n||"").toLowerCase()===target || String(m.en||"").toLowerCase()===target || String(id).toLowerCase()===target) return id;
+    }
+    return "";
   }
   function cmpFindMon(query, lg){
     const q=String(query||"").trim().toLowerCase();
@@ -97,7 +118,6 @@
     if(!dexRow || dexRow[2]==null || dexRow[3]==null || dexRow[4]==null || typeof league!=="function") return null;
     try{
       const stats=[Number(dexRow[2]), Number(dexRow[3]), Number(dexRow[4])];
-      // league(s, cap, v=[a,d,h], top=50, miniv=0)
       const res=league(stats, cap||10000, [15,15,15], 50, 0);
       if(res && res.best) return res.best;
     }catch(_e){}
@@ -117,21 +137,56 @@
     if(entry.dex && Array.isArray(entry.dex[6])) return entry.dex[6];
     return [];
   }
-  function cmpMoves(entry){
-    if(!entry.mon) return [];
-    const out=[];
-    if(entry.mon.f && entry.mon.f.n) out.push(`${entry.mon.f.n} (${entry.mon.f.u||"?"}t)`);
-    if(Array.isArray(entry.mon.m)){
-      entry.mon.m.forEach(mv=>{ if(mv&&mv.n) out.push(`${mv.n} (${mv.e||"?"}e)`); });
-    }
-    return out;
-  }
   function cmpRoleScore(entry, key){
     if(entry.mon && entry.mon.sc && entry.mon.sc[key]!=null){
       const n=Number(entry.mon.sc[key]);
       return Number.isFinite(n)?n:null;
     }
     return null;
+  }
+  function cmpGetMoveState(side, entry, lg){
+    const poolFast=(entry.dex && Array.isArray(entry.dex[5]) && Array.isArray(entry.dex[5][0]))?entry.dex[5][0]:[];
+    const poolCh=(entry.dex && Array.isArray(entry.dex[5]) && Array.isArray(entry.dex[5][1]))?entry.dex[5][1]:[];
+    const eliteSet=new Set((entry.dex && Array.isArray(entry.dex[5]) && Array.isArray(entry.dex[5][2]))?entry.dex[5][2]:[]);
+
+    let recF="", recC1="", recC2="";
+    if(entry.mon){
+      if(entry.mon.f && entry.mon.f.n){
+        recF=cmpFindMoveIdByName(entry.mon.f.n, poolFast);
+        if(entry.mon.f.x && recF) eliteSet.add(recF);
+      }
+      if(Array.isArray(entry.mon.m)){
+        if(entry.mon.m[0] && entry.mon.m[0].n){
+          recC1=cmpFindMoveIdByName(entry.mon.m[0].n, poolCh);
+          if(entry.mon.m[0].x && recC1) eliteSet.add(recC1);
+        }
+        if(entry.mon.m[1] && entry.mon.m[1].n){
+          recC2=cmpFindMoveIdByName(entry.mon.m[1].n, poolCh);
+          if(entry.mon.m[1].x && recC2) eliteSet.add(recC2);
+        }
+      }
+    }
+    if(!recF && poolFast.length) recF=poolFast[0];
+    if(!recC1 && poolCh.length) recC1=poolCh[0];
+    if(!recC2 && poolCh.length>1) recC2=poolCh[1];
+
+    const key=`${lg}:${entry.id}`;
+    const st=CMP_SEL_MOVES[side];
+    if(st.key!==key){
+      st.key=key; st.f=recF; st.c1=recC1; st.c2=recC2;
+    }
+    const isCustom=Boolean(entry.mon && (
+      (recF && st.f!==recF) ||
+      (recC1 && st.c1!==recC1) ||
+      (recC2 && st.c2!==recC2)
+    ));
+    return {poolFast, poolCh, eliteSet, f:st.f, c1:st.c1, c2:st.c2, isCustom};
+  }
+  function cmpMoveOptLabel(id, isFast, eliteSet){
+    const m=cmpMoveInfo(id);
+    const meta=isFast?`${m.u||"?"}t`:`${m.e||"?"}e`;
+    const tag=eliteSet.has(id)?" · Élite ★":"";
+    return `${m.n||id} (${meta})${tag}`;
   }
   function cmpUpdateUrl(aId, bId, lg){
     try{
@@ -144,7 +199,6 @@
     }catch(_e){}
   }
 
-  let CMP_LOADING=false;
   function cmpEnsureData(lg){
     const tasks=[];
     if(typeof ensureDex==="function" && (typeof DEX_STATE==="undefined" || DEX_STATE!=="ready")){
@@ -153,20 +207,49 @@
     if(typeof ensureLeague==="function" && (typeof LEAGUE_STATE==="undefined" || LEAGUE_STATE[lg]!=="ready")){
       tasks.push(ensureLeague(lg).catch(()=>[]));
     }
+    const hasMoves=(typeof MOVES_META==="object" && MOVES_META && Object.keys(MOVES_META).length>0);
+    if(!hasMoves && typeof fetchJson==="function"){
+      tasks.push(
+        fetchJson("data/moves_meta.json")
+          .then(d=>{ if(d && typeof d==="object" && !Array.isArray(d)) MOVES_META=d; })
+          .catch(()=>null)
+      );
+    }
     if(!tasks.length) return Promise.resolve();
     CMP_LOADING=true;
     return Promise.all(tasks).finally(()=>{ CMP_LOADING=false; });
   }
 
-  function cmpRenderCard(name, entry, best, lvl, prod, cost){
+  function cmpRenderCard(side, name, entry, best, lvl, prod, cost, mv){
     const typesArr=cmpTypes(entry);
     const col=typesArr.length?cmpTypeCol(typesArr[0]):"#475569";
     const init=String(name||"?").slice(0,2);
     const typesHtml=typesArr.map(t=>`<span class="cmp-chip cmp-type" style="background:${cmpTypeCol(t)}">${cmpEsc(cmpTypeEs(t))}</span>`).join("") || '<span class="mu">—</span>';
     const badge=entry.inMeta?`<span class="cmp-badge">Ranking #${cmpEsc(entry.rank!=null?entry.rank:"—")}</span>`:'<span class="cmp-badge cmp-badge-mu">Solo Pokédex</span>';
-    const movesHtml=cmpMoves(entry).map(m=>`<span class="cmp-chip">${cmpEsc(m)}</span>`).join(" ") || '<span class="mu">Sin datos de formato</span>';
     const ivText=(best && best.a!=null && best.d!=null && best.h!=null)?` · <span class="cmp-chip">IV ${best.a}/${best.d}/${best.h}</span>`:"";
     const spText=prod>0?cmpFmtNum(Math.round(prod/1000)):"—";
+
+    let movesHtml='<p class="mu cmp-meta">Sin lista de movimientos disponible.</p>';
+    if(mv.poolFast.length || mv.poolCh.length){
+      const fOpts=mv.poolFast.map(id=>`<option value="${cmpEsc(id)}" ${id===mv.f?"selected":""}>${cmpEsc(cmpMoveOptLabel(id,true,mv.eliteSet))}</option>`).join("");
+      const c1Opts=mv.poolCh.map(id=>`<option value="${cmpEsc(id)}" ${id===mv.c1?"selected":""}>${cmpEsc(cmpMoveOptLabel(id,false,mv.eliteSet))}</option>`).join("");
+      const c2Opts=`<option value="" ${!mv.c2?"selected":""}>— Ninguno —</option>`+mv.poolCh.map(id=>`<option value="${cmpEsc(id)}" ${id===mv.c2?"selected":""}>${cmpEsc(cmpMoveOptLabel(id,false,mv.eliteSet))}</option>`).join("");
+      const chips=[];
+      [ [mv.f,true], [mv.c1,false], [mv.c2,false] ].forEach(([id,isF])=>{
+        if(!id) return;
+        const isLegacy=mv.eliteSet.has(id);
+        chips.push(`<span class="cmp-chip ${isLegacy?"cmp-legacy":""}">${cmpEsc(cmpMoveOptLabel(id,isF,mv.eliteSet))}</span>`);
+      });
+      movesHtml=`
+        <div class="cmp-moves-sel">
+          <div class="cmp-mv-row"><label for="cmp-${side}-f">Rápido</label><select id="cmp-${side}-f" data-cmp-side="${side}" data-cmp-slot="f">${fOpts}</select></div>
+          <div class="cmp-mv-row"><label for="cmp-${side}-c1">Cargado 1</label><select id="cmp-${side}-c1" data-cmp-side="${side}" data-cmp-slot="c1">${c1Opts}</select></div>
+          <div class="cmp-mv-row"><label for="cmp-${side}-c2">Cargado 2</label><select id="cmp-${side}-c2" data-cmp-side="${side}" data-cmp-slot="c2">${c2Opts}</select></div>
+        </div>
+        <div class="cmp-chips">${chips.join("")}</div>
+      `;
+    }
+
     return `
       <div class="box cmp-card">
         <div class="cmp-card-head">
@@ -180,7 +263,7 @@
         <p class="mu cmp-meta">Rango 1 PC/Nv.: ${best?`<strong>${cmpEsc(best.cp||"—")} PC</strong> · `:"—"}Nv. ${cmpEsc(lvl!=null?lvl:"—")}${ivText}</p>
         <p class="mu cmp-meta">Coste Nv. 15 → Óptimo: ${cost?`${cmpFmtNum(cost.dust)} polvos · ${cmpFmtNum(cost.candy)} car. · ${cmpFmtNum(cost.xl)} XL`:"—"}</p>
         <p class="mu cmp-meta">Desbloquear 2.º ataque: ${cost&&cost.m2?`${cmpFmtNum(cost.m2)} polvos`:"—"}</p>
-        <div class="cmp-chips">${movesHtml}</div>
+        ${movesHtml}
         <div class="cmp-sp"><span>Stat Product (aprox.)</span><strong>${spText}</strong></div>
       </div>
     `;
@@ -199,8 +282,9 @@
 
     const listReady=(typeof DATA!=="undefined" && Array.isArray(DATA[lg]) && DATA[lg].length>0);
     const dexReady=(typeof DEX!=="undefined" && Array.isArray(DEX) && DEX.length>0);
-    if((!listReady || !dexReady) && !CMP_LOADING){
-      out.innerHTML='<p class="mu">Cargando datos del formato y Pokédex…</p>';
+    const movesReady=(typeof MOVES_META==="object" && MOVES_META && Object.keys(MOVES_META).length>0);
+    if((!listReady || !dexReady || !movesReady) && !CMP_LOADING){
+      out.innerHTML='<p class="mu">Cargando datos del formato, Pokédex y movimientos…</p>';
       cmpEnsureData(lg).then(()=>cmpRender());
       return;
     }
@@ -240,6 +324,13 @@
 
     const aCost=cmpCostFor(aLvl, a.id.endsWith("_shadow"), a.mon&&a.mon.c);
     const bCost=cmpCostFor(bLvl, b.id.endsWith("_shadow"), b.mon&&b.mon.c);
+
+    const aMv=cmpGetMoveState("a", a, lg);
+    const bMv=cmpGetMoveState("b", b, lg);
+    const anyCustom=aMv.isCustom || bMv.isCustom;
+    const customNote=anyCustom
+      ?'<p class="cmp-custom-note">Cambiaste uno o más ataques: los puntajes por rol y el 1v1 directo de PvPoke abajo siguen calculados para el <strong>set recomendado</strong> de este formato.</p>'
+      :"";
 
     const rolesArr=(typeof ROLES!=="undefined" && Array.isArray(ROLES))?ROLES:[
       {key:"general",label:"General"},{key:"inicios",label:"Inicios"},
@@ -290,7 +381,7 @@
       const hi=aCost.dust<bCost.dust?aName:bName;
       const diffD=Math.abs(aCost.dust-bCost.dust);
       const diffXL=Math.abs((aCost.xl||0)-(bCost.xl||0));
-      tags.push(`<li><strong>Más barato subir (desde Nv. 15):</strong> ${cmpEsc(hi)} (−${cmpFmtNum(diffD)} polvos${diffXL?` / ${cmpFmtNum(diffXL)} XL`:""})</li>`);
+      tags.push(`<li><strong>Más barato subir (desde Nv. 15, sin 2.º ataque):</strong> ${cmpEsc(hi)} (−${cmpFmtNum(diffD)} polvos${diffXL?` / ${cmpFmtNum(diffXL)} XL`:""})</li>`);
     }
     if(bestRoleDiff.winner && bestRoleDiff.diff>=1){
       tags.push(`<li><strong>Mayor ventaja en rol:</strong> ${cmpEsc(bestRoleDiff.winner)} en ${cmpEsc(bestRoleDiff.label)} (+${bestRoleDiff.diff.toFixed(1)} pts)</li>`);
@@ -298,11 +389,11 @@
     if(a.inMeta && b.inMeta && a.mon.mu && a.mon.mu[b.id]!=null){
       const rating=Number(a.mon.mu[b.id]);
       h2hWinner=rating>500?aName:(rating<500?bName:"Empate");
-      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(h2hWinner)} (rating ${rating} para ${cmpEsc(aName)})</li>`);
+      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(h2hWinner)} (rating ${rating} para ${cmpEsc(aName)})${anyCustom?" — <em>set recomendado</em>":""}</li>`);
     }else if(a.inMeta && b.inMeta && b.mon.mu && b.mon.mu[a.id]!=null){
       const rating=Number(b.mon.mu[a.id]);
       h2hWinner=rating>500?bName:(rating<500?aName:"Empate");
-      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(h2hWinner)} (rating ${rating} para ${cmpEsc(bName)})</li>`);
+      tags.push(`<li><strong>1v1 directo (PvPoke):</strong> ${cmpEsc(h2hWinner)} (rating ${rating} para ${cmpEsc(bName)})${anyCustom?" — <em>set recomendado</em>":""}</li>`);
     }
 
     const verdictParts=[];
@@ -313,9 +404,10 @@
 
     out.innerHTML=`
       <div class="cmp-grid">
-        ${cmpRenderCard(aName, a, aBest, aLvl, aProd, aCost)}
-        ${cmpRenderCard(bName, b, bBest, bLvl, bProd, bCost)}
+        ${cmpRenderCard("a", aName, a, aBest, aLvl, aProd, aCost, aMv)}
+        ${cmpRenderCard("b", bName, b, bBest, bLvl, bProd, bCost, bMv)}
       </div>
+      ${customNote}
       <div class="box cmp-block">
         <h3>Comparativa por roles (${cmpEsc(lgObj.label)})</h3>
         <div class="cmp-roles-head">
@@ -332,6 +424,15 @@
         ${verdictHtml}
       </div>
     `;
+
+    out.querySelectorAll("select[data-cmp-side]").forEach(sel=>{
+      sel.addEventListener("change", ()=>{
+        const side=sel.dataset.cmpSide;
+        const slot=sel.dataset.cmpSlot;
+        CMP_SEL_MOVES[side][slot]=sel.value;
+        cmpRender();
+      });
+    });
   }
 
   function cmpInit(){
@@ -356,7 +457,11 @@
     if(btnGo) btnGo.addEventListener("click", cmpRender);
     if(lgSel) lgSel.addEventListener("change", cmpRender);
     if(btnSwap) btnSwap.addEventListener("click", ()=>{
-      const t=aInp.value; aInp.value=bInp.value; bInp.value=t; cmpRender();
+      const t=aInp.value; aInp.value=bInp.value; bInp.value=t;
+      const tm={...CMP_SEL_MOVES.a};
+      CMP_SEL_MOVES.a={...CMP_SEL_MOVES.b};
+      CMP_SEL_MOVES.b=tm;
+      cmpRender();
     });
     if(btnCopy) btnCopy.addEventListener("click", ()=>{
       const url=window.location.href;
