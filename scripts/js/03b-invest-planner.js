@@ -218,7 +218,7 @@ function renderInvestPlanner(){
       <div class="eq-inv-reserve">
         <span>Tu reserva (opcional):</span>
         <input type="number" min="0" step="1000" data-inv-res="dust" value="${esc(INV_RESERVE.dust)}" placeholder="Polvo" aria-label="Reserva de polvo">
-        <input type="number" min="0" step="1" data-inv-res="xl" value="${esc(INV_RESERVE.xl)}" placeholder="XL" aria-label="Reserva de Caramelos XL">
+        ${INV_MODE==="projects"?"":`<input type="number" min="0" step="1" data-inv-res="xl" value="${esc(INV_RESERVE.xl)}" placeholder="XL" aria-label="Reserva de Caramelos XL">`}
       </div>
     </div>`;
 
@@ -259,7 +259,7 @@ function renderInvestPlanner(){
         const rankNum=info.p?list.indexOf(info.p)+1:0;
         const headTitle=info.p?`#${rankNum} ${esc(info.p.n)}`:`Slot #${i+1}`;
         const costLine=info.p
-          ?`Coste: <strong>${fmtInvNum(info.dustLvl)}</strong> Polvo · <strong>${fmtInvNum(info.candy)}</strong> Caramelos · <strong>${fmtInvNum(info.xl)}</strong> XL${r.m2?` · 2.º ataque: ${info.missingM2?"sin dato":fmtInvNum(info.dustM2)+" Polvo"}`:""}`
+          ?`Coste: <strong>${fmtInvNum(info.dustLvl)}</strong> Polvo · <strong>${fmtInvNum(info.candy)}</strong> Caramelos · <strong>${fmtInvNum(info.xl)}</strong> XL${r.m2?` · 2.º ataque: ${info.missingM2?"sin dato":fmtInvNum(info.dustM2)+" Polvo (Total: "+fmtInvNum(info.dust)+" Polvo)"}`:""}`
           :"Escribe un Pokémon para calcular su gasto exacto de subida de nivel.";
         return `
         <div class="eq-inv-card">
