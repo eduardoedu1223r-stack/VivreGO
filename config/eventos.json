@@ -168,7 +168,8 @@
     "descripcion": "Investigación temporal navideña reportada. Pendiente de contrastar con el anuncio oficial y recompensas exactas.",
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23"
+    "revisado_el": "2026-12-23",
+    "fuente_url": null
   },
   {
     "titulo": "Día de eclosiones (Hatch Day): Chingling",
@@ -223,7 +224,8 @@
     "descripcion": "Evento de Año Nuevo 2027 reportado. Pendiente de verificar horarios exactos, Pokémon destacados y bonificaciones en fuente oficial.",
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23"
+    "revisado_el": "2026-12-23",
+    "fuente_url": null
   },
   {
     "titulo": "Liga Combates GO: Mega Edition",
@@ -236,7 +238,8 @@
     "descripcion": "Rotación de Liga Combates GO reportada. Pendiente de confirmar límite de PC, reglas y horario exacto de cambio.",
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23"
+    "revisado_el": "2026-12-23",
+    "fuente_url": null
   },
   {
     "titulo": "Mega Falinks en incursiones",
@@ -252,7 +255,8 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23"
+    "revisado_el": "2026-12-23",
+    "fuente_url": null
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -311,6 +315,7 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23"
+    "revisado_el": "2026-12-23",
+    "fuente_url": null
   }
 ]
