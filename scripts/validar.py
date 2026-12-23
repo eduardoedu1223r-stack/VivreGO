@@ -1554,7 +1554,8 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
                 else:
                     mov_descs[d_val] = rel_mp
             c_url = _validar_seo_urls_html(mp_html, rel_mp, errs)
-            if c_url:
+            es_noindex = bool(re.search(r'<meta\s+name=["\']robots["\']\s+content=["\'][^"\']*noindex', mp_html, re.I))
+            if c_url and not es_noindex:
                 if c_url in canonicals_vistos:
                     errs.append(f"{rel_mp}: canonical duplicado con {canonicals_vistos[c_url]} ({c_url}).")
                 else:

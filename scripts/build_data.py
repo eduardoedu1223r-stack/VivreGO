@@ -1967,6 +1967,27 @@ def _escribir_paginas_movimientos(
         clave_nom = (nom_es, es_rapido)
         conteo_nombres[clave_nom] = conteo_nombres.get(clave_nom, 0) + 1
         movs_filtrados.append((mid, mv, nom_en, nom_es, es_rapido))
+    # Precalculo de alternativas por (tipo, es_rapido) usando metricas reales
+    _alt_pool = {}
+    for _mid, _mv, _nen, _nes, _rap in movs_filtrados:
+        _tp = str(_mv.get("type") or "normal").lower()
+        _pw = int(_mv.get("power") or 0)
+        _eg = int(_mv.get("energyGain") or 0)
+        _ec = int(_mv.get("energy") or 0)
+        _cd = _mv.get("cooldown")
+        _tr = max(1, round(float(_cd) / 500.0)) if isinstance(_cd, (int, float)) and _cd > 0 else 1
+        _sl = _mid.lower().replace("_", "-")
+        if _rap:
+            _sc = round((_pw / _tr) + (_eg / _tr), 2)
+            _met = f"DPT {_pw/_tr:.2f} · EPT {_eg/_tr:.2f}".replace(".", ",")
+        else:
+            _dpe = (_pw / _ec) if _ec > 0 else 0
+            _sc = round(_dpe, 2)
+            _met = f"{_pw} D · {_ec} E · DPE {_dpe:.2f}".replace(".", ",")
+        _alt_pool.setdefault((_tp, _rap), []).append((_sc, _mid, _sl, _nes, _met))
+    for _k in _alt_pool:
+        _alt_pool[_k].sort(key=lambda x: (-x[0], x[3]))
+
     for mid, mv, nom_en, nom_es, es_rapido in movs_filtrados:
         slug = mid.lower().replace("_", "-")
         tipo = str(mv.get("type") or "normal").lower()
@@ -2015,12 +2036,18 @@ def _escribir_paginas_movimientos(
         canonical_url = f"{movs_url}{slug}/"
         title_mv = f"{nom_es_unq} ({nom_en}) - {cat_label} PvP · VivreGO"
         desc_mv = f"{nom_es_unq} ({nom_en}) en Pokémon GO PvP: tipo {tipo_es}, {power} de daño, {energia_txt}, {turns} turno(s) y mejores Pokémon que lo usan."
-        body_mv = f'<article class={q}view{q}><a href={q}/movimientos/{q} class={q}back{q}>← Todos los movimientos PvP</a><h1>{h(nom_es_unq)} ({h(nom_en)})</h1><div class={q}pills{q} style={q}margin-bottom:12px{q}><span class={q}pill{q}><i style={q}background:{h(tipo_clr)}{q}></i>{h(tipo_es)}</span><span class={q}tag{q}>{h(cat_label)}</span>{leg_badge}</div><section class={q}box{q}><h2>Estadísticas en PvP</h2><p>Daño base: <strong>{power}</strong> · Energía: <strong>{h(energia_txt)}</strong> · Duración: <strong>{turns}</strong> turno(s) ({turns * 0.5:g} s)</p><p>{metrica_extra}</p><p class={q}mu{q}>Efectos de estado: <strong>{h(buff_txt)}</strong>.</p></section>' + (f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Principales Pokémon que lo usan en PvP</h2><div class={q}tw{q} tabindex={q}0{q}><table><thead><tr><th>Liga</th><th>Puesto</th><th>Pokémon</th></tr></thead><tbody>{''.join(usos_rows)}</tbody></table></div></section>' if usos_rows else f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Uso en el meta</h2><p class={q}mu{q}>Sin presencia destacada en el Top 150 de las ligas principales actuales.</p></section>') + '</article>'
+        _alts = [a for a in _alt_pool.get((tipo, es_rapido), []) if a[1] != mid][:3]
+        _alts_html = (f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Mejores alternativas de tipo {h(tipo_es)}</h2><div class={q}tw{q} tabindex={q}0{q}><table><thead><tr><th>Movimiento</th><th>Rendimiento</th></tr></thead><tbody>' + ''.join(f'<tr><td><a href={q}/movimientos/{h(_asl)}/{q}>{h(_anes)}</a></td><td>{h(_amet)}</td></tr>' for _, _, _asl, _anes, _amet in _alts) + '</tbody></table></div></section>') if _alts else ''
+        body_mv = f'<article class={q}view{q}><a href={q}/movimientos/{q} class={q}back{q}>← Todos los movimientos PvP</a><h1>{h(nom_es_unq)} ({h(nom_en)})</h1><div class={q}pills{q} style={q}margin-bottom:12px{q}><span class={q}pill{q}><i style={q}background:{h(tipo_clr)}{q}></i>{h(tipo_es)}</span><span class={q}tag{q}>{h(cat_label)}</span>{leg_badge}</div><section class={q}box{q}><h2>Estadísticas en PvP</h2><p>Daño base: <strong>{power}</strong> · Energía: <strong>{h(energia_txt)}</strong> · Duración: <strong>{turns}</strong> turno(s) ({turns * 0.5:g} s)</p><p>{metrica_extra}</p><p class={q}mu{q}>Efectos de estado: <strong>{h(buff_txt)}</strong>.</p></section>' + (f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Principales Pokémon que lo usan en PvP</h2><div class={q}tw{q} tabindex={q}0{q}><table><thead><tr><th>Liga</th><th>Puesto</th><th>Pokémon</th></tr></thead><tbody>{''.join(usos_rows)}</tbody></table></div></section>' if usos_rows else f'<section class={q}box{q} style={q}margin-top:14px{q}><h2>Uso en el meta</h2><p class={q}mu{q}>Sin presencia destacada en el Top 150 de las ligas principales actuales. Compara sus números con las alternativas de su mismo tipo abajo.</p></section>') + _alts_html + '</article>'
         mv_ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": base_url}, {"@type": "ListItem", "position": 2, "name": "Movimientos PvP", "item": movs_url}, {"@type": "ListItem", "position": 3, "name": nom_es, "item": canonical_url}]}
         art_dir = mov_dir / slug
         art_dir.mkdir(parents=True, exist_ok=True)
-        (art_dir / "index.html").write_text(_render_editorial_shell(title=title_mv, desc=desc_mv, canonical_url=canonical_url, css_href=f"../../assets/{css_name}", json_ld_dict=mv_ld, body_html=body_mv, ts=ts, licencia=licencia, site_url=site_url), encoding="utf-8")
-        slugs_generados.append(slug)
+        _html_mv = _render_editorial_shell(title=title_mv, desc=desc_mv, canonical_url=canonical_url, css_href=f"../../assets/{css_name}", json_ld_dict=mv_ld, body_html=body_mv, ts=ts, licencia=licencia, site_url=site_url)
+        if not usos_rows:
+            _html_mv = _html_mv.replace("</head>", '<meta name="robots" content="noindex, follow"></head>', 1)
+        (art_dir / "index.html").write_text(_html_mv, encoding="utf-8")
+        if usos_rows:
+            slugs_generados.append(slug)
     top_dpt = ", ".join([n for n, d, _ in sorted(stats_rapidos, key=lambda x: (-x[1], x[0])) if d >= 4.0][:5]) or "Dragoaliento, Contraataque"
     top_ept = ", ".join([n for n, _, e in sorted(stats_rapidos, key=lambda x: (-x[2], x[0])) if e >= 4.5][:5]) or "Disparo Lodo, Picotazo Veneno"
     top_dpe = ", ".join([n for n, dpe, _ in sorted(stats_cargados, key=lambda x: (-x[1], x[0])) if dpe >= 2.0][:5]) or "Hidrocañón, Planta Feroz"
