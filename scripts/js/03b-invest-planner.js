@@ -1,11 +1,18 @@
 /* === Planificador de inversión PvP (Opción A vs. B + Proyectos y equipos) === */
 const INV_STORAGE_KEY="vivrego_inv_planner_v1";
+const INV_TYPE_COL={
+  normal:"#94a3b8",fire:"#ef4444",water:"#3b82f6",electric:"#eab308",grass:"#22c55e",
+  ice:"#06b6d4",fighting:"#c2410c",poison:"#9333ea",ground:"#b45309",flying:"#6366f1",
+  psychic:"#ec4899",bug:"#65a30d",rock:"#a16207",ghost:"#5b21b6",dragon:"#4f46e5",
+  dark:"#334155",steel:"#64748b",fairy:"#f472b6"
+};
 let INV_MODE="compare";
 let INV_RESERVE={dust:"",xl:""};
 let INV_MSG="";
 let INV_PROJ_SORT="prio";
 let INV_PROJ_M2=true;
 let INV_PROJECTS=[];
+let INV_PROJ_EDIT=new Set();
 let INV_STATE={
   A:[{id:"",from:20,to:40,mod:"normal",m2:true}],
   B:[{id:"",from:20,to:40,mod:"normal",m2:true}]
@@ -93,6 +100,58 @@ function invModBadge(mod){
 function invPrioOrder(pr){
   return pr==="alta"?0:pr==="media"?1:2;
 }
+function invPrioBadge(pr){
+  const p=pr||"media";
+  if(p==="alta")return '<span class="eq-pj-prio is-alta">Alta</span>';
+  if(p==="baja")return '<span class="eq-pj-prio is-baja">Baja</span>';
+  return '<span class="eq-pj-prio is-media">Media</span>';
+}
+function invTypeColor(mon){
+  if(mon&&Array.isArray(mon.t)&&mon.t.length){
+    return INV_TYPE_COL[String(mon.t[0]).toLowerCase()]||"#475569";
+  }
+  return "#475569";
+}
+function invRingSvg(pct){
+  const r=20, c=2*Math.PI*r;
+  const off=c*(1-Math.max(0,Math.min(100,pct))/100);
+  const col=pct>=100?"#22c55e":"#38bdf8";
+  return `<svg class="eq-pj-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+    <circle cx="26" cy="26" r="${r}" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="5"/>
+    <circle cx="26" cy="26" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 26 26)"/>
+  </svg>`;
+}
+function exportProjectsCsv(list){
+  const header=["Pokemon","Ranking","Estado","Prioridad","NvInicial","NvFinal","PolvoNivel","Polvo2doAtaque","PolvoTotal","CaramelosNivel","CaramelosXL","Listo"];
+  const lines=[header.join(",")];
+  INV_PROJECTS.forEach(r=>{
+    const eff={id:r.id,from:r.from,to:r.to,mod:r.mod||"normal",m2:INV_PROJ_M2&&r.m2!==false};
+    const info=calcInvRow(eff,list);
+    if(!info.p)return;
+    const rank=list.indexOf(info.p)+1;
+    lines.push([
+      `"${String(info.p.n).replace(/"/g,'""')}"`,
+      rank,
+      r.mod||"normal",
+      r.prio||"media",
+      r.from,
+      r.to,
+      info.dustLvl,
+      info.dustM2,
+      info.dust,
+      info.candy,
+      info.xl,
+      r.done?"si":"no"
+    ].join(","));
+  });
+  const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="vivrego-proyectos-pvp.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
 function renderProjectsView(list){
   const resDust=Number(INV_RESERVE.dust)||0;
   const rows=INV_PROJECTS.map((r,idx)=>{
@@ -102,7 +161,6 @@ function renderProjectsView(list){
     return {r,idx,info,rankNum};
   });
 
-  // Ordenamiento comparativo
   rows.sort((x,y)=>{
     if(Boolean(x.r.done)!==Boolean(y.r.done))return x.r.done?1:-1;
     if(INV_PROJ_SORT==="dust")return x.info.dust-y.info.dust;
@@ -113,40 +171,52 @@ function renderProjectsView(list){
   });
 
   let pendingDust=0,pendingCount=0,doneCount=0,missingM2=false;
+  let cheapestPending=null;
   for(const x of rows){
     if(!x.info.p)continue;
     if(x.r.done){doneCount++;continue;}
     pendingCount++;
     pendingDust+=x.info.dust;
     if(x.info.missingM2)missingM2=true;
+    if(!cheapestPending||x.info.dust<cheapestPending.info.dust)cheapestPending=x;
   }
 
   const pct=pendingDust>0?Math.min(100,Math.round((resDust/pendingDust)*100)):(pendingCount===0&&doneCount>0?100:0);
   const diffDust=INV_RESERVE.dust!==""?(resDust-pendingDust):null;
+  const kpiSub=diffDust===null
+    ?"Ingresa tu reserva a la izquierda"
+    :(diffDust>=0?`Te sobran +${fmtInvNum(diffDust)} Polvos`:`Faltan ${fmtInvNum(-diffDust)} Polvos`);
 
-  const summary=`
-    <div class="eq-inv-banner" style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-        <strong>Presupuesto de Polvos Estelares (pendientes: ${pendingCount} · listos: ${doneCount})</strong>
-        <span style="font-size:.9rem"><strong>${fmtInvNum(pendingDust)}${missingM2?" *":""}</strong> Polvo necesario</span>
+  const kpis=`
+    <div class="eq-pj-kpis">
+      <div class="eq-pj-kpi">
+        <span class="eq-pj-kpi-lbl">Polvo Estelar disponible</span>
+        <input type="number" min="0" step="1000" class="eq-pj-kpi-inp" data-inv-res="dust" value="${esc(INV_RESERVE.dust)}" placeholder="Ej. 250000" aria-label="Polvo Estelar disponible">
+        <span class="eq-pj-kpi-sub mu">Se guarda en este navegador</span>
       </div>
-      <div style="height:10px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">
-        <div style="height:100%;width:${pct}%;background:${pct>=100?"#22c55e":"#38bdf8"};border-radius:999px;transition:width .2s"></div>
+      <div class="eq-pj-kpi">
+        <span class="eq-pj-kpi-lbl">Polvo requerido (pendientes)</span>
+        <strong class="eq-pj-kpi-val">${fmtInvNum(pendingDust)}${missingM2?" *":""}</strong>
+        <span class="eq-pj-kpi-sub ${diffDust===null?"mu":(diffDust>=0?"eq-ok":"eq-bad")}">${kpiSub}</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:.82rem" class="mu">
-        <span>Progreso en polvos: <strong>${pct}%</strong>${INV_RESERVE.dust===""?" (ingresa tu reserva de Polvo arriba)":""}</span>
-        ${diffDust!==null?`<span class="${diffDust>=0?"eq-ok":"eq-bad"}">${diffDust>=0?"Te sobran +"+fmtInvNum(diffDust):"Te faltan "+fmtInvNum(-diffDust)} Polvos</span>`:""}
+      <div class="eq-pj-kpi eq-pj-kpi-ring">
+        ${invRingSvg(pct)}
+        <div>
+          <span class="eq-pj-kpi-lbl">Progreso en Polvos</span>
+          <strong class="eq-pj-kpi-val">${pct}%</strong>
+          <span class="eq-pj-kpi-sub mu">${pendingCount} pendientes · ${doneCount} listos</span>
+        </div>
       </div>
     </div>`;
 
   const toolbar=`
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 12px">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn-sm" data-proj-import="1">+ Importar equipo actual</button>
+    <div class="eq-pj-toolbar">
+      <div class="eq-pj-tb-left">
+        <button type="button" class="btn-sm eq-pj-btn-primary" data-proj-import="1">+ Importar equipo actual</button>
         <button type="button" class="btn-sm" data-proj-add="1">+ Añadir Pokémon</button>
-        <label class="eq-inv-chk" style="margin-left:4px"><input type="checkbox" data-proj-m2-global="1"${INV_PROJ_M2?" checked":""}> Incluir 2.º ataque</label>
+        <label class="eq-inv-chk"><input type="checkbox" data-proj-m2-global="1"${INV_PROJ_M2?" checked":""}> Incluir 2.º ataque</label>
       </div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div class="eq-pj-tb-right">
         <label for="eq-proj-sort" class="mu" style="font-size:.82rem">Ordenar:</label>
         <select id="eq-proj-sort" data-proj-sort="1" style="min-height:32px;font-size:.82rem">
           <option value="prio"${INV_PROJ_SORT==="prio"?" selected":""}>Prioridad</option>
@@ -154,26 +224,20 @@ function renderProjectsView(list){
           <option value="xl"${INV_PROJ_SORT==="xl"?" selected":""}>Menos Caramelos XL</option>
           <option value="rank"${INV_PROJ_SORT==="rank"?" selected":""}>Ranking PvPoke</option>
         </select>
-        ${INV_PROJECTS.length?`<button type="button" class="btn-sm" data-proj-clear="1">Vaciar lista</button>`:""}
+        ${INV_PROJECTS.length?`<button type="button" class="btn-sm" data-proj-clear="1">Vaciar</button>`:""}
       </div>
     </div>`;
 
-  const cards=rows.length?rows.map(({r,idx,info,rankNum})=>{
+  const listHtml=rows.length?rows.map(({r,idx,info,rankNum})=>{
+    const isOpen=INV_PROJ_EDIT.has(idx)||!info.p;
     const head=info.p?`#${rankNum} ${esc(info.p.n)}`:"Pokémon sin definir";
-    const costLine=info.p
-      ?`<strong>${fmtInvNum(info.dust)}</strong> Polvo · <strong>${fmtInvNum(info.candy)}</strong> Caramelos · <strong>${fmtInvNum(info.xl)}</strong> XL${(INV_PROJ_M2&&r.m2!==false)?` (2.º ataque: ${info.missingM2?"sin dato":fmtInvNum(info.dustM2)})`:""}`
-      :"Elige un Pokémon para calcular sus recursos individuales.";
-    return `
-      <div class="eq-inv-card" style="${r.done?"opacity:.6":""}">
-        <div class="eq-inv-card-top">
-          <div class="eq-inv-card-title">
-            <label class="eq-inv-chk" style="margin:0"><input type="checkbox" data-proj-idx="${idx}" data-proj-field="done"${r.done?" checked":""}> Listo</label>
-            <strong>${head}</strong>
-            ${invModBadge(r.mod||"normal")}
-            <span class="tag">Nv. ${fmtInvLvl(r.from)} → ${fmtInvLvl(r.to)}</span>
-          </div>
-          <button type="button" class="eq-inv-del" data-proj-del="${idx}" aria-label="Quitar proyecto">×</button>
-        </div>
+    const init=info.p?String(info.p.n).slice(0,2):"?";
+    const avCol=invTypeColor(info.p);
+    const metaLine=info.p
+      ?`<strong>${fmtInvNum(info.dust)}</strong> Polvo · <strong>${fmtInvNum(info.candy)}</strong> car. · <strong>${fmtInvNum(info.xl)}</strong> XL`
+      :"Pulsa Editar para elegir especie y niveles.";
+    const editor=isOpen?`
+      <div class="eq-pj-editor">
         <div class="eq-inv-controls">
           <input type="text" list="eq-inv-dl" class="eq-inv-mon" data-proj-idx="${idx}" data-proj-field="id" value="${esc(r.id)}" placeholder="Buscar Pokémon">
           <select data-proj-idx="${idx}" data-proj-field="mod" aria-label="Estado">
@@ -193,11 +257,49 @@ function renderProjectsView(list){
           <label><span>Nv. inicial: <strong>${fmtInvLvl(r.from)}</strong></span><input type="range" min="1" max="50" step="0.5" data-proj-idx="${idx}" data-proj-field="from" value="${r.from}"></label>
           <label><span>Nv. final: <strong>${fmtInvLvl(r.to)}</strong></span><input type="range" min="1" max="50" step="0.5" data-proj-idx="${idx}" data-proj-field="to" value="${r.to}"></label>
         </div>
-        <div class="eq-inv-costline">${costLine}</div>
+      </div>`:"";
+
+    return `
+      <div class="eq-pj-row${r.done?" is-done":""}">
+        <div class="eq-pj-row-main">
+          <label class="eq-pj-chk" title="Marcar como listo">
+            <input type="checkbox" data-proj-idx="${idx}" data-proj-field="done"${r.done?" checked":""}>
+          </label>
+          <div class="eq-pj-avatar" style="background:${avCol}" aria-hidden="true">${esc(init)}</div>
+          <div class="eq-pj-info">
+            <div class="eq-pj-title">
+              <strong>${head}</strong>
+              ${invPrioBadge(r.prio)}
+              ${(r.mod&&r.mod!=="normal")?invModBadge(r.mod):""}
+            </div>
+            <div class="eq-pj-sub mu">Nv. ${fmtInvLvl(r.from)} → ${fmtInvLvl(r.to)} · ${metaLine}${(INV_PROJ_M2&&r.m2!==false&&info.p)?` · 2.º: ${info.missingM2?"—":fmtInvNum(info.dustM2)}`:""}</div>
+          </div>
+          <div class="eq-pj-actions">
+            <button type="button" class="btn-sm" data-proj-toggle="${idx}">${isOpen?"Cerrar":"Editar"}</button>
+            <button type="button" class="eq-inv-del" data-proj-del="${idx}" aria-label="Quitar proyecto">×</button>
+          </div>
+        </div>
+        ${editor}
       </div>`;
   }).join(""):`<p class="mu" style="margin:8px 0">No tienes Pokémon en tu lista de proyectos. Usa <strong>+ Importar equipo actual</strong> (puedes importar varios equipos y se deduplicarán automáticamente) o <strong>+ Añadir Pokémon</strong>.</p>`;
 
-  return `${summary}${toolbar}<div class="eq-inv-list">${cards}</div>`;
+  const recText=cheapestPending
+    ?`Opción más barata para completar primero: <strong>${esc(cheapestPending.info.p.n)}</strong> (${fmtInvNum(cheapestPending.info.dust)} Polvo).`
+    :(pendingCount===0&&doneCount>0?"Todos tus proyectos están marcados como listos.":"Añade o importa Pokémon para ver el resumen financiero.");
+
+  const sidebar=`
+    <aside class="eq-pj-side">
+      <h4>Resumen financiero</h4>
+      <div class="eq-pj-sum-row"><span>Total Polvo requerido</span><strong>${fmtInvNum(pendingDust)}</strong></div>
+      <div class="eq-pj-sum-row"><span>Polvo disponible</span><strong>${INV_RESERVE.dust===""?"—":fmtInvNum(resDust)}</strong></div>
+      <div class="eq-pj-sum-row"><span>Diferencia</span><strong class="${diffDust===null?"":(diffDust>=0?"eq-ok":"eq-bad")}">${diffDust===null?"—":(diffDust>=0?"+":"")+fmtInvNum(diffDust)}</strong></div>
+      <div class="eq-pj-sum-row"><span>Proyectos pendientes</span><strong>${pendingCount}</strong></div>
+      <div class="eq-pj-sum-row"><span>Completados</span><strong>${doneCount}</strong></div>
+      <div class="eq-pj-rec">${recText}</div>
+      ${INV_PROJECTS.length?`<button type="button" class="btn-sm" style="width:100%;margin-top:10px" data-proj-csv="1">Exportar CSV</button>`:""}
+    </aside>`;
+
+  return `${kpis}${toolbar}<div class="eq-pj-layout"><div class="eq-pj-list">${listHtml}</div>${sidebar}</div>`;
 }
 function renderInvestPlanner(){
   const root=document.getElementById("eq-inv-root");
@@ -208,6 +310,13 @@ function renderInvestPlanner(){
   const resDust=Number(INV_RESERVE.dust)||0, resXl=Number(INV_RESERVE.xl)||0;
   const hasRes=INV_RESERVE.dust!==""||INV_RESERVE.xl!=="";
 
+  const reserveBlock=INV_MODE==="projects"?"":`
+    <div class="eq-inv-reserve">
+      <span>Tu reserva (opcional):</span>
+      <input type="number" min="0" step="1000" data-inv-res="dust" value="${esc(INV_RESERVE.dust)}" placeholder="Polvo" aria-label="Reserva de polvo">
+      <input type="number" min="0" step="1" data-inv-res="xl" value="${esc(INV_RESERVE.xl)}" placeholder="XL" aria-label="Reserva de Caramelos XL">
+    </div>`;
+
   const topBar=`
     <div class="eq-inv-topbar">
       <div class="eq-inv-tabs" role="tablist">
@@ -215,11 +324,7 @@ function renderInvestPlanner(){
         <button type="button" class="eq-inv-tab${INV_MODE==="single"?" is-active":""}" data-inv-mode="single">Un solo equipo</button>
         <button type="button" class="eq-inv-tab${INV_MODE==="projects"?" is-active":""}" data-inv-mode="projects">Proyectos y equipos${INV_PROJECTS.length?` (${INV_PROJECTS.length})`:""}</button>
       </div>
-      <div class="eq-inv-reserve">
-        <span>Tu reserva (opcional):</span>
-        <input type="number" min="0" step="1000" data-inv-res="dust" value="${esc(INV_RESERVE.dust)}" placeholder="Polvo" aria-label="Reserva de polvo">
-        ${INV_MODE==="projects"?"":`<input type="number" min="0" step="1" data-inv-res="xl" value="${esc(INV_RESERVE.xl)}" placeholder="XL" aria-label="Reserva de Caramelos XL">`}
-      </div>
+      ${reserveBlock}
     </div>`;
 
   let bodyHtml="";
@@ -296,7 +401,7 @@ function renderInvestPlanner(){
       return `
         <div class="eq-inv-col eq-inv-col-${side.toLowerCase()}" data-inv-col="${side}">
           <div class="eq-inv-head">
-            <span class="eq-inv-pill eq-inv-pill-${side.toLowerCase()}">OPCIÓN ${side}</span>
+            <span class="eq-inv-pill eq-inv-pill-${side.toLowerCase()}">${INV_MODE==="single"?"TU EQUIPO":"OPCIÓN "+side}</span>
             <div class="eq-inv-actions">
               <button type="button" class="btn-sm" data-inv-load="${side}">Cargar equipo</button>
               <button type="button" class="btn-sm" data-inv-clear="${side}">Limpiar</button>
@@ -330,11 +435,11 @@ function renderInvestPlanner(){
 
   const footer=`
     <div class="eq-inv-footer">
-      <button type="button" class="btn-sm" data-inv-save="1">Guardar datos</button>
+      ${INV_MODE==="projects"?"":`<button type="button" class="btn-sm" data-inv-save="1">Guardar datos</button>`}
       <button type="button" class="btn-sm" data-inv-copy="1">Copiar resumen</button>
       ${INV_MSG?`<span class="eq-inv-msg">${esc(INV_MSG)}</span>`:""}
     </div>
-    <p class="mu" style="margin:8px 0 0;font-size:.8rem">Los Polvos Estelares se suman en una bolsa global. En la pestaña Proyectos, los Caramelos y XL se muestran por especie para no mezclar familias evolutivas.</p>`;
+    <p class="mu" style="margin:8px 0 0;font-size:.8rem">Los Polvos Estelares se suman en una bolsa global. En Proyectos y equipos, los cambios se guardan automáticamente y los Caramelos/XL se muestran por especie.</p>`;
 
   root.innerHTML=`<datalist id="eq-inv-dl">${dlOpts}</datalist>${topBar}${bodyHtml}${footer}`;
 }
@@ -384,6 +489,7 @@ function initInvestPlanner(){
     const el=e.target;
     if(el.dataset.invRes){
       INV_RESERVE[el.dataset.invRes]=el.value;
+      if(INV_MODE==="projects")saveInvData();
       renderInvestPlanner();
       return;
     }
@@ -440,14 +546,26 @@ function initInvestPlanner(){
       INV_MSG=`Importados: ${added}${skipped?` · ${skipped} ya estaban en la lista (deduplicados)`:""}.`;
       saveInvData(); renderInvestPlanner();
     }else if(e.target.dataset.projAdd){
+      const idx=INV_PROJECTS.length;
       INV_PROJECTS.push({id:"",from:20,to:40,mod:"normal",m2:true,prio:"media",done:false});
+      INV_PROJ_EDIT.add(idx);
       INV_MSG=""; saveInvData(); renderInvestPlanner();
+    }else if(e.target.dataset.projToggle!=null){
+      const idx=Number(e.target.dataset.projToggle);
+      if(INV_PROJ_EDIT.has(idx))INV_PROJ_EDIT.delete(idx);
+      else INV_PROJ_EDIT.add(idx);
+      renderInvestPlanner();
     }else if(e.target.dataset.projDel!=null){
-      INV_PROJECTS.splice(Number(e.target.dataset.projDel),1);
+      const delIdx=Number(e.target.dataset.projDel);
+      INV_PROJECTS.splice(delIdx,1);
+      INV_PROJ_EDIT.clear();
       INV_MSG=""; saveInvData(); renderInvestPlanner();
     }else if(e.target.dataset.projClear){
-      INV_PROJECTS=[];
+      INV_PROJECTS=[]; INV_PROJ_EDIT.clear();
       INV_MSG="Lista de proyectos vaciada."; saveInvData(); renderInvestPlanner();
+    }else if(e.target.dataset.projCsv){
+      exportProjectsCsv(getInvLeagueList());
+      INV_MSG="Archivo CSV exportado."; renderInvestPlanner();
     }else if(loadSide){
       const list=getInvLeagueList(), ids=getInvCurrentTeamIds();
       const loaded=ids.map(raw=>{
