@@ -14,7 +14,8 @@
     "estado": "confirmado",
     "fuente_url": "https://pokemongo.com/seasons/daydream-destinations",
     "ultima_revision": "2026-12-21",
-    "revisado_el": "2026-12-21"
+    "revisado_el": "2026-12-21",
+    "fuente": "Pokémon GO Live"
   },
   {
     "titulo": "Minior Showers: Geminids",
@@ -118,7 +119,7 @@
   },
   {
     "titulo": "Hora de incursiones: Lugia",
-    "tipo": "incursion",
+    "tipo": "hora_incursion",
     "inicio": "2026-12-23T18:00:00",
     "fin": "2026-12-23T19:00:00",
     "todo_el_dia": false,
@@ -157,6 +158,19 @@
     "revisado_el": "2026-12-17"
   },
   {
+    "titulo": "Holiday Gift Timed Research",
+    "tipo": "evento",
+    "inicio": "2026-12-25",
+    "fin": "2026-12-28",
+    "todo_el_dia": true,
+    "destacado": false,
+    "variocolor": false,
+    "descripcion": "Investigación temporal navideña reportada. Pendiente de contrastar con el anuncio oficial y recompensas exactas.",
+    "bonos": [],
+    "estado": "provisional",
+    "revisado_el": "2026-12-23"
+  },
+  {
     "titulo": "Día de eclosiones (Hatch Day): Chingling",
     "tipo": "evento",
     "inicio": "2026-12-26T11:00:00",
@@ -173,7 +187,10 @@
     "fuente": "Pokémon GO Live",
     "fuente_secundaria_url": null,
     "ultima_revision": "2026-12-17",
-    "revisado_el": "2026-12-17"
+    "revisado_el": "2026-12-17",
+    "pokemon": [
+      "Chingling"
+    ]
   },
   {
     "titulo": "Lunes Max: Magikarp",
@@ -196,8 +213,50 @@
     "revisado_el": "2026-12-17"
   },
   {
-    "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
+    "titulo": "New Year 2027",
+    "tipo": "evento",
+    "inicio": "2026-12-29",
+    "fin": "2027-01-04",
+    "todo_el_dia": true,
+    "destacado": true,
+    "variocolor": true,
+    "descripcion": "Evento de Año Nuevo 2027 reportado. Pendiente de verificar horarios exactos, Pokémon destacados y bonificaciones en fuente oficial.",
+    "bonos": [],
+    "estado": "provisional",
+    "revisado_el": "2026-12-23"
+  },
+  {
+    "titulo": "Liga Combates GO: Mega Edition",
+    "tipo": "liga",
+    "inicio": "2026-12-29",
+    "fin": "2027-01-05",
+    "todo_el_dia": true,
+    "destacado": true,
+    "variocolor": false,
+    "descripcion": "Rotación de Liga Combates GO reportada. Pendiente de confirmar límite de PC, reglas y horario exacto de cambio.",
+    "bonos": [],
+    "estado": "provisional",
+    "revisado_el": "2026-12-23"
+  },
+  {
+    "titulo": "Mega Falinks en incursiones",
     "tipo": "incursion",
+    "inicio": "2026-12-30",
+    "fin": "2027-01-05",
+    "todo_el_dia": true,
+    "destacado": false,
+    "variocolor": true,
+    "descripcion": "Rotación de Mega incursiones reportada. Pendiente de confirmar fecha exacta de salida en fuente oficial.",
+    "pokemon": [
+      "Mega Falinks"
+    ],
+    "bonos": [],
+    "estado": "provisional",
+    "revisado_el": "2026-12-23"
+  },
+  {
+    "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
+    "tipo": "hora_incursion",
     "inicio": "2026-12-30T18:00:00",
     "fin": "2026-12-30T19:00:00",
     "todo_el_dia": false,
@@ -237,5 +296,21 @@
     "fuente_secundaria_url": null,
     "ultima_revision": "2026-12-17",
     "revisado_el": "2026-12-17"
+  },
+  {
+    "titulo": "Treecko Community Day Classic",
+    "tipo": "comunidad",
+    "inicio": "2027-01-02",
+    "fin": "2027-01-02",
+    "todo_el_dia": true,
+    "destacado": true,
+    "variocolor": true,
+    "descripcion": "Día de la Comunidad Clásico de Treecko reportado. Pendiente de verificar horario y ataque legado en fuente oficial.",
+    "pokemon": [
+      "Treecko"
+    ],
+    "bonos": [],
+    "estado": "provisional",
+    "revisado_el": "2026-12-23"
   }
 ]

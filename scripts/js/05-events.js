@@ -2,9 +2,11 @@
 const TIPO_META={
   comunidad:{label:"Día de la Comunidad",cls:"ev-type-comunidad"},
   incursion:{label:"Incursiones",cls:"ev-type-incursion"},
+  hora_incursion:{label:"Hora de incursiones",cls:"ev-type-incursion"},
   max:{label:"Combates Max",cls:"ev-type-max"},
   destacada:{label:"Hora destacada",cls:"ev-type-destacada"},
   temporada:{label:"Temporada",cls:"ev-type-temporada"},
+  liga:{label:"Liga Combates GO",cls:"ev-type-evento"},
   evento:{label:"Evento",cls:"ev-type-evento"}
 };
 const normTipo=t=>{
@@ -464,7 +466,7 @@ function render(){
   }
   const khBox=$("cal-key-hours");
   if(khBox){
-    const keyHours=ACTIVE_EVENTS.filter(x=>["destacada","incursion","max"].includes(normTipo(x.ev.tipo))&&!isFullDayEvent(x.ev)).slice(0,4);
+    const keyHours=ACTIVE_EVENTS.filter(x=>["destacada","incursion","hora_incursion","max"].includes(normTipo(x.ev.tipo))&&!isFullDayEvent(x.ev)).slice(0,4);
     if(keyHours.length){
       khBox.hidden=false;
       khBox.innerHTML=`<h2>Próximas Horas Clave</h2><ul class="cal-kh-list">${keyHours.map(({ev,idx})=>`<li class="cal-kh-item"><span class="cal-kh-time">${esc(formatKeyHourSlot(ev))}</span><button type="button" class="ev-open-btn cal-kh-btn" data-ev-idx="${esc(String(idx))}">· ${esc(ev.titulo)}</button></li>`).join("")}</ul>`;

@@ -174,6 +174,8 @@ TIPOS_EVENTO_VALIDOS = (
     "destacada",
     "temporada",
     "evento",
+    "liga",
+    "hora_incursion",
 )
 CAMPOS_OBLIGATORIOS_EVENTO = (
     "titulo",
