@@ -1578,6 +1578,16 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DI
 
     css_txt = modulos["css_txt"]
     js_txt = modulos["js_txt"]
+    glosario_marker = "/*__GLOSARIO_PVP__*/[]"
+    if glosario_marker in js_txt:
+        glosario_path = ROOT / "config" / "glosario.json"
+        if not glosario_path.is_file():
+            raise RuntimeError(f"No se encontró {glosario_path} para inyectar el glosario PvP.")
+        glosario_data = json.loads(glosario_path.read_text(encoding="utf-8"))
+        if not isinstance(glosario_data, list):
+            raise RuntimeError("config/glosario.json debe ser una lista JSON de términos.")
+        glosario_json = json.dumps(glosario_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\/")
+        js_txt = js_txt.replace(glosario_marker, glosario_json, 1)
 
     css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
     js_hash = hashlib.sha256(js_txt.encode("utf-8")).hexdigest()[:8]
