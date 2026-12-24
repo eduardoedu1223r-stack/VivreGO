@@ -4,6 +4,9 @@ test.describe("Glosario PvP — búsqueda, filtros y teclado", () => {
   test("Búsqueda, filtros, Tab trap, Escape y retorno de foco", async ({ page }) => {
     await page.goto("/");
 
+    const moreSummary = page.locator("details.nav-more > summary");
+    await moreSummary.click();
+
     const fab = page.locator("#glosario-fab");
     await expect(fab).toBeVisible();
     await fab.focus();
@@ -51,9 +54,11 @@ test.describe("Glosario PvP — búsqueda, filtros y teclado", () => {
     // Cerrar con Escape y verificar retorno de foco
     await page.keyboard.press("Escape");
     await expect(backdrop).toBeHidden();
-    const returnedToFab = await page.evaluate(() => {
-      return document.activeElement && document.activeElement.id === "glosario-fab";
+    const returnedFocus = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el) return false;
+      return el.id === "glosario-fab" || (el.tagName === "SUMMARY" && Boolean(el.closest("details.nav-more")));
     });
-    expect(returnedToFab).toBe(true);
+    expect(returnedFocus).toBe(true);
   });
 });

@@ -1438,7 +1438,9 @@ setInterval(tickEventsLoop,1000);
     if(!modalEl||modalEl.hidden)return;
     modalEl.hidden=true;
     if(restoreFocus&&lastGlosarioTrigger&&typeof lastGlosarioTrigger.focus==="function"){
-      lastGlosarioTrigger.focus();
+      const d=typeof lastGlosarioTrigger.closest==="function"?lastGlosarioTrigger.closest("details"):null;
+      const target=(d&&!d.open&&d.querySelector("summary"))||lastGlosarioTrigger;
+      target.focus();
     }
   }
   function openGlossary(){
