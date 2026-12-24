@@ -1458,10 +1458,21 @@ setInterval(tickEventsLoop,1000);
     btn.textContent="Glosario";
     btn.setAttribute("aria-label","Abrir glosario PvP interactivo");
     btn.addEventListener("click",openGlossary);
-    const ref=document.querySelector('a[data-nav="ranking"]');
-    const nav=ref?ref.parentElement:document.querySelector("header nav, nav");
-    if(nav)nav.appendChild(btn);
-    else document.body.appendChild(btn);
+    const menu=document.querySelector(".nav-more-menu");
+    if(menu){
+      btn.addEventListener("click",()=>{const d=menu.closest("details");if(d)d.open=false;});
+      menu.appendChild(btn);
+    }else{
+      const ref=document.querySelector('a[data-nav="ranking"]');
+      const nav=ref?ref.parentElement:document.querySelector("header nav, nav");
+      if(nav)nav.appendChild(btn);
+      else document.body.appendChild(btn);
+    }
+    if(!document.documentElement.dataset.navMoreInit){
+      document.documentElement.dataset.navMoreInit="1";
+      document.addEventListener("click",e=>{document.querySelectorAll("details.nav-more[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("details.nav-more[open]").forEach(d=>{d.open=false;});});
+    }
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountFab);
