@@ -47,7 +47,7 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
         pk_cols.append(
             f'<div class="eq-slot">'
             f'<div class="eq-role">{_h(rol)}</div>'
-            (f'<a href="/pokemon/{_h(bsid)}/" class="eq-pname">{_h(pname)}</a>' if (valid_slugs is None or bsid in valid_slugs) else f'<span class="eq-pname">{_h(pname)}</span>')
+            + (f'<a href="/pokemon/{_h(bsid)}/" class="eq-pname">{_h(pname)}</a>' if (valid_slugs is None or bsid in valid_slugs) else f'<span class="eq-pname">{_h(pname)}</span>')
             + (f'<div class="eq-moves">{_h(mv_txt)}</div>' if mv_txt else "")
             + '</div>'
         )
