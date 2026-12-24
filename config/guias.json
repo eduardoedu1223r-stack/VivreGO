@@ -171,6 +171,18 @@
             ]
           ]
         }
+      },
+      {
+        "subtitulo": "Condiciones de victoria: cómo cerrar partidas",
+        "parrafos": [
+          "Tu condición de victoria es el recurso exacto que te permite ganar el 3 contra 3 aunque hayas perdido el lead. En cada combate normalmente se reduce a tres factores: alineación, ventaja de escudos o ventaja de energía.",
+          "Identifica desde el primer cambio qué Pokémon rival te impide ganar y construye tus decisiones alrededor de quitarlo o dejarlo sin escudos."
+        ],
+        "lista": [
+          "Escenario A (perdiste el lead, tienes mejor cerrador): prioriza guardar ambos escudos para tu cerrador aunque pierdas la ventaja de cambio. Tu objetivo es llegar al final con 1 o 2 escudos arriba.",
+          "Escenario B (tienes un counter absoluto en el backline): pelea por la alineación. Invierte un escudo si hace falta para no perder el cambio y poder emparejar tu respuesta directa contra la amenaza rival.",
+          "Escenario C (partida pareja en escudos y tipos): busca ventaja de energía. Sobrecarga básicos antes de lanzar y evita tirar un cargado en seco si tu rival puede entrar con otro Pokémon y farmear tu salida."
+        ]
       }
     ],
     "enlaces": [
@@ -220,7 +232,8 @@
       {
         "subtitulo": "Tres escenarios prácticos: proteger, ceder o atrapar",
         "parrafos": [
-          "En vez de memorizar cada cruce, clasifica la jugada según el recurso que te devuelve más control sobre el cierre de la partida."
+          "En vez de memorizar cada cruce, clasifica la jugada según el recurso que te devuelve más control sobre el cierre de la partida.",
+          "Aplica estos tres criterios cuando estés frente a un cargado rival y no sepas si gastar escudo:"
         ],
         "tabla": {
           "headers": [
@@ -249,7 +262,13 @@
               "Que el rival sobrellene energía, lea el cambio y contraataque con tu respuesta."
             ]
           ]
-        }
+        },
+        "lista": [
+          "Proteger (mantener alineación): gasta el escudo si tu Pokémon tiene buena respuesta contra el resto del equipo rival o si estás cerca de un cargado decisivo que obliga a usar su último escudo.",
+          "Ceder (ganar ventaja de escudos o energía): deja caer tu Pokémon si ya no cumple un rol clave, sobre todo cuando te permite entrar después con un counter rápido para farmear energía gratis.",
+          "Atrapar (catch): si conoces el conteo rival de básicos, cambia justo en el turno en que va a lanzar un cargado que tu otro Pokémon resiste doble. Así le quitas energía y conservas tu escudo.",
+          "Ejemplo de cebo (bait): cuando tu rival lleva un ataque barato y otro caro, pregunta si el ataque caro te derrota o no. Si sobrevives al caro con suficiente vida para rematar, no escudes el primero."
+        ]
       },
       {
         "subtitulo": "Cómo ajustar tus decisiones según tu nivel",
@@ -394,6 +413,18 @@
         "parrafos": [
           "Cada entrenador dispone de 2 escudos por combate. Como regla general, evita gastar ambos escudos en tu primer Pokémon si no vas a conservar la ventaja de cambio o cerrar el duelo con energía acumulada.",
           "Absorbe movimientos neutros o resistidos en Pokémon con alto aguante (como Azumarill o Umbreon) para reservar los escudos a piezas frágiles de cierre que dependen de llegar a sus cargados."
+        ]
+      },
+      {
+        "subtitulo": "Errores comunes con la energía: tirar en seco vs. farmear",
+        "parrafos": [
+          "Tener energía suficiente para un cargado no significa que debas pulsarlo de inmediato. En PvP, lanzar en el momento equivocado le regala turnos o energía gratis al rival.",
+          "Para no memorizar cifras de memoria —que además pueden variar con los ajustes de temporada—, revisa siempre la tabla de conteo de básicos dentro de cada ficha en /pokemon/ antes de jugar una copa."
+        ],
+        "lista": [
+          "Tirar en seco sin energía de sobra: si dejas al rival a poca vida y cambias sin energía guardada, pierdes presión en el siguiente cruce.",
+          "Sobrefarmear de más: acumular energía por encima del límite (100) o aguantar demasiado daño extra puede costarte la prioridad o dejarte sin lanzar tu último ataque.",
+          "Olvidar la prioridad (CMP): si ambos llegan al cargado en el mismo turno, ataca primero quien tenga mayor estadística de Ataque. Contra espejos o Pokémon ofensivos, no arriesgues el 100 % de la partida a un empate."
         ]
       }
     ],
