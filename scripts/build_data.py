@@ -3027,11 +3027,27 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
 
     # 3. Construir y guardar dex.json, eventos.json y meta_teams.json.
     rotacion_copas_cfg = cfg.get("rotacion_copas") if isinstance(cfg.get("rotacion_copas"), list) else []
-    copas_activas_cfg = [
+    copas_activas_manual = [
         _normalizar_slug_copa(c)
         for c in (cfg.get("copas_activas") if isinstance(cfg.get("copas_activas"), list) else [])
         if isinstance(c, str) and _normalizar_slug_copa(c)
     ]
+    if str(cfg.get("modo") or "manual").strip().lower() == "auto" and not res_copas.get("uso_respaldo"):
+        res_vistas = []
+        for c in (res_copas.get("copas") or []):
+            slug_c = _normalizar_slug_copa(c)
+            if not slug_c:
+                continue
+            if slug_c in extra_leagues_meta:
+                clave_real = slug_c
+            else:
+                base_c = slug_c.rsplit("_", 1)[0]
+                clave_real = base_c if base_c in extra_leagues_meta else ""
+            if clave_real and clave_real not in res_vistas:
+                res_vistas.append(clave_real)
+        copas_activas_cfg = res_vistas if res_vistas else copas_activas_manual
+    else:
+        copas_activas_cfg = copas_activas_manual
     copas_prog_slugs = set(copas_activas_cfg)
     for tramo in rotacion_copas_cfg:
         if isinstance(tramo, dict):
