@@ -3515,7 +3515,8 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n"
     )
-    (out_dist / "_headers").write_text(headers_txt, encoding="utf-8")
+    sec_headers = "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: DENY\n\n"
+    (out_dist / "_headers").write_text(sec_headers + headers_txt, encoding="utf-8")
 
     if actualizar_snapshot or rotar_cache_snapshot:
         snap_payload = construir_snapshot_meta(ligas_construidas, top_n=150)
