@@ -201,7 +201,7 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
     rk_frase = f'ocupa el puesto <strong>#{best_rk}</strong> ({best_var}) en <strong>{h(best_lg_lbl)}</strong>' if best_rk is not None else f'compite principalmente en <strong>{h(best_lg_lbl)}</strong>'
     req_xl = bool(r1_best and float(r1_best["l"]) > 40)
     xl_frase = f'Requiere inversión de <strong>Caramelos XL</strong> para alcanzar su nivel óptimo ({str(r1_best["l"]).replace(".", ",")}).' if req_xl else "No requiere Caramelos XL para alcanzar su configuración óptima de combate."
-    ligas_reutil = len({str(e.get("league") or e.get("lg") or "") for e in (ap_list or []) if isinstance(e, dict) and (e.get("league") or e.get("lg"))}) or (1 if best_lg_lbl else 0)
+    ligas_reutil = len({(ent[0] if len(ent) == 3 else ent[1]) for ent in list(all_ap or []) + list(shadow_list or []) if isinstance(ent, (tuple, list)) and len(ent) >= 3}) or (1 if best_lg_lbl else 0)
     c_num = coste_txt.lower()
     if "10.000" in c_num or "10000" in c_num:
         coste_lvl = "Bajo"
