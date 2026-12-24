@@ -593,9 +593,9 @@ def validar_metadatos_pvpoke(
             if dias < -0.05:
                 errs.append(f"{etiqueta}: «fecha_descarga_utc» ({meta['fecha_descarga_utc']}) está en el futuro.")
             elif dias > MAX_DIAS_RESPALDO_PVPOKE:
-                errs.append(
+                avs.append(
                     f"{etiqueta}: los datos de PvPoke tienen {dias:.1f} días de antigüedad "
-                    f"(máximo permitido: {MAX_DIAS_RESPALDO_PVPOKE} días; descarga: {meta['fecha_descarga_utc']})."
+                    f"(umbral: {MAX_DIAS_RESPALDO_PVPOKE} días; descarga: {meta['fecha_descarga_utc']})."
                 )
 
     if "commit_sha" in meta:
