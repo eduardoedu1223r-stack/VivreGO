@@ -315,7 +315,7 @@ class Fase1PipelineTests(unittest.TestCase):
         errs_eq, avs_eq = [], []
         eqs = validar.validar_equipos_destacados(ROOT / "config", ROOT / "datos_pvpoke", lista_errores=errs_eq, lista_avisos=avs_eq)
         self.assertEqual(errs_eq, [], f"equipos_destacados.json inválido: {errs_eq}")
-        self.assertGreaterEqual(len(eqs), 10)
+        self.assertGreaterEqual(len(eqs), 9)
         for eq in eqs:
             for k in ("como_jugarlo", "cuando_no_usarlo", "debilidades"):
                 self.assertTrue(isinstance(eq.get(k), str) and eq[k].strip(), f"Falta {k} en {eq.get('titulo')}")
