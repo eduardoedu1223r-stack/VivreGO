@@ -1726,6 +1726,7 @@ async function renderFeaturedTeams(lg){
       domEl("h2",{className:"eq-featured-title",text:"Equipos destacados"}),
       domEl("span",{className:"tag",text:`${cards.length} ${cards.length===1?"equipo":"equipos"}`})
     ),
+    domEl("div",{style:"display:flex;justify-content:flex-end;margin:10px 0"},domEl("a",{href:"/equipos/",className:"btn-sm",style:"text-decoration:none",text:"Ver todos los equipos →"})),
     domEl("div",{className:"eq-featured-grid"},cards)
   );
   if(typeof box.addEventListener==="function"){
