@@ -662,9 +662,10 @@ def _diagnosticar_formatos_en_dir(base_dir, config_dir=CONFIG_DIR):
     cfg = cargar_json(Path(config_dir) / "config.json", "config/config.json", encoding="utf-8-sig", lista_errores=[])
     if not isinstance(cfg, dict):
         cfg = {}
-    r = _MOD_FORMATS_PHP.leer_y_resolver_copas_activas(cfg, base_dir, root_dir=ROOT)
+    cfg_diag = {**cfg, "modo": "auto"}
+    r = _MOD_FORMATS_PHP.leer_y_resolver_copas_activas(cfg_diag, base_dir, root_dir=ROOT)
     n_formatos = len(r.get("formatos") or [])
-    origen = "copas_activas" if r.get("uso_respaldo") or str(cfg.get("modo") or "manual").strip().lower() != "auto" else "formats.php"
+    origen = "copas_activas" if r.get("uso_respaldo") else "formats.php"
     return n_formatos, origen, r
 
 
