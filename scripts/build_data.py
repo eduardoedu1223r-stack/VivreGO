@@ -649,7 +649,7 @@ def limpiar_nombre_ataque(nombre):
         return ATAQUES_ES[limpio]
     if limpio.endswith("+") and limpio[:-1].strip() in ATAQUES_ES:
         return ATAQUES_ES[limpio[:-1].strip()] + "+"
-    if "_" in limpio or (limpio.islower() and len(limpio) > 2):
+    if "_" in limpio or ((limpio.islower() or limpio.isupper()) and len(limpio) > 2):
         partes = re.sub(r"[_\-]+", " ", limpio).split()
         candidato = " ".join(p.capitalize() for p in partes)
         if candidato in ATAQUES_ES:
