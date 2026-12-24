@@ -191,6 +191,15 @@
     "revisado_el": "2026-12-17",
     "pokemon": [
       "Chingling"
+    ],
+    "recursos": [
+      "Incubadoras (si buscas variocolor o caramelos)",
+      "Espacio libre en huevos antes del inicio",
+      "Trozo Estrella (opcional al eclosionar en bloque)"
+    ],
+    "prioridad_actividades": [
+      "Vacía espacios de huevo antes de las 11:00 para recoger solo huevos del evento.",
+      "Completa las tareas de investigación temporal del evento antes de que termine."
     ]
   },
   {
@@ -225,7 +234,15 @@
     "bonos": [],
     "estado": "provisional",
     "revisado_el": "2026-12-23",
-    "fuente_url": null
+    "fuente_url": null,
+    "recursos": [
+      "Poké Balls y Bayas Pinia para farmear caramelos",
+      "Polvos Estelares y Trozos Estrella si hay bonos de captura o eclosión"
+    ],
+    "prioridad_actividades": [
+      "Prioriza los spawns y tareas que coincidan con tus objetivos de Liga Súper/Ultra.",
+      "Revisa la lista oficial de bonificaciones en la fuente antes de gastar objetos premium."
+    ]
   },
   {
     "titulo": "Liga Combates GO: Mega Edition",
@@ -239,7 +256,15 @@
     "bonos": [],
     "estado": "provisional",
     "revisado_el": "2026-12-23",
-    "fuente_url": null
+    "fuente_url": null,
+    "recursos": [
+      "Megaenergía y Polvos Estelares para preparar tus Mega Evoluciones",
+      "Caramelos XL y MT cargadas si vas a ajustar ataques"
+    ],
+    "prioridad_actividades": [
+      "Consulta la copa Mega en el Analizador de Equipos de VivreGO antes de jugar tus sets.",
+      "Aprovecha el formato para testear tríos alrededor de tu Mega mejor armada."
+    ]
   },
   {
     "titulo": "Mega Falinks en incursiones",
@@ -278,7 +303,15 @@
     "fuente": "Pokémon GO Live",
     "fuente_secundaria_url": null,
     "ultima_revision": "2026-12-17",
-    "revisado_el": "2026-12-17"
+    "revisado_el": "2026-12-17",
+    "recursos": [
+      "Pases de incursión y pases remotos",
+      "Caramelos Raros y Bayas Frambu Dorada"
+    ],
+    "prioridad_actividades": [
+      "Si juegas Liga Master, prioriza Landorus (Forma Tótem) para caramelos XL y buenos IVs.",
+      "Prepara counters de Hielo y Roca antes de las 18:00."
+    ]
   },
   {
     "titulo": "Hora destacada: Plusle y Minun",
@@ -316,6 +349,15 @@
     "bonos": [],
     "estado": "provisional",
     "revisado_el": "2026-12-23",
-    "fuente_url": null
+    "fuente_url": null,
+    "recursos": [
+      "Mega Evolución de tipo Planta activa para ganar caramelos extra",
+      "Bayas Pinia, Poké Balls y espacio en la caja Pokémon",
+      "Trozo Estrella / Huevo Suerte según el bono oficial confirmado"
+    ],
+    "prioridad_actividades": [
+      "Evoluciona a Sceptile dentro de la ventana del evento para no gastar MT Élite en su ataque exclusivo.",
+      "Separa ejemplares con IVs bajos de Ataque para Liga Súper/Ultra y usa la Calculadora de IV de VivreGO."
+    ]
   }
 ]
