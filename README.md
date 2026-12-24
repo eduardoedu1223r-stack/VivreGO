@@ -1,14 +1,40 @@
 # VivreGO
 
-Herramienta estática en español para Pokémon GO: calendario de eventos, calculadora de rango IV PvP, analizador de equipo, calculadora de tipos y rankings PvP.
+Aplicación web estática en español para **Pokémon GO PvP**: rankings, herramientas de preparación, guías editoriales y seguimiento de eventos.
+
+Demo pública: https://vivrego.eduardoedu1223r.workers.dev
+
+## Funcionalidades
+
+- **Rankings PvP:** Liga Súper (1500 PC), Liga Ultra (2500 PC), Liga Master (sin límite) y copas temáticas activas.
+- **Calculadora IV y costes:** rango exacto (#1 a #4096), nivel y costes de Polvos, Caramelos y Caramelos XL.
+- **Analizador de equipos:** cobertura ofensiva, debilidades compartidas y alternativas para el trío.
+- **Calculadora de tipos:** multiplicadores, resistencias y mejores especies PvP por combinación de tipos.
+- **Comparador A vs. B:** comparación lado a lado de estadísticas, costes, roles y cruces 1v1.
+- **Planificador de inversión:** organización de Pokémon objetivo y priorización de Polvos/Caramelos (`/analizador-equipos/?abrir=eq-invest-planner`).
+- **Simulador de energía:** práctica de ataques rápidos, acumulación de energía y conteo de cargados (`/analizador-equipos/?abrir=eq-energy-sim`).
+- **Buscador global:** acceso rápido a Pokémon y ataques desde la barra superior.
+- **Fichas individuales:** páginas de Pokémon y base/fichas de movimientos (daño, energía, turnos y eficiencia DPT/EPT/DPE).
+- **Cambios del meta:** subidas, bajadas y ajustes frente a la referencia anterior.
+- **Calendario de eventos:** fechas, horas destacadas, incursiones y eventos confirmados o provisionales.
+- **Guías y glosario PvP:** guías en español (`/guias/`) y glosario interactivo (27 términos en 4 categorías) con búsqueda y filtrado.
 
 ## Arquitectura
 
-- `scripts/template.html`: plantilla autocontenida (HTML, CSS y JS vanilla).
-- `scripts/build_data.py`: compila `datos_pvpoke/` y `config/` (`config.json`, `eventos.json`) hacia `dist/` (`index.html`, `copa-*/index.html`, `data/*.json`, `sitemap.xml`, `robots.txt`).
-- `scripts/validar.py`: validador de fuentes, datos de PvPoke, metadatos de frescura (`metadatos_pvpoke.json`) y salida `dist/`.
-- `scripts/actualizar_eventos_borrador.py`: consulta fuentes públicas de eventos y genera un borrador para revisión manual sin sobrescribir `config/eventos.json`.
-- `tests/test_calculadora_iv.mjs`: suite de pruebas de la Calculadora IV usando módulos nativos de Node.js.
+- `scripts/template.html`: plantilla HTML base de la aplicación.
+- `scripts/styles/`: módulos CSS compilados con hash en `dist/assets/app.<hash>.css`.
+- `scripts/js/`: módulos JS compilados con hash en `dist/assets/app.<hash>.js`.
+- `config/`: fuentes editables del sitio:
+  - `config.json`: configuración general y ligas.
+  - `eventos.json`: calendario de eventos.
+  - `guias.json`: contenido de las guías PvP.
+  - `glosario.json`: fuente única de los términos del glosario (inyectada automáticamente en `app.<hash>.js` al compilar).
+  - `equipos_destacados.json` y `snapshot_meta.json`: referencias de equipos y cambios de meta.
+- `scripts/build_data.py`: compila `datos_pvpoke/` y `config/` hacia `dist/` (HTML estático, `data/*.json`, `assets/app.<hash>.{css,js}`, `sitemap.xml` y `robots.txt`).
+- `scripts/validar.py`: valida fuentes, datos de PvPoke, frescura (`metadatos_pvpoke.json`) y salida `dist/`.
+- `scripts/actualizar_eventos_borrador.py`: genera un borrador de eventos desde fuentes públicas sin sobrescribir `config/eventos.json`.
+- `tests/*.mjs`: suite de pruebas unitarias con `node:test`.
+- `e2e/smoke.spec.mjs`: pruebas E2E y auditoría de accesibilidad (Playwright + `@axe-core/playwright`).
 
 ## Comandos locales
 
@@ -18,9 +44,4 @@ python scripts/build_data.py
 python scripts/validar.py --check-dist
 python scripts/actualizar_eventos_borrador.py
 npm test
-```
-
-## Configuración y despliegue
-
-- `VIVREGO_SITE_URL`: URL base pública usada para `<link rel="canonical">`, `og:url`, `sitemap.xml` y `robots.txt` (por defecto `https://vivrego.eduardoedu1223r.workers.dev`).
-- El workflow `.github/workflows/actualizar.yml` descarga y valida los datos de PvPoke, ejecuta las pruebas, compila `dist/` y publica los cambios en la rama principal para su despliegue en Cloudflare Workers/Assets según `wrangler.jsonc`.
+npm run test:e2e
