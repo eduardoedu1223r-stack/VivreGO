@@ -2678,6 +2678,18 @@ def _verificar_regresion_liga_abierta(ruta_prev, nueva_lista, liga_key, force=Fa
         )
 
 
+def _firma_rapido(mv):
+    if not isinstance(mv, dict):
+        return ""
+    return f"{mv.get('t') or ''}:{mv.get('p') or 0}:{mv.get('g') or 0}:{mv.get('u') or 0}"
+
+
+def _firma_cargado(mv):
+    if not isinstance(mv, dict):
+        return ""
+    return f"{mv.get('t') or ''}:{mv.get('p') or 0}:{mv.get('e') or 0}"
+
+
 def construir_snapshot_meta(ligas_construidas, top_n=150):
     """Construye instantánea compacta (Top 150) para detectar cambios del meta entre compilaciones."""
     formatos = {}
@@ -2697,6 +2709,8 @@ def construir_snapshot_meta(ligas_construidas, top_n=150):
                 "score": sc_gen,
                 "fastMove": f_mv.get("n") or "",
                 "chargedMoves": [cm.get("n") or "" for cm in m_list[:2]],
+                "fastSig": _firma_rapido(f_mv),
+                "chargedSigs": sorted(_firma_cargado(cm) for cm in m_list[:2]),
             })
         formatos[lg_key] = filas
     return {
@@ -2733,6 +2747,8 @@ def comparar_snapshot_meta(prev_snap, ligas_construidas, *, fuente_snapshot=""):
                 "speciesId": it["i"],
                 "fastMove": f_mv.get("n") or "",
                 "chargedMoves": [cm.get("n") or "" for cm in m_list[:2]],
+                "fastSig": _firma_rapido(f_mv),
+                "chargedSigs": sorted(_firma_cargado(cm) for cm in m_list[:2]),
             }
 
         entradas_top100 = []
@@ -2755,10 +2771,17 @@ def comparar_snapshot_meta(prev_snap, ligas_construidas, *, fuente_snapshot=""):
                         "rank": cur_row["rank"],
                         "delta": delta,
                     })
-                if (
-                    prev_row.get("fastMove") != cur_row["fastMove"]
-                    or prev_row.get("chargedMoves") != cur_row["chargedMoves"]
-                ):
+                if "fastSig" in prev_row and "chargedSigs" in prev_row:
+                    cambio_mv = (
+                        prev_row.get("fastSig") != cur_row["fastSig"]
+                        or sorted(prev_row.get("chargedSigs") or []) != cur_row["chargedSigs"]
+                    )
+                else:
+                    cambio_mv = (
+                        prev_row.get("fastMove") != cur_row["fastMove"]
+                        or sorted(prev_row.get("chargedMoves") or []) != sorted(cur_row["chargedMoves"])
+                    )
+                if cambio_mv:
                     cambios_moveset.append({
                         "speciesId": sid,
                         "rank": cur_row["rank"],
