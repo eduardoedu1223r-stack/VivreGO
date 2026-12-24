@@ -655,5 +655,64 @@
     ],
     "fecha_publicacion": "2026-12-18",
     "fecha_actualizacion": "2026-12-18"
+  },
+  {
+    "slug": "como-construir-equipo-equilibrado-vivrego",
+    "titulo": "Cómo construir un equipo equilibrado paso a paso usando VivreGO",
+    "descripcion": "Método práctico y atemporal para armar un equipo equilibrado de 3 Pokémon en Pokémon GO PvP combinando el ranking de liga, la calculadora de tipos y el analizador de equipos.",
+    "resumen": "Aprende a elegir un núcleo de dos Pokémon, asignar roles (Lead, Cambio Seguro y Cerrador) y detectar debilidades compartidas antes de gastar polvo estelar, usando las herramientas de VivreGO.",
+    "secciones": [
+      {
+        "subtitulo": "Paso 1: Identifica las amenazas principales de la liga",
+        "parrafos": [
+          "Tener tres Pokémon en los primeros puestos del ranking no garantiza un buen equipo: si comparten la misma debilidad o necesitan escudos al mismo tiempo, perderás contra tríos mejor estructurados.",
+          "Antes de elegir tu equipo, entra en el ranking de tu formato (por ejemplo, Liga Súper) y revisa los primeros 10 a 20 puestos. Anota qué tipos se repiten más y qué clase de daño abunda. No necesitas ganarle a toda la lista, solo evitar que los 2 o 3 arquetipos más comunes derroten a tu equipo entero sin esfuerzo."
+        ]
+      },
+      {
+        "subtitulo": "Paso 2: Elige un núcleo de dos Pokémon que se cubran entre sí",
+        "parrafos": [
+          "Todo equipo sólido parte de un núcleo (core) de dos Pokémon cuyas debilidades queden cubiertas por el compañero. Usa la Calculadora de Tipos para comprobar los tipos defensivos de la pareja.",
+          "Algunos esquemas atemporales de cobertura son el triángulo Agua + Fuego + Planta, el núcleo Acero + Hada + Tierra (Hada resiste Lucha para cubrir a Acero; Acero resiste Veneno para cubrir a Hada; Tierra cubre a Fuego y Acero) y la combinación Agua/Tierra + Volador (Volador resiste y golpea supereficaz a Planta, la única debilidad de Agua/Tierra).",
+          "La regla práctica no es memorizar nombres que cambien con los parches, sino responder: si mi primer Pokémon pierde un duelo, ¿mi segundo Pokémon resiste el tipo que lo derrotó?"
+        ]
+      },
+      {
+        "subtitulo": "Paso 3: Define el rol de cada pieza (Lead, Cambio Seguro y Cerrador)",
+        "parrafos": [
+          "Con dos Pokémon complementarios, el tercero completa la estructura según la estrategia elegida. En un equipo ABC (equilibrado), los tres cumplen roles y coberturas distintas: Lead (abre con presión consistente), Cambio Seguro (entra si pierdes el duelo inicial para buscar ventaja de cambio o escudo) y Cerrador (aprovecha el cierre con menos escudos en juego).",
+          "En un equipo ABB (cebo), usas un Pokémon A que cubre a dos Pokémon B de rol o tipo parecido. Si el duelo inicial no favorece, sacas a uno de los B para atraer al counter rival; luego A lo elimina y deja el camino libre para el segundo B."
+        ]
+      },
+      {
+        "subtitulo": "Paso 4: Comprueba huecos reales en el Analizador de Equipos",
+        "parrafos": [
+          "Pasa tu trío por el Analizador de Equipos y no te quedes solo con la nota general. Revisa tres puntos: debilidades compartidas (evita que dos o tres compartan debilidad salvo en una ABB intencional), cobertura ofensiva real (ataques cargados que cubran las amenazas del Paso 1) y dependencia de escudos (combina presión rápida con al menos una pieza resistente)."
+        ]
+      },
+      {
+        "subtitulo": "Paso 5: Ajusta antes de gastar polvo estelar",
+        "parrafos": [
+          "Antes de invertir polvo estelar, caramelos o una MT Élite, revisa en el ranking si hay alternativas más baratas que cumplan la misma función de tipo y rol. Comprueba en la Calculadora de Tipos que no pierdas una resistencia clave y haz solo un cambio a la vez en el Analizador de Equipos.",
+          "Evita errores frecuentes como juntar tres Top 10 sin revisar tipos, cambiar todo el equipo tras perder dos combates o ignorar el coste de preparación cuando una opción algo menor pero ya lista te permite aprender el ritmo del equipo."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Rankings y meta de Liga Súper",
+        "href": "/liga-super/"
+      },
+      {
+        "texto": "Calculadora de Tipos",
+        "href": "/calculadora-tipos/"
+      },
+      {
+        "texto": "Analizador de Equipos",
+        "href": "/analizador-equipos/"
+      }
+    ],
+    "fecha_publicacion": "2026-12-24",
+    "fecha_actualizacion": "2026-12-24"
   }
 ]

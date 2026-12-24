@@ -2377,14 +2377,18 @@ def _render_editorial_shell(
   <a href="/" class="logo"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12L19 5" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>VivreGO</a>
   <div class="top-right">
     <nav aria-label="Secciones">
-      <a href="/">Inicio</a>
       <a href="/calendario-eventos/">Calendario</a>
       <a href="/calculadora-iv/">Calculadora IV</a>
       <a href="/analizador-equipos/">Equipo</a>
       <a href="/calculadora-tipos/">Tipos</a>
       <a href="/#ranking">Ranking</a>
-      <a href="/movimientos/"{nav_mov}>Movimientos</a>
-      <a href="/guias/"{nav_guias}>Guías</a>
+      <details class="nav-more">
+        <summary>Más ▾</summary>
+        <div class="nav-more-menu">
+          <a href="/movimientos/"{nav_mov}>Movimientos</a>
+          <a href="/guias/"{nav_guias}>Guías</a>
+        </div>
+      </details>
     </nav>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Cambiar entre tema claro y oscuro"></button>
   </div>

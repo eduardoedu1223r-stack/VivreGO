@@ -726,10 +726,10 @@ main.wrap:has(> #view-inicio:not([hidden])) #page-h1{max-width:none;margin:22px 
 
 
 /* nav-more */
-nav details.nav-more{position:relative;display:inline-block}
-nav details.nav-more>summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;font-weight:600;white-space:nowrap;user-select:none}
+nav details.nav-more{position:relative;display:inline-flex;align-items:center}
+nav details.nav-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin:0;padding:0 6px 2px;border-bottom:2px solid transparent;border-radius:6px;color:var(--ink);font:600 inherit/inherit;white-space:nowrap;user-select:none}
 nav details.nav-more>summary::-webkit-details-marker{display:none}
-nav details.nav-more>summary:hover,nav details.nav-more[open]>summary{background:rgba(148,163,184,.14)}
+nav details.nav-more>summary:hover,nav details.nav-more[open]>summary{color:var(--blue);border-color:var(--blue);background:transparent}
 .nav-more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:160px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--bg2,#0f172a);border:1px solid var(--bd,rgba(148,163,184,.28));border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.38);z-index:80}
 .nav-more-menu a,.nav-more-menu #glosario-fab{display:block;width:100%;box-sizing:border-box;text-align:left;margin:0;padding:8px 12px;border-radius:7px;border:0!important;background:transparent;color:var(--fg,#f8fafc)!important;font-family:inherit;font-size:.92rem!important;font-weight:600!important;line-height:1.3!important;text-decoration:none;cursor:pointer}
 .nav-more-menu a:hover,.nav-more-menu #glosario-fab:hover{background:rgba(148,163,184,.16)}
