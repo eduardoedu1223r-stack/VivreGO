@@ -731,5 +731,5 @@ nav details.nav-more>summary{list-style:none;cursor:pointer;padding:6px 10px;bor
 nav details.nav-more>summary::-webkit-details-marker{display:none}
 nav details.nav-more>summary:hover,nav details.nav-more[open]>summary{background:rgba(148,163,184,.14)}
 .nav-more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:160px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--bg2,#0f172a);border:1px solid var(--bd,rgba(148,163,184,.28));border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.38);z-index:80}
-.nav-more-menu a,.nav-more-menu #glosario-fab{display:block;width:100%;text-align:left;padding:7px 10px;border-radius:7px;border:0!important;background:transparent;color:var(--fg,#f8fafc);font:600 13px/1.25 inherit;text-decoration:none;cursor:pointer}
+.nav-more-menu a,.nav-more-menu #glosario-fab{display:block;width:100%;box-sizing:border-box;text-align:left;margin:0;padding:8px 12px;border-radius:7px;border:0!important;background:transparent;color:var(--fg,#f8fafc)!important;font-family:inherit;font-size:.92rem!important;font-weight:600!important;line-height:1.3!important;text-decoration:none;cursor:pointer}
 .nav-more-menu a:hover,.nav-more-menu #glosario-fab:hover{background:rgba(148,163,184,.16)}
