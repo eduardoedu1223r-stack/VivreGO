@@ -1,5 +1,5 @@
 {
-  "modo": "auto",
+  "modo": "manual",
   "ignorar_copas": [
     "custom",
     "championshipseries",
@@ -15,7 +15,7 @@
   ],
   "rotacion_copas": [],
   "copas_activas": [
-    "mega_2500",
+    "mega_10000",
     "holiday"
   ]
 }
