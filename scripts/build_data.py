@@ -3281,6 +3281,45 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         guias = []
     _escribir_paginas_guias(out_dist, guias, css_name, ts, licencia, site_url=site_url, meta_teams=meta_teams)
 
+    equipos_dir = out_dist / "equipos"
+    equipos_dir.mkdir(parents=True, exist_ok=True)
+    from equipos_view import render_equipos_page
+    _eq_cfg = Path(cfg_path).resolve().parent / "equipos_destacados.json"
+    _eq_list = leer_json(_eq_cfg, reportar_error=True) if _eq_cfg.exists() else []
+    equipos_body = render_equipos_page(
+        _eq_list if isinstance(_eq_list, list) else [],
+        meta_teams,
+        FORMATOS_ES,
+        extra_leagues_meta,
+        nombre_especie,
+        limpiar_nombre_ataque,
+        ts=ts,
+    )
+    equipos_url = f"{site_url}/equipos/"
+    equipos_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": f"{site_url}/"},
+            {"@type": "ListItem", "position": 2, "name": "Equipos recomendados", "item": equipos_url},
+        ],
+    }
+    (equipos_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Equipos PvP recomendados en Pokémon GO — VivreGO",
+            desc="Tríos ABC y ABB recomendados para Liga Súper, Ultra, Master y copas temáticas con roles, costes y alternativas económicas.",
+            canonical_url=equipos_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=equipos_ld,
+            body_html=equipos_body,
+            ts=ts,
+            licencia=licencia,
+            site_url=site_url,
+        ),
+        encoding="utf-8",
+    )
+
+
     cambios_dir = out_dist / "cambios-temporada"
     cambios_dir.mkdir(parents=True, exist_ok=True)
     from cambios_view import render_cambios_temporada
@@ -3392,6 +3431,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         + [f"{site_url}/guias/"]
         + [f"{site_url}/movimientos/"]
         + [f"{site_url}/cambios-temporada/"]
+        + [f"{site_url}/equipos/"]
         + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
         + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
         + [f"{site_url}/pokemon/{sid}/" for sid in pokemon_slugs]
