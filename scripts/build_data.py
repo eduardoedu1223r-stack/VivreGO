@@ -3326,7 +3326,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
     _eq_cfg = Path(cfg_path).resolve().parent / "equipos_destacados.json"
     _eq_list = leer_json(_eq_cfg, reportar_error=True) if _eq_cfg.exists() else []
     equipos_body = render_equipos_page(
-        _eq_list if isinstance(_eq_list, list) else [],
+        _eq_list if isinstance(_eq_list, list, valid_slugs=set(pokemon_slugs)) else [],
         meta_teams,
         FORMATOS_ES,
         extra_leagues_meta,

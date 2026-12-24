@@ -10,7 +10,7 @@ def _league_label(lg_k, formatos_es, extra_leagues_meta):
     raw = formatos_es.get(lg_k) or (extra_leagues_meta or {}).get(lg_k, {}).get("label") or lg_k
     return str(raw).split(" (")[0]
 
-def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque):
+def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque, valid_slugs=None):
     lg_k = str(eq.get("liga") or "super")
     lg_group = lg_k if lg_k in ("super", "ultra", "master") else "copas"
     lg_l = _league_label(lg_k, formatos_es, extra_leagues_meta)
@@ -47,7 +47,7 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
         pk_cols.append(
             f'<div class="eq-slot">'
             f'<div class="eq-role">{_h(rol)}</div>'
-            f'<a href="/pokemon/{_h(bsid)}/" class="eq-pname">{_h(pname)}</a>'
+            (f'<a href="/pokemon/{_h(bsid)}/" class="eq-pname">{_h(pname)}</a>' if (valid_slugs is None or bsid in valid_slugs) else f'<span class="eq-pname">{_h(pname)}</span>')
             + (f'<div class="eq-moves">{_h(mv_txt)}</div>' if mv_txt else "")
             + '</div>'
         )
@@ -87,13 +87,14 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
         + '</article>'
     )
 
-def render_equipos_page(equipos_dest, meta_teams, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque, ts=""):
+def render_equipos_page(equipos_dest, meta_teams, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque, ts="", valid_slugs=None):
     curados = [e for e in (equipos_dest or []) if isinstance(e, dict) and len(e.get("pokemon") or []) == 3]
     principales = [e for e in curados if str(e.get("liga") or "") in ("super", "ultra", "master")]
     copas = [e for e in curados if str(e.get("liga") or "") not in ("super", "ultra", "master")]
 
-    main_cards = "".join(_render_curated_card(e, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque) for e in principales)
-    cup_cards = "".join(_render_curated_card(e, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque) for e in copas)
+    valid_set = set(valid_slugs) if valid_slugs is not None else None
+    main_cards = "".join(_render_curated_card(e, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque, valid_set) for e in principales)
+    cup_cards = "".join(_render_curated_card(e, formatos_es, extra_leagues_meta, nombre_especie, limpiar_nombre_ataque, valid_set) for e in copas)
 
     meta_cards = []
     if isinstance(meta_teams, dict):
@@ -104,7 +105,7 @@ def render_equipos_page(equipos_dest, meta_teams, formatos_es, extra_leagues_met
                 if len(ids) != 3:
                     continue
                 chips = "".join(
-                    f'<a href="/pokemon/{_h(_base_sid(i))}/" class="pk-tchip" style="text-decoration:none">{_h(nombre_especie(i, i))}</a>'
+                    (f'<a href="/pokemon/{_h(_base_sid(i))}/" class="pk-tchip" style="text-decoration:none">{_h(nombre_especie(i, i))}</a>' if (valid_set is None or _base_sid(i) in valid_set) else f'<span class="pk-tchip">{_h(nombre_especie(i, i))}</span>')
                     for i in ids
                 )
                 meta_cards.append(
