@@ -59,16 +59,24 @@ def render_ficha_pokemon(sid, pk_gm, nombre_es, tipos_pk, ba, bd, bh, coste_txt,
     all_ap = sorted(ap_list, key=lambda x: (x[1], x[0]))
     sh_sorted = sorted(shadow_list, key=lambda x: (x[2], x[1]))
     sh_sid = sh_sorted[0][0] if sh_sorted else ""
-    top_badges = []
+    sh_by_lg = {}
+    for _, sh_lg, sh_rk, sh_it in sh_sorted:
+        if sh_lg not in sh_by_lg or sh_rk < sh_by_lg[sh_lg][0]:
+            sh_by_lg[sh_lg] = (sh_rk, sh_it)
+    top_badges, shown_lgs = [], set()
     for lg_k, rk, it in all_ap[:2]:
+        shown_lgs.add(lg_k)
         lg_n = FORMATOS_ES.get(lg_k) or extra_leagues_meta.get(lg_k, {}).get("label") or lg_k
         sc_g = (it.get("sc") or {}).get("general")
         sc_s = f' ({str(sc_g).replace(".", ",")})' if sc_g is not None else ""
-        top_badges.append(f'<span class="pk-rank-chip">★ Top #{rk} en {h(lg_n.split(" (")[0])}{h(sc_s)}</span>')
-    if not top_badges and sh_sorted:
+        sh_s = f' · Osc. #{sh_by_lg[lg_k][0]}' if lg_k in sh_by_lg else ""
+        top_badges.append(f'<span class="pk-rank-chip">★ Top #{rk}{sh_s} en {h(lg_n.split(" (")[0])}{h(sc_s)}</span>')
+    if sh_sorted and sh_sorted[0][1] not in shown_lgs:
         _, lg_k, rk, it = sh_sorted[0]
         lg_n = FORMATOS_ES.get(lg_k) or extra_leagues_meta.get(lg_k, {}).get("label") or lg_k
-        top_badges.append(f'<span class="pk-rank-chip">★ Top #{rk} Oscuro en {h(lg_n.split(" (")[0])}</span>')
+        sc_g = (it.get("sc") or {}).get("general")
+        sc_s = f' ({str(sc_g).replace(".", ",")})' if sc_g is not None else ""
+        top_badges.append(f'<span class="pk-rank-chip">★ Top #{rk} Oscuro en {h(lg_n.split(" (")[0])}{h(sc_s)}</span>')
 
     iv_rows = []
     for cap_lbl, sub_lbl, cap_val in (("Copa Chica", "500 PC", 500), ("Liga Súper", "1500 PC", 1500), ("Liga Ultra", "2500 PC", 2500), ("Liga Master", "Nivel 50", 10000)):
