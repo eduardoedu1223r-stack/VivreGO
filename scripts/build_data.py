@@ -3478,10 +3478,28 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         + [f"{site_url}/pokemon/{sid}/" for sid in pokemon_slugs]
         + [f"{site_url}/movimientos/{mslug}/" for mslug in movimientos_slugs]
     )
+    sitemap_lastmods = {}
+    guias_dates = []
+    for g in guias:
+        if not isinstance(g, dict) or not g.get("slug"):
+            continue
+        lm = str(g.get("fecha_actualizacion") or g.get("fecha_publicacion") or "").strip()[:10]
+        if len(lm) == 10 and lm[4] == "-" and lm[7] == "-":
+            sitemap_lastmods[f"{site_url}/guias/{g['slug']}/"] = lm
+            guias_dates.append(lm)
+    if guias_dates:
+        sitemap_lastmods[f"{site_url}/guias/"] = max(guias_dates)
+
+    def _sitemap_entry(u: str) -> str:
+        lm = sitemap_lastmods.get(u)
+        if lm:
+            return f"  <url><loc>{h(u)}</loc><lastmod>{h(lm)}</lastmod></url>\n"
+        return f"  <url><loc>{h(u)}</loc></url>\n"
+
     sitemap_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{h(u)}</loc></url>\n" for u in urls_sitemap)
+        + "".join(_sitemap_entry(u) for u in urls_sitemap)
         + "</urlset>\n"
     )
     (out_dist / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
