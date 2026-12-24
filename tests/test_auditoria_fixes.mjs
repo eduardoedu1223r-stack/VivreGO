@@ -1486,14 +1486,12 @@ test("Buscador global: lazy loading sin fetch al inicio y navegación al enfocar
   assert.equal(navigatedTo, "/movimientos/hydro-cannon/");
 });
 
-test("Portada (#view-inicio): panel resumen muestra ligas activas, novedades del meta y próximos eventos", async () => {
+test("Portada (#view-inicio): panel resumen compacto muestra novedades del meta (Opción B)", async () => {
   const rkSrc = fs.readFileSync(path.join(ROOT, "scripts", "js", "02-rankings.js"), "utf8");
   const nodes = {
     "home-rankings": { innerHTML: "" },
     "home-summary": { hidden: false },
-    "home-sum-leagues-body": { innerHTML: "" },
     "home-sum-meta-body": { innerHTML: "" },
-    "home-sum-events-body": { innerHTML: "" },
   };
   const sandbox = {
     Math, Number, String, Array, Object, Boolean, Date, Set, Map, JSON, RegExp, Promise,
@@ -1520,9 +1518,7 @@ test("Portada (#view-inicio): panel resumen muestra ligas activas, novedades del
   vm.runInContext(`${rkSrc}\nrenderHomeRankings();`, ctx, { filename: "home-summary.js" });
   await new Promise((r) => setTimeout(r, 15));
 
-  assert.match(nodes["home-sum-leagues-body"].innerHTML, /Liga Super/);
   assert.match(nodes["home-sum-meta-body"].innerHTML, /Azumarill/);
-  assert.match(nodes["home-sum-events-body"].innerHTML, /Día de la Comunidad/);
 });
 
 test("Fichas de Pokémon: .pk-tchip con i aria-hidden bien formado y CSS con background (3.2)", () => {

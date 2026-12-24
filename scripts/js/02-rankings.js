@@ -92,7 +92,7 @@ function renderHomeRankings(){
     const info=LEAGUES[k]||{label:k,desc:"Clasificación y ataques recomendados."};
     const badge=info.isCup?' <span class="tag ok" style="font-size:.75rem;vertical-align:middle">Copa activa</span>':"";
     const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`#ranking-${k}`;
-    return `<a href="${esc(resolveSiteHref(href))}" class="card-link"><h3>${esc(info.label)} <span style="white-space:nowrap">${badge?badge.trim()+" ":""}→</span></h3><p>${esc(info.desc)}</p></a>`;
+    return `<a href="${esc(resolveSiteHref(href))}" class="card-link"><h3>${esc(info.label)} →</h3>${badge?`<div style="margin:2px 0 6px">${badge.trim()}</div>`:""}<p>${esc(info.desc)}</p></a>`;
   });
   $("home-rankings").innerHTML=cards.join("");
   if($("home-summary"))renderHomeSummary();
@@ -101,38 +101,6 @@ function renderHomeRankings(){
 async function renderHomeSummary(){
   const root=$("home-summary");
   if(!root)return;
-  const lgBody=$("home-sum-leagues-body");
-  if(lgBody){
-    const{main,activeCups}=getGroupedLeagueKeys();
-    const activeAll=main.concat(activeCups);
-    lgBody.innerHTML=`<ul class="home-sum-list">${activeAll.map(k=>{
-      const info=LEAGUES[k]||{label:k};
-      const href=k==="super"?"/liga-super/":k==="ultra"?"/liga-ultra/":k==="master"?"/liga-master/":`/copa-${k}/`;
-      const badge=info.isCup?' <span class="tag ok" style="font-size:.7rem">Copa activa</span>':"";
-      return `<li><a href="${esc(resolveSiteHref(href))}">${esc(info.label)}</a>${badge}</li>`;
-    }).join("")}</ul>`;
-  }
-
-  const evBody=$("home-sum-events-body");
-  if(evBody){
-    const list=Array.isArray(EVENTS)?EVENTS:[];
-    if(!list.length){
-      evBody.innerHTML=typeof EVENTS_STATE!=="undefined"&&EVENTS_STATE==="error"
-        ?'<p class="mu" style="margin:0">No se pudieron cargar los eventos.</p>'
-        :'<p class="mu" style="margin:0">Sin eventos próximos cargados.</p>';
-    }else{
-      const now=Date.now();
-      const activeOrFuture=list
-        .map(ev=>({ev,t:Date.parse(ev.inicio||"")||0}))
-        .filter(x=>!x.ev.fin||Date.parse(x.ev.fin)>=now)
-        .sort((a,b)=>a.t-b.t);
-      const futureOnly=activeOrFuture.filter(x=>x.t>=now-3600000);
-      const upcoming=(futureOnly.length>=3?futureOnly:activeOrFuture).slice(0,3);
-      const shown=upcoming.length?upcoming:list.slice(0,3).map(ev=>({ev}));
-      evBody.innerHTML=`<ul class="home-sum-list">${shown.map(({ev})=>`<li><strong>${esc(ev.titulo||"Evento")}</strong>${ev.inicio?` <span class="mu">(${esc(String(ev.inicio).slice(0,10))})</span>`:""}</li>`).join("")}</ul>`;
-    }
-  }
-
   if(!$("home-gbl-week")&&typeof document!=="undefined"&&typeof document.createElement==="function"&&typeof root.appendChild==="function"){
     const {main,activeCups}=getGroupedLeagueKeys();
     const focusLg=activeCups[0]||main[0]||"super";
