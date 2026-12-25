@@ -1171,12 +1171,12 @@ def _validar_enlaces_profundidad2(html_txt, etiqueta, page_dir, dist_dir, errs):
                 errs.append(f"{etiqueta}: recurso relativo inexistente ({val!r}).")
 
 
-def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
+def validar_dist(dist_dir=DIST_DIR, lista_errores=None, lista_avisos=None):
     """Verificación post-build sobre dist/:
     1. La cantidad (y claves) de dist/data/liga_*.json coincide con EXTRA_LEAGUES en dist/index.html.
     2. Ningún archivo dist/copa-*/index.html tiene el contenedor <div id="grid"></div> vacío.
     """
-    errs, _ = _resolver_destino_listas(lista_errores, None)
+    errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
     dist_dir = Path(dist_dir)
     if not dist_dir.is_dir():
         errs.append(f"dist/: no existe la carpeta de salida ({dist_dir}). Ejecuta build_data.py primero.")
@@ -1278,6 +1278,30 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None):
         dex_dist = cargar_json(ruta_dex_dist, "dist/data/dex.json", lista_errores=errs)
         if isinstance(dex_dist, list):
             dex_ids = {row[0] for row in dex_dist if isinstance(row, list) and row and isinstance(row[0], str)}
+            incompletas = []
+            for idx_fila, row in enumerate(dex_dist, 1):
+                if not isinstance(row, list) or len(row) < 7:
+                    incompletas.append((f"#{idx_fila}", ["estructura"]))
+                    continue
+                sid = row[0] if isinstance(row[0], str) and row[0].strip() else f"#{idx_fila}"
+                faltan = []
+                tipos = row[6]
+                if not isinstance(tipos, list) or not [t for t in tipos if isinstance(t, str) and t.strip()]:
+                    faltan.append("tipo")
+                stats = row[2:5]
+                if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in stats):
+                    faltan.append("stats")
+                ataques = row[5] if len(row) > 5 and isinstance(row[5], list) else []
+                fast_ok = len(ataques) > 0 and isinstance(ataques[0], list) and any(ataques[0])
+                charged_ok = len(ataques) > 1 and isinstance(ataques[1], list) and any(ataques[1])
+                if not (fast_ok or charged_ok):
+                    faltan.append("ataques")
+                if faltan:
+                    incompletas.append((sid, faltan))
+            if incompletas:
+                muestra = ", ".join(f"{sid} ({'/'.join(f)})" for sid, f in incompletas[:10])
+                extra = f" (+{len(incompletas) - 10} más)" if len(incompletas) > 10 else ""
+                avs.append(f"dist/data/dex.json: {len(incompletas)} ficha(s) incompleta(s): {muestra}{extra}.")
 
     ruta_moves_meta_dist = data_dir / "moves_meta.json"
     moves_meta_ids = set()
@@ -1648,7 +1672,7 @@ def main():
 
     if not pos_args and check_dist:
         modo = "dist"
-        validar_dist(DIST_DIR, lista_errores=errs)
+        validar_dist(DIST_DIR, lista_errores=errs, lista_avisos=avs)
     else:
         modo = pos_args[0] if pos_args else "fuentes"
         if modo == "escribir-metadatos":
@@ -1705,7 +1729,7 @@ def main():
             errs.append(f"Modo desconocido: {modo}")
 
         if check_dist:
-            validar_dist(DIST_DIR, lista_errores=errs)
+            validar_dist(DIST_DIR, lista_errores=errs, lista_avisos=avs)
 
     for a in avs:
         print(f"::warning::{a}")

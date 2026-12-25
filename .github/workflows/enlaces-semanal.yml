@@ -1,0 +1,21 @@
+name: Verificar enlaces externos (semanal)
+
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+jobs:
+  enlaces:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comprobar enlaces en config/
+        continue-on-error: true
+        run: python scripts/verificar_enlaces.py
