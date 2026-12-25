@@ -2379,7 +2379,8 @@ def _render_editorial_shell(
     <nav aria-label="Secciones">
       <a href="/calendario-eventos/">Calendario</a>
       <a href="/calculadora-iv/">Calculadora IV</a>
-      <a href="/analizador-equipos/">Equipo</a>
+      <a href="/analizador-equipos/">Analizador</a>
+      <a href="/equipos/">Equipos</a>
       <a href="/calculadora-tipos/">Tipos</a>
       <a href="/#ranking">Ranking</a>
       <details class="nav-more">
