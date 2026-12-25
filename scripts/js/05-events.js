@@ -163,10 +163,10 @@ function openEventModal(idx){
   const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!resourcesList.length&&!priorityList.length&&!bonosList.length&&!ticketList.length)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
-  const revTxt=formatRevisionDate(ev.ultima_revision);
+  const revTxt=formatRevisionDate(ev.ultima_revision||ev.revisado_el);
   const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
-  const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():"Pokémon GO Live";
-  const fuenteInfoHtml=`<p class="mu evm-rev">Fuente: <strong>${esc(fuenteNombre)}</strong></p>`;
+  const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():(eventEstado(ev)==="confirmado"?"Pokémon GO Live":"Pendiente de confirmación oficial");
+  const fuenteInfoHtml=eventEstado(ev)==="confirmado"?`<p class="mu evm-rev">Fuente: <strong>${esc(fuenteNombre)}</strong></p>`:`<p class="mu evm-rev ev-warn-prov">⚠ <strong>${esc(fuenteNombre)}</strong> - Los datos y recompensas pueden cambiar hasta el anuncio oficial.</p>`;
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
   const modalContent=$("evm-content");
   modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${fuenteInfoHtml}${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
