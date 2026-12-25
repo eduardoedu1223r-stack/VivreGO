@@ -18,8 +18,6 @@ Demo pública: https://vivrego.eduardoedu1223r.workers.dev
 - **Cambios del meta:** subidas, bajadas y ajustes frente a la referencia anterior.
 - **Calendario de eventos:** fechas, horas destacadas, incursiones y eventos confirmados o provisionales.
 - **Equipos recomendados:** tríos ABC y ABB por liga y copa (`/equipos/`) con roles, amenazas, costes, alternativas económicas y plan de juego.
-- **Equipos recomendados:** tríos ABC y ABB por liga y copa (`/equipos/`) con roles, amenazas, costes, alternativas económicas y plan de juego.
-- **Equipos recomendados:** tríos ABC y ABB por liga y copa (`/equipos/`) con roles, amenazas, costes, alternativas económicas y plan de juego.
 - **Guías y glosario PvP:** guías en español (`/guias/`) y glosario interactivo (27 términos en 4 categorías) con búsqueda y filtrado.
 
 ## Arquitectura
@@ -33,8 +31,6 @@ Demo pública: https://vivrego.eduardoedu1223r.workers.dev
   - `guias.json`: contenido de las guías PvP.
   - `glosario.json`: fuente única de los términos del glosario (inyectada automáticamente en `app.<hash>.js` al compilar).
   - `equipos_destacados.json` y `snapshot_meta.json`: referencias de equipos y cambios de meta.
-- `scripts/equipos_view.py`: renderiza las fichas editoriales de `/equipos/` desde `config/equipos_destacados.json`.
-- `scripts/equipos_view.py`: renderiza las fichas editoriales de `/equipos/` desde `config/equipos_destacados.json`.
 - `scripts/equipos_view.py`: renderiza las fichas editoriales de `/equipos/` desde `config/equipos_destacados.json`.
 - `scripts/build_data.py`: compila `datos_pvpoke/` y `config/` hacia `dist/` (HTML estático, `data/*.json`, `assets/app.<hash>.{css,js}`, `sitemap.xml` y `robots.txt`).
 - `scripts/validar.py`: valida fuentes, datos de PvPoke, frescura (`metadatos_pvpoke.json`) y salida `dist/`.

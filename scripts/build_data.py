@@ -3300,6 +3300,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         .replace("__CANONICAL_URL__", h(home_url))
         .replace("__SSR_GRID__", '<p class="mu">Selecciona una liga para cargar el ranking.</p>')
     )
+    _rg=Path(cfg_path).resolve().parent/"guias.json"
+    _gs=leer_json(_rg,reportar_error=False) if _rg.exists() else []
+    index_html=index_html.replace("__GUIAS_COUNT__", str(len(_gs) if isinstance(_gs,list) else 0))
     (out_dist / "index.html").write_text(index_html, encoding="utf-8")
 
     for tool_info in PAGINAS_HERRAMIENTAS:
