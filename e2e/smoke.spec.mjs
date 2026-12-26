@@ -2,6 +2,20 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.describe("VivreGO E2E Smoke & Accessibility", () => {
+  let jsErrors = [];
+
+  test.beforeEach(({ page }) => {
+    jsErrors = [];
+    page.on("pageerror", (err) => jsErrors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") jsErrors.push(`console.error: ${msg.text()}`);
+    });
+  });
+
+  test.afterEach(() => {
+    expect(jsErrors, `Errores JS en navegador: ${jsErrors.join(" | ")}`).toEqual([]);
+  });
+
   test("Portada, acceso a /liga-super/ y cambio de formato", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("home-summary")).toBeVisible();
@@ -10,6 +24,13 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
     await expect(page.locator("#grid .row").first()).toBeVisible();
     await page.selectOption("#rfmt", "ultra");
     await expect(page.locator("#rk-desc")).toContainText("2500");
+  });
+
+  test("Equipos recomendados carga y filtra por liga", async ({ page }) => {
+    await page.goto("/equipos/");
+    await expect(page.locator("h1")).toContainText("Equipos PvP recomendados");
+    await expect(page.locator('[role="group"]')).toBeVisible();
+    await expect(page.locator(".eq-card, article").first()).toBeVisible();
   });
 
   test("Calendario de eventos y catálogo de movimientos", async ({ page }) => {
@@ -65,7 +86,13 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
   });
 
   test("Auditoría de accesibilidad (axe): bloquea critical/serious y registra moderate", async ({ page }, testInfo) => {
-    const rutas = ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/", "/pokemon/azumarill/"];
+    test.setTimeout(120_000);
+    const rutas = [
+      "/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/",
+      "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/",
+      "/movimientos/hydro-cannon/", "/cambios-temporada/", "/guias/",
+      "/equipos/", "/pokemon/azumarill/",
+    ];
     const moderadas = [];
     for (const route of rutas) {
       await page.goto(route);
@@ -74,14 +101,14 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
       expect(bad, `Violaciones axe en ${route}: ${JSON.stringify(bad)}`).toEqual([]);
       for (const v of results.violations.filter((item) => item.impact === "moderate")) {
         moderadas.push({
-  project: testInfo.project.name,
-  route,
-  id: v.id,
-  nodes: v.nodes.length,
-  help: v.help,
-  targets: v.nodes.map((n) => n.target),
-  html: v.nodes.map((n) => n.html.slice(0, 120)),
-});
+          project: testInfo.project.name,
+          route,
+          id: v.id,
+          nodes: v.nodes.length,
+          help: v.help,
+          targets: v.nodes.map((n) => n.target),
+          html: v.nodes.map((n) => n.html.slice(0, 120)),
+        });
       }
     }
     if (moderadas.length > 0) {
@@ -121,7 +148,13 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
   });
 
   test("Sin desbordamiento horizontal y tablas contenidas en escritorio y móvil", async ({ page }, testInfo) => {
-    const rutas = ["/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/", "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/", "/cambios-temporada/", "/guias/", "/pokemon/azumarill/"];
+    test.setTimeout(60_000);
+    const rutas = [
+      "/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/",
+      "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/",
+      "/movimientos/hydro-cannon/", "/cambios-temporada/", "/guias/",
+      "/equipos/", "/pokemon/azumarill/",
+    ];
     for (const route of rutas) {
       await page.goto(route);
       const metrics = await page.evaluate(() => {

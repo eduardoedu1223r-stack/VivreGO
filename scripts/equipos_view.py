@@ -119,7 +119,7 @@ def render_equipos_page(equipos_dest, meta_teams, formatos_es, extra_leagues_met
 .eq-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:14px 0 18px}
 .eq-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .eq-tab{border:1px solid var(--line,#2c3e58);background:transparent;color:inherit;padding:7px 12px;border-radius:999px;font-size:.84rem;font-weight:600;cursor:pointer}
-.eq-tab.is-active{background:var(--accent,#3b82f6);border-color:var(--accent,#3b82f6);color:#fff}
+.eq-tab.is-active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .eq-search{min-width:210px;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#2c3e58);background:var(--bg2,rgba(255,255,255,.04));color:inherit;font-size:.85rem}
 .eq-list{display:grid;gap:14px}
 .eq-card{margin:0;padding:18px}
@@ -187,7 +187,7 @@ def render_equipos_page(equipos_dest, meta_teams, formatos_es, extra_leagues_met
         f'<p class="card-sub" style="margin-bottom:0">Tríos ABC y ABB para Liga Súper, Ultra, Master y copas temáticas con roles (Lead, cambio seguro y cerrador), alternativas económicas y enlace directo al Analizador{fec_txt}.</p>'
         f'</header>'
         f'<div class="eq-toolbar">'
-        f'<div class="eq-tabs" role="tablist" aria-label="Filtrar equipos por liga">'
+        f'<div class="eq-tabs" role="group" aria-label="Filtrar equipos por liga">'
         f'<button type="button" class="eq-tab is-active" data-eq-tab="all">Todas</button>'
         f'<button type="button" class="eq-tab" data-eq-tab="super">Liga Súper</button>'
         f'<button type="button" class="eq-tab" data-eq-tab="ultra">Liga Ultra</button>'
