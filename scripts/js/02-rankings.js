@@ -752,7 +752,17 @@ function renderCupSummaryPanel(lg){
   if(!box)return;
   const info=LEAGUES[lg];
   const raw=Array.isArray(DATA[lg])?DATA[lg]:[];
-  if(!info||!info.isCup||!raw.length){
+  if(!info||!raw.length){
+    box.hidden=true;
+    box.innerHTML="";
+    return;
+  }
+  const MAIN_GUIDE={
+    super:"Meta más amplio (hasta 1500 PC). Prioriza IV de bajo Ataque y bajo coste en polvos, salvo especies XL.",
+    ultra:"Tope de 2500 PC con mayor peso de resistencia (bulk) y Caramelos XL. Conviene planificar polvos antes de subir.",
+    master:"Sin límite de PC: prioriza IV cercanos a 15/15/15, nivel 50 y alto coste en Caramelos XL de legendarios."
+  };
+  if(!info.isCup&&!MAIN_GUIDE[lg]){
     box.hidden=true;
     box.innerHTML="";
     return;
@@ -763,6 +773,11 @@ function renderCupSummaryPanel(lg){
   const cnt={};
   raw.slice(0,30).forEach(p=>{(Array.isArray(p.t)?p.t:[]).forEach(t=>{cnt[t]=(cnt[t]||0)+1;});});
   const topTipos=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${esc(T_ES[k]||k)} (${v})`).join(", ");
+  if(!info.isCup){
+    box.innerHTML=`<h2 style="margin:0 0 6px;font-size:1.05rem">Guía rápida: ${esc(info.label||lg)}</h2><p class="mu" style="margin:0 0 6px">${esc(MAIN_GUIDE[lg])}</p><p class="mu" style="margin:0 0 6px"><strong>Amenazas Top 5:</strong> ${top5||"\u2014"}</p><p class="mu" style="margin:0 0 10px"><strong>Tipos más frecuentes (Top 30):</strong> ${topTipos||"\u2014"}</p><div style="display:flex;flex-wrap:wrap;gap:6px"><a href="/equipos/" class="btn-sm" style="text-decoration:none">Equipos recomendados \u2192</a><a href="/analizador-equipos/?league=${esc(lg)}" class="btn-sm" style="text-decoration:none">Analizar equipo \u2192</a><a href="/calculadora-iv/" class="btn-sm" style="text-decoration:none">Calculadora IV \u2192</a><a href="/guias/roles-equipo-lead-cambio-seguro-cerrador/" class="btn-sm" style="text-decoration:none">Roles de equipo \u2192</a><a href="/guias/como-construir-equipo-equilibrado-vivrego/" class="btn-sm" style="text-decoration:none">Cómo armar un equipo \u2192</a></div>`;
+    box.hidden=false;
+    return;
+  }
   box.innerHTML=`<h2 style="margin:0 0 6px;font-size:1.05rem">Resumen rápido del meta: ${esc(info.label||lg)}</h2><p class="mu" style="margin:0 0 6px"><strong>Top 5:</strong> ${top5||"—"}</p><p class="mu" style="margin:0 0 6px"><strong>Opciones económicas (sin XL ni Legacy):</strong> ${econ||"—"}</p><p class="mu" style="margin:0 0 10px"><strong>Tipos más frecuentes (Top 30):</strong> ${topTipos||"—"}</p><a href="/analizador-equipos/?league=${esc(lg)}" class="btn-sm" style="text-decoration:none">Analizar equipo en ${esc(info.label||lg)} →</a>`;
   box.hidden=false;
 }
