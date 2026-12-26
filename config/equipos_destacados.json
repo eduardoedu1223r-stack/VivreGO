@@ -104,7 +104,7 @@
   {
     "liga": "super",
     "estructura": "ABC",
-    "perfil": "Principiante / Económico",
+    "perfil": "Económico",
     "titulo": "Trío inicial sin Caramelos XL",
     "descripcion": "Composición accesible de bajo coste y ciclos de energía predecibles, ideal para aprender conteo de básicos y gestión de escudos.",
     "pokemon": [
@@ -257,7 +257,7 @@
   {
     "liga": "ultra",
     "estructura": "ABC",
-    "perfil": "Principiante / Económico",
+    "perfil": "Económico",
     "titulo": "Iniciales Económicos sin XL (Ultra)",
     "descripcion": "Trío clásico de iniciales de 10.000 polvos para competir en Liga Ultra sin invertir Caramelos XL ni legendarios.",
     "pokemon": [

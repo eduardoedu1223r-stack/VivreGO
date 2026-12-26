@@ -77,7 +77,7 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
     return (
         f'<article class="pk-card eq-card" data-eq-group="{_h(lg_group)}" data-eq-q="{_h(search_tokens)}">'
         f'<div class="eq-head">'
-        f'<div><h3 class="eq-title">{_h(titulo)}</h3>'
+        f'<div><h2 class="eq-title">{_h(titulo)}</h2>'
         + (f'<p class="mu eq-desc">{_h(desc)}</p>' if desc else "")
         + f'</div><div class="eq-badges">{"".join(badges)}</div></div>'
         f'<div class="eq-slots">{"".join(pk_cols)}</div>'
