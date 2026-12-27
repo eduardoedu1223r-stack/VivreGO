@@ -274,7 +274,7 @@ function evaluateBentoTypeProfile(mode,t1,t2,goMode=true){
       {key:"sup",title:"Súper Efectivo",multText:goMode?"×1,60":"×2",tagCls:"red",types:[]},
       {key:"neu",title:"Daño Normal",multText:goMode?"×1,00":"×1",tagCls:"",types:[]},
       {key:"res",title:"Poco Efectivo",multText:goMode?"×0,625":"×0,5",tagCls:"ok",types:[]},
-      {key:"imm",title:goMode?"Inmunidad en GO":"Inmunidad (Sin efecto)",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
+      {key:"imm",title:goMode?"Doble resistencia (inmunidad clásica)":"Inmunidad (Sin efecto)",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
     ];
     const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
     TY.forEach(def=>{
@@ -292,7 +292,7 @@ function evaluateBentoTypeProfile(mode,t1,t2,goMode=true){
     {key:"neu",title:"Daño Normal",multText:goMode?"×1,00":"×1",tagCls:"",types:[]},
     {key:"res",title:"Resistencia",multText:goMode?"×0,625":"×0,5",tagCls:"ok",types:[]},
     {key:"dblRes",title:"Doble Resistencia",multText:goMode?"×0,39":"×0,25",tagCls:"ok",types:[]},
-    {key:"imm",title:goMode?"Inmunidad en GO":"Inmunidad",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
+    {key:"imm",title:goMode?"Doble resistencia (inmunidad clásica)":"Inmunidad",multText:goMode?"×0,39":"×0",tagCls:"ok",types:[]}
   ];
   const byKey=Object.fromEntries(groups.map(g=>[g.key,g]));
   TY.forEach(atk=>{
@@ -353,7 +353,7 @@ function buildTacticalTip(combo,goMode){
 function renderBentoMatrix(goMode){
   const wrap=$("tp-matrix-wrap");
   if(!wrap)return;
-  const eff=goMode?1.6:2.0,res=goMode?0.625:0.5,imm=goMode?0.39:0;
+  const eff=goMode?1.6:2.0,res=goMode?0.625:0.5,imm=goMode?0.390625:0;
   const fmtCell=v=>{
     if(v>=1.5)return[goMode?"1,6":"2","tp-mx-wk"];
     if(v===0)return["0","tp-mx-imm"];
