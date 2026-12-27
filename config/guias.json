@@ -714,5 +714,101 @@
     ],
     "fecha_publicacion": "2026-12-24",
     "fecha_actualizacion": "2026-12-24"
+  },
+  {
+    "slug": "timing-optimo-y-energia-sobrante-pvp",
+    "titulo": "Timing óptimo y gestión de energía sobrante en PvP",
+    "descripcion": "Aprende cuándo lanzar tus ataques cargados según la duración de los básicos del rival y cómo gestionar la energía sobrante sin regalar turnos gratis.",
+    "resumen": "Domina la sincronización de turnos (timing) para evitar dar ataques rápidos extra al oponente y aprende cuándo sobrefarmear energía antes de lanzar o cambiar.",
+    "secciones": [
+      {
+        "subtitulo": "La regla base del timing: no regalar turnos gratis",
+        "parrafos": [
+          "Cuando lanzas un ataque cargado, el rival completa el ataque rápido que ya había iniciado. Si tiras en el momento incorrecto, le regalas turnos enteros de energía y daño gratis; si tiras justo en el turno previo al final de su animación, minimizas esa ventaja.",
+          "Por eso el timing no depende del nombre del Pokémon, sino de comparar la duración en turnos de tu básico frente al del rival."
+        ]
+      },
+      {
+        "subtitulo": "Cómo sincronizar básicos según la relación de turnos",
+        "parrafos": [
+          "No memorices cientos de cruces individuales: memoriza estas tres relaciones frecuentes de turnos."
+        ],
+        "lista": [
+          "Básico de 2 turnos vs. 3 turnos: lanza después de 1 o 4 básicos (al final del 2.º o 5.º turno del rival no regalas turno completo).",
+          "Básico de 1 turno vs. 2 o 3 turnos: lanza justo un turno antes de que termine la animación del rival (por ejemplo, tras 1, 3 o 5 básicos contra un rival de 2 turnos).",
+          "Misma duración (2 vs 2 o 3 vs 3): el timing es neutro; aquí importa el conteo, la prioridad (CMP) y decidir si conviene sobrefarmear o atrapar un cargado."
+        ]
+      },
+      {
+        "subtitulo": "Energía sobrante: cuándo sobrefarmear y cuándo tirar",
+        "parrafos": [
+          "Tener energía suficiente para el primer cargado no obliga a pulsarlo. Acumular energía por encima del coste (sobrefarmear) te permite salir del duelo con ventaja para amenazar al siguiente Pokémon rival o forzar un escudo.",
+          "El límite es 100 de energía: si sigues pegando cuando ya estás en el tope, la energía extra se pierde. El error opuesto -tirar en seco cuando podías debilitar al rival con básicos- entrega energía limpia al siguiente Pokémon que entre."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "PvP desde cero: turnos, energía y conteo",
+        "href": "/guias/pvp-desde-cero-turnos-energia-combate/"
+      },
+      {
+        "texto": "Explorar catálogo de movimientos",
+        "href": "/movimientos/"
+      },
+      {
+        "texto": "Probar cruces en el Comparador",
+        "href": "/comparador/"
+      }
+    ],
+    "fecha_publicacion": "2026-12-27",
+    "fecha_actualizacion": "2026-12-27"
+  },
+  {
+    "slug": "como-usar-equipos-anti-meta-pvp",
+    "titulo": "Cómo construir y jugar equipos anti-meta en PvP",
+    "descripcion": "Aprende a detectar qué domina tu rango actual, cómo elegir Pokémon anti-meta con respuestas reales y cuándo conviene volver a un equipo estándar.",
+    "resumen": "Un equipo anti-meta no busca ganar a todo, sino castigar a los Pokémon más repetidos de tu rango sin depender de imitaciones del Top 10.",
+    "secciones": [
+      {
+        "subtitulo": "Qué es un equipo anti-meta (y qué no es)",
+        "parrafos": [
+          "Un equipo anti-meta está diseñado para derrotar con solvencia a las 3 a 5 especies más repetidas de una liga o copa concreta. No significa elegir Pokémon raros al azar: si una pieza pierde contra el resto del campo y no castiga con claridad al meta popular, solo es un equipo débil."
+        ]
+      },
+      {
+        "subtitulo": "Cómo detectar qué Pokémon castigar en tu rango",
+        "parrafos": [
+          "Antes de cambiar de equipo, anota al menos 2 o 3 sets (10-15 combates) y marca qué Pokémon aparecen con más frecuencia en apertura (Lead) y cambio seguro. Las tendencias cambian por rango (por ejemplo, entre rango 20 y rangos más altos) y durante copas temáticas de rotación corta."
+        ],
+        "lista": [
+          "Prioriza respuestas que ganen en 1 y 2 escudos frente a la amenaza principal.",
+          "Evita que todo tu equipo dependa de una sola alineación rígida: si no encuentras al meta esperado, necesitas un plan neutro.",
+          "Revisa siempre si los movimientos recomendados están disponibles sin MT Élite antes de invertir polvos."
+        ]
+      },
+      {
+        "subtitulo": "Cuándo volver a un equipo equilibrado",
+        "parrafos": [
+          "Si tras ajustar el equipo notas que dejaste de ver a las amenazas que buscabas castigar -o pierdes consistentemente contra composiciones poco comunes-, vuelve a un núcleo ABC o ABB estable. El anti-meta rinde más en ventanas concretas de micro-meta, no como solución permanente."
+        ]
+      }
+    ],
+    "enlaces": [
+      {
+        "texto": "Revisar rankings actuales",
+        "href": "/rankings/"
+      },
+      {
+        "texto": "Probar coberturas en el Analizador",
+        "href": "/analizador-equipos/"
+      },
+      {
+        "texto": "Cómo interpretar los rankings PvP",
+        "href": "/guias/como-interpretar-rankings-pvp/"
+      }
+    ],
+    "fecha_publicacion": "2026-12-27",
+    "fecha_actualizacion": "2026-12-27"
   }
 ]
