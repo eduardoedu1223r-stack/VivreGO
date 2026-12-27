@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  issues: write
 
 jobs:
   borrador-eventos:
@@ -41,59 +41,41 @@ jobs:
             config/eventos_borrador_resumen.json
           retention-days: 30
 
-      - name: Crear o actualizar Pull Request de borrador de eventos
+      - name: Crear o actualizar Issue de borrador de eventos
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVOS=(
-            "config/eventos.json"
-            "config/eventos_borrador.json"
-            "config/eventos_borrador_resumen.md"
-            "config/eventos_borrador_resumen.json"
-          )
-          if [ -z "$(git status --porcelain -- "${ARCHIVOS[@]}")" ]; then
-            echo "Sin cambios en borradores ni en eventos.json; no se crea Pull Request."
+          RESUMEN="config/eventos_borrador_resumen.md"
+          if [ ! -s "$RESUMEN" ]; then
+            echo "Sin resumen de borrador generado; no se crea ni actualiza Issue."
             exit 0
           fi
 
-          RAMA="bot/eventos-borrador"
-          git config user.name "vivrego-bot"
-          git config user.email "bot@users.noreply.github.com"
-
-          git checkout -B "$RAMA"
-          git add -- "${ARCHIVOS[@]}"
-          if git diff --cached --quiet; then
-            echo "Sin diferencias reales para comprometer."
-            exit 0
-          fi
-
-          git commit -m "chore(eventos): actualizar borrador de eventos para revisión"
-          git push --force-with-lease origin "HEAD:$RAMA"
-
+          TITULO="Revisión de borrador de eventos"
           CUERPO_FILE="$(mktemp)"
           {
-            echo "Pull Request automático generado por \`actualizar_eventos_borrador.py\` para revisión manual antes de aprobar."
+            echo "Borrador automático generado por \`actualizar_eventos_borrador.py\` para revisión manual antes de pasar cambios a \`config/eventos.json\`."
             echo ""
+            echo "- **Artefacto (\`eventos-borrador\`):** [Descargar desde esta ejecución]($RUN_URL)"
             echo "- No modifica ni sobrescribe eventos con \`estado: \"confirmado\"\`."
-            echo "- Revisa los eventos nuevos o con \`estado: \"provisional\"\` antes de fusionar a \`main\`."
+            echo "- Los archivos de borrador se mantienen fuera de Git (\`.gitignore\`)."
             echo ""
-            if [ -s config/eventos_borrador_resumen.md ]; then
-              cat config/eventos_borrador_resumen.md
-            fi
+            cat "$RESUMEN"
           } > "$CUERPO_FILE"
 
-          PR_EXISTENTE="$(gh pr list --head "$RAMA" --base main --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$PR_EXISTENTE" ]; then
-            gh pr edit "$PR_EXISTENTE" \
-              --title "Revisión de borrador de eventos" \
+          ISSUE_EXISTENTE="$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITULO\") | .number" | head -n 1 || true)"
+          if [ -n "$ISSUE_EXISTENTE" ]; then
+            gh issue edit "$ISSUE_EXISTENTE" \
+              --title "$TITULO" \
               --body-file "$CUERPO_FILE"
+            echo "Issue #$ISSUE_EXISTENTE actualizado."
           else
-            gh pr create \
-              --base main \
-              --head "$RAMA" \
-              --title "Revisión de borrador de eventos" \
+            gh issue create \
+              --title "$TITULO" \
               --body-file "$CUERPO_FILE"
+            echo "Issue creado."
           fi
