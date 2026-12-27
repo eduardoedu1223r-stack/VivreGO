@@ -365,6 +365,8 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
                 errs.append(f"{et} ({titulo_ref}): «fuente_url» no válida ({url_msg}).")
         if ev.get("estado") == "confirmado" and not str(ev.get("fuente_url") or "").strip():
             errs.append(f"{et} ({titulo_ref}): un evento con estado 'confirmado' requiere «fuente_url» no vacía.")
+        elif ev.get("estado") == "provisional" and not str(ev.get("fuente_url") or "").strip() and not str(ev.get("fuente_secundaria_url") or "").strip():
+            avs.append(f"{et} ({titulo_ref}): evento provisional sin «fuente_url» ni «fuente_secundaria_url».")
 
         if "fuente_secundaria_url" in ev:
             sec_ok, sec_msg = validar_url_fuente_evento(ev["fuente_secundaria_url"])
