@@ -51,7 +51,7 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
     await page.selectOption("#ty1", "fire");
     await page.selectOption("#ty2", "flying");
     await expect(page.getByTestId("type-calc-results")).toContainText("Doble Debilidad");
-    await expect(page.getByTestId("type-calc-results")).toContainText("Inmunidad en GO");
+    await expect(page.getByTestId("type-calc-results")).toContainText("Doble resistencia (inmunidad clásica)");
   });
 
   test("Calculadora IV realiza cálculo real", async ({ page }) => {
