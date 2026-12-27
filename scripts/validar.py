@@ -482,7 +482,10 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
 
     cfg_p = Path(config_dir) / "config.json"
     cfg_o = cargar_json(cfg_p, str(cfg_p), lista_errores=[]) if cfg_p.is_file() else {}
-    copas_ok = set((cfg_o or {}).get("copas_activas") or []) | set((cfg_o or {}).get("rotacion_copas") or [])
+    copas_ok = {c for c in ((cfg_o or {}).get("copas_activas") or []) if isinstance(c, str) and c.strip()}
+    for tramo in ((cfg_o or {}).get("rotacion_copas") or []):
+        if isinstance(tramo, dict):
+            copas_ok.update(c for c in (tramo.get("copas") or []) if isinstance(c, str) and c.strip())
     ligas_ok = {"super", "ultra", "master"} | copas_ok
     for idx, eq in enumerate(equipos, 1):
         et = f"config/equipos_destacados.json equipo #{idx}"
