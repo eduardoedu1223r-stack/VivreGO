@@ -34,7 +34,7 @@
         ]
       }
     ],
-    "coste_estimado": "135.000 polvos + Caramelos XL (Azumarill)",
+    "coste_estimado": "2.º ataque: 135.000 polvos (+ subida; Azurill bebé reduce a 95.000) · Con XL (Azumarill)",
     "sustitutos": [
       "Mantine o Mandibuzz por Altaria",
       "Lanturn o Jellicent por Azumarill",
@@ -85,7 +85,7 @@
         ]
       }
     ],
-    "coste_estimado": "85.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "2.º ataque: 110.000 polvos (+ subida) · Sin XL",
     "sustitutos": [
       "Quagsire por Whiscash",
       "Swampert por Feraligatr",
@@ -136,7 +136,7 @@
         ]
       }
     ],
-    "coste_estimado": "35.000 polvos (coste reducido de segundo ataque en iniciales)",
+    "coste_estimado": "2.º ataque: 70.000 polvos (+ subida) · Sin XL",
     "sustitutos": [
       "Venusaur por Serperior",
       "Talonflame por Skeledirge",
@@ -187,7 +187,7 @@
         ]
       }
     ],
-    "coste_estimado": "75.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "2.º ataque: 110.000 polvos (+ subida) · Sin XL",
     "sustitutos": [
       "Poliwrath por Annihilape",
       "Charizard por Talonflame",
@@ -238,7 +238,7 @@
         ]
       }
     ],
-    "coste_estimado": "300.000 polvos + Caramelos XL (Registeel)",
+    "coste_estimado": "2.º ataque: 300.000 polvos (+ subida a 2500 PC) · Con XL (Registeel)",
     "sustitutos": [
       "Tapu Fini por Cresselia",
       "Skeledirge por Giratina Modificada",
@@ -289,7 +289,7 @@
         ]
       }
     ],
-    "coste_estimado": "30.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "2.º ataque: 30.000 polvos (+ subida a 2500 PC) · Sin XL",
     "sustitutos": [
       "Feraligatr por Swampert",
       "Serperior por Venusaur",
@@ -340,7 +340,7 @@
         ]
       }
     ],
-    "coste_estimado": "300.000 polvos + 296 Caramelos XL por Pokémon (Nv. 50)",
+    "coste_estimado": "2.º ataque: 300.000 polvos (+ subida a Nv. 50) · Con XL (hasta 296 c/u)",
     "sustitutos": [
       "Palkia Origen por Dialga",
       "Necrozma o Togekiss por Mewtwo",
@@ -391,7 +391,7 @@
         ]
       }
     ],
-    "coste_estimado": "300.000 polvos + 296 Caramelos XL por Pokémon (Nv. 50)",
+    "coste_estimado": "2.º ataque: 250.000 polvos (+ subida a Nv. 50) · Con XL (hasta 296 c/u)",
     "sustitutos": [
       "Garchomp por Landorus Tótem",
       "Dialga por Palkia Origen",
@@ -442,7 +442,7 @@
         ]
       }
     ],
-    "coste_estimado": "110.000 polvos (sin Caramelos XL)",
+    "coste_estimado": "2.º ataque: 150.000 polvos (+ subida) · Sin XL",
     "sustitutos": [
       "Cetitan por Ninetales de Alola",
       "Lopunny por Annihilape",
@@ -457,5 +457,106 @@
     "como_jugarlo": "Ninetales presiona con Meteorobola y reduce el Ataque rival con Agua Fría; cambia a Annihilape para escalar con Puño Furia y guarda a Dunsparce para barrer Voladores y Fuego al final.",
     "cuando_no_usarlo": "Cámbialo si encuentras muchos leads de Fuego (Pyroar/Litleo) combinados con Doublade o Mimikyu.",
     "fecha_actualizacion": "2026-12-16"
+  },
+  {
+    "liga": "ultra",
+    "estructura": "ABC",
+    "perfil": "Meta / Competitivo",
+    "titulo": "Núcleo Dragón-Acero-Hada (Ultra)",
+    "descripcion": "Trío sólido centrado en la resistencia de Zygarde Completa, el control de Corviknight y la presión de Hada de Clefable.",
+    "pokemon": [
+      {
+        "id": "zygarde_complete",
+        "rol": "Inicio (Lead)",
+        "fastMove": "DRAGON_TAIL",
+        "chargedMoves": [
+          "CRUNCH",
+          "BULLDOZE"
+        ]
+      },
+      {
+        "id": "corviknight",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "SAND_ATTACK",
+        "chargedMoves": [
+          "AIR_CUTTER",
+          "IRON_HEAD"
+        ]
+      },
+      {
+        "id": "clefable",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "FAIRY_WIND",
+        "chargedMoves": [
+          "MYSTICAL_FIRE",
+          "MOONBLAST"
+        ]
+      }
+    ],
+    "coste_estimado": "2.º ataque: 120.000 polvos (+ subida a 2500 PC) · Con XL (Corviknight y Clefable)",
+    "sustitutos": [
+      "Tinkaton por Corviknight",
+      "Florges por Clefable",
+      "Giratina Modificada por Zygarde Completa"
+    ],
+    "amenazas": [
+      "Skeledirge",
+      "Empoleon",
+      "Tinkaton"
+    ],
+    "debilidades": "Coste elevado en Caramelos XL para Corviknight y Clefable, y vulnerabilidad ante Fuego/Fantasma si cae Zygarde.",
+    "como_jugarlo": "Usa a Zygarde para absorber daño y presionar con Cola Dragón; ante Hadas rivales entra con Corviknight para farmear energía y cierra con Clefable.",
+    "cuando_no_usarlo": "Evítalo si el micro-meta abusa de Skeledirge o equipos con doble Acero/Agua como Empoleon + Feraligatr.",
+    "fecha_actualizacion": "2026-12-27"
+  },
+  {
+    "liga": "mega_10000",
+    "estructura": "ABB",
+    "perfil": "Meta / Avanzado",
+    "titulo": "Doble Agua con Primigenia y Zacian",
+    "descripcion": "Alineación para Liga Mega sin tope de PC que respeta el límite de una sola Primigenia/Mega por equipo.",
+    "pokemon": [
+      {
+        "id": "kyogre_primal",
+        "rol": "Inicio (Lead)",
+        "fastMove": "WATERFALL",
+        "chargedMoves": [
+          "AVALANCHE",
+          "THUNDER"
+        ]
+      },
+      {
+        "id": "palkia_origin",
+        "rol": "Cambio seguro (Safe Swap)",
+        "fastMove": "DRAGON_BREATH",
+        "chargedMoves": [
+          "AQUA_TAIL",
+          "SPACIAL_REND"
+        ]
+      },
+      {
+        "id": "zacian_crowned_sword",
+        "rol": "Cerrador (Closer)",
+        "fastMove": "METAL_CLAW",
+        "chargedMoves": [
+          "CLOSE_COMBAT",
+          "BEHEMOTH_BLADE"
+        ]
+      }
+    ],
+    "coste_estimado": "2.º ataque: 300.000 polvos (+ subida a Nv. 50) · Con XL (hasta 296 c/u)",
+    "sustitutos": [
+      "Gyarados Mega o Rayquaza Mega solo si reemplazan a Kyogre Primigenia (1 Mega/Primigenia por equipo)",
+      "Dialga Origen por Palkia Origen"
+    ],
+    "amenazas": [
+      "Rayquaza Mega",
+      "Zekrom",
+      "Gyarados Mega"
+    ],
+    "debilidades": "Inversión muy alta en Polvos Estelares y Caramelos XL; doble debilidad a Dragones eléctricos/rápidos si no gestionas bien los escudos.",
+    "como_jugarlo": "Presiona desde el inicio con Kyogre Primigenia; si pierdes el cruce, usa a Palkia Origen como cambio seguro para atraer al Dragón/Hada rival y remata con Zacian Espada Suprema.",
+    "cuando_no_usarlo": "Evítalo si no tienes los tres Pokémon subidos a nivel 50 o si ves muchos Rayquaza Mega y Zekrom en apertura.",
+    "fecha_actualizacion": "2026-12-27"
   }
 ]
