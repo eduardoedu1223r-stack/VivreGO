@@ -152,6 +152,35 @@ function exportProjectsCsv(list){
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
+function exportInvJson(){
+  const payload={app:"VivreGO",version:1,exportedAt:new Date().toISOString(),A:INV_STATE.A,B:INV_STATE.B,reserve:INV_RESERVE,projects:INV_PROJECTS,projSort:INV_PROJ_SORT,projM2:INV_PROJ_M2};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="vivrego-planificador-backup.json";
+  document.body.appendChild(a);a.click();a.remove();
+  URL.revokeObjectURL(url);
+}
+function importInvJson(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(String(reader.result||""));
+      if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.A)||!Array.isArray(parsed.B)){INV_MSG="Archivo JSON no valido para el planificador.";renderInvestPlanner();return;}
+      INV_STATE={A:parsed.A.slice(0,3),B:parsed.B.slice(0,3)};
+      if(parsed.reserve&&typeof parsed.reserve==="object")INV_RESERVE={dust:String(parsed.reserve.dust||""),xl:String(parsed.reserve.xl||"")};
+      if(Array.isArray(parsed.projects))INV_PROJECTS=parsed.projects;
+      if(parsed.projSort)INV_PROJ_SORT=String(parsed.projSort);
+      if(typeof parsed.projM2==="boolean")INV_PROJ_M2=parsed.projM2;
+      INV_PROJ_EDIT.clear();
+      INV_MSG=saveInvData()?"Copia de seguridad importada y guardada.":"Copia importada (no se pudo guardar).";
+    }catch(_){INV_MSG="No se pudo leer el archivo JSON.";}
+    renderInvestPlanner();
+  };
+  reader.onerror=()=>{INV_MSG="Error al leer el archivo.";renderInvestPlanner();};
+  reader.readAsText(file,"utf-8");
+}
 function renderProjectsView(list){
   const resDust=Number(INV_RESERVE.dust)||0;
   const rows=INV_PROJECTS.map((r,idx)=>{
@@ -437,6 +466,9 @@ function renderInvestPlanner(){
     <div class="eq-inv-footer">
       ${INV_MODE==="projects"?"":`<button type="button" class="btn-sm" data-inv-save="1">Guardar datos</button>`}
       <button type="button" class="btn-sm" data-inv-copy="1">Copiar resumen</button>
+      <button type="button" class="btn-sm" data-inv-export-json="1">Exportar JSON</button>
+      <button type="button" class="btn-sm" data-inv-import-json="1">Importar JSON</button>
+      <input type="file" id="eq-inv-import-file" accept="application/json,.json" style="display:none">
       ${INV_MSG?`<span class="eq-inv-msg">${esc(INV_MSG)}</span>`:""}
     </div>
     <p class="mu" style="margin:8px 0 0;font-size:.8rem">Los Polvos Estelares se suman en una bolsa global. En Proyectos y equipos, los cambios se guardan automáticamente y los Caramelos/XL se muestran por especie.</p>`;
@@ -487,6 +519,7 @@ function initInvestPlanner(){
   });
   det.addEventListener("change",e=>{
     const el=e.target;
+    if(el.id==="eq-inv-import-file"){const f=el.files&&el.files[0];el.value="";importInvJson(f);return;}
     if(el.dataset.invRes){
       INV_RESERVE[el.dataset.invRes]=el.value;
       if(INV_MODE==="projects")saveInvData();
@@ -585,6 +618,10 @@ function initInvestPlanner(){
     }else if(delSpec){
       const [s,idx]=delSpec.split(":");
       if(INV_STATE[s]&&INV_STATE[s].length>1){INV_STATE[s].splice(Number(idx),1);renderInvestPlanner();}
+    }else if(e.target.dataset.invExportJson){
+      exportInvJson();INV_MSG="Copia JSON exportada.";renderInvestPlanner();
+    }else if(e.target.dataset.invImportJson){
+      const inp=document.getElementById("eq-inv-import-file");if(inp)inp.click();
     }else if(e.target.dataset.invSave){
       INV_MSG=saveInvData()?"Datos guardados en este navegador.":"No se pudo guardar en este navegador.";
       renderInvestPlanner();
