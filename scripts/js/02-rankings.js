@@ -165,9 +165,28 @@ async function renderHomeSummary(){
     try{
       const evs=await fetchJson("data/eventos.json");
       if(Array.isArray(evs)&&evs.length){
-        const items=evs.slice(0,4).map(ev=>{
+        const ahora=Date.now();
+        const parseTs=v=>{
+          if(!v) return NaN;
+          const d=new Date(String(v).length===10 ? `${v}T23:59:59` : v);
+          return d.getTime();
+        };
+        const vigentes=evs.filter(ev=>{
+          const fin=parseTs(ev.fin||ev.end||ev.inicio||ev.start);
+          return Number.isNaN(fin) || fin>=ahora;
+        }).sort((a,b)=>{
+          const ia=parseTs(a.inicio||a.start), ib=parseTs(b.inicio||b.start);
+          const enCursoA=!Number.isNaN(ia)&&ia<=ahora;
+          const enCursoB=!Number.isNaN(ib)&&ib<=ahora;
+          if(enCursoA!==enCursoB) return enCursoA?-1:1;
+          if(Number.isNaN(ia)&&Number.isNaN(ib)) return 0;
+          if(Number.isNaN(ia)) return 1;
+          if(Number.isNaN(ib)) return -1;
+          return ia-ib;
+        });
+        const items=vigentes.slice(0,4).map(ev=>{
           const t=ev.titulo||ev.nombre||ev.title||"Evento";
-          const tag=(ev.estado==="provisional"||!ev.fuente_url)?' <span class="tag">Provisional</span>':'';
+          const tag=(ev.estado==="provisional"||(!ev.fuente_url&&!ev.fuente_secundaria_url))?' <span class="tag">Provisional</span>':'';
           return `<li>${esc(t)}${tag}</li>`;
         }).join("");
         evBody.innerHTML=`<ul class="home-sum-list">${items}</ul><p class="mu" style="margin:8px 0 0"><a href="${esc(resolveSiteHref("/calendario-eventos/"))}">Ver calendario completo →</a></p>`;
