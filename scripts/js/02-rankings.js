@@ -154,12 +154,30 @@ async function renderHomeSummary(){
           <div><strong>Top 5 sin Caramelos XL (Nv. ≤ 40)</strong><ul class="home-sum-list">${noXl.map(mkLink).join("")}</ul></div>
         </div>
         <div><strong>Equipos destacados</strong>${featHtml}</div>
-        <div><strong>Probar mi equipo contra el Top 3</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${rivalLinks}</div></div>
+        <div><strong>Probar mi equipo contra el Top 3</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${rivalLinks}</div></div><div><a class="btn-sm" href="${esc(resolveSiteHref("/analizador-equipos/?abrir=eq-invest-planner"))}">Planificar inversión del equipo →</a></div>
       </div>`;
     });
     root.appendChild(det);
   }
 
+  const evBody=$("home-sum-events-body");
+  if(evBody){
+    try{
+      const evs=await fetchJson("data/eventos.json");
+      if(Array.isArray(evs)&&evs.length){
+        const items=evs.slice(0,4).map(ev=>{
+          const t=ev.titulo||ev.nombre||ev.title||"Evento";
+          const tag=(ev.estado==="provisional"||!ev.fuente_url)?' <span class="tag">Provisional</span>':'';
+          return `<li>${esc(t)}${tag}</li>`;
+        }).join("");
+        evBody.innerHTML=`<ul class="home-sum-list">${items}</ul><p class="mu" style="margin:8px 0 0"><a href="${esc(resolveSiteHref("/calendario-eventos/"))}">Ver calendario completo →</a></p>`;
+      }else{
+        evBody.innerHTML=`<p class="mu" style="margin:0">Sin eventos cargados. <a href="${esc(resolveSiteHref("/calendario-eventos/"))}">Abrir calendario →</a></p>`;
+      }
+    }catch(_){
+      evBody.innerHTML=`<p class="mu" style="margin:0">No se pudieron cargar los eventos. <a href="${esc(resolveSiteHref("/calendario-eventos/"))}">Abrir calendario →</a></p>`;
+    }
+  }
   const metaBody=$("home-sum-meta-body");
   if(metaBody){
     const data=await loadMetaChanges();
