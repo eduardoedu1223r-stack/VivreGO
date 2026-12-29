@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -134,12 +135,13 @@ class ActualizarEventosBorradorTests(unittest.TestCase):
             "ventajas_utilidad": ["Otro bono"],
             "bonos": ["Otro bono"],
         }
+        futuro = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
         cand_nuevo = mod.normalizar_evento_externo({
             "eventID": "lunes-max-chansey",
             "name": "Lunes Max: Chansey",
             "eventType": "max-monday",
-            "start": "2026-12-28T18:00:00",
-            "end": "2026-12-28T19:00:00",
+            "start": f"{futuro}T18:00:00",
+            "end": f"{futuro}T19:00:00",
             "extraData": {"maxbattles": {"bosses": ["Chansey Dinamax"]}},
         })
         assert cand_nuevo is not None
