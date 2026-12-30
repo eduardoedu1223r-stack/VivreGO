@@ -1,5 +1,5 @@
 {
-  "modo": "manual",
+  "modo": "auto",
   "ignorar_copas": [
     "custom",
     "championshipseries",
