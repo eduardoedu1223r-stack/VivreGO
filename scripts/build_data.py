@@ -1586,7 +1586,7 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DI
         glosario_data = json.loads(glosario_path.read_text(encoding="utf-8"))
         if not isinstance(glosario_data, list):
             raise RuntimeError("config/glosario.json debe ser una lista JSON de términos.")
-        glosario_json = json.dumps(glosario_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\/")
+        glosario_json = json.dumps(glosario_data, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
         js_txt = js_txt.replace(glosario_marker, glosario_json, 1)
 
     css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
