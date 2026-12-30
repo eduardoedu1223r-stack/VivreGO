@@ -204,21 +204,41 @@ async function renderHomeSummary(){
       metaBody.innerHTML='<p class="mu" style="margin:0">Consulta el historial de variaciones en <a href="/cambios-temporada/">Cambios de temporada</a>.</p>';
       return;
     }
+    let fechaHtml="";
+    if(data.generado_utc){
+      const dObj=new Date(data.generado_utc);
+      if(!Number.isNaN(dObj.getTime())){
+        const fTxt=dObj.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"});
+        fechaHtml=`<p class="mu" style="margin:0 0 8px;font-size:.82rem">Actualizado el ${esc(fTxt)}</p>`;
+      }
+    }
     const highlights=[];
     ["super","ultra","master"].forEach(k=>{
       const f=data.formatos[k];
       if(!f)return;
       const lbl=k==="super"?"Súper":k==="ultra"?"Ultra":"Master";
-      (f.entradas_top100||[]).slice(0,1).forEach(it=>highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> entra al #${safeNum(it.rank)}`));
+      (f.cambios_moveset||[]).slice(0,1).forEach(it=>{
+        const sp=esc(resolveMetaSpeciesName(it.speciesId,k));
+        const antesM=[it.antes&&it.antes.fastMove,...((it.antes&&it.antes.chargedMoves)||[])].filter(Boolean);
+        const ahoraM=[it.ahora&&it.ahora.fastMove,...((it.ahora&&it.ahora.chargedMoves)||[])].filter(Boolean);
+        const quit=antesM.filter(m=>!ahoraM.includes(m));
+        const nuevo=ahoraM.filter(m=>!antesM.includes(m));
+        const det=(quit.length&&nuevo.length)?` (${esc(quit[0])} → ${esc(nuevo[0])})`:"";
+        highlights.push(`${lbl}: <strong>${sp}</strong> cambia su set recomendado${det} — revisa sus ataques antes de invertir.`);
+      });
+      (f.entradas_top100||[]).slice(0,1).forEach(it=>{
+        highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> entra al #${safeNum(it.rank)} — nueva opción relevante en el Top 100.`);
+      });
       (f.cambios_rango_5||[]).slice(0,1).forEach(it=>{
         const d=Number(it.delta)||0;
-        highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> (${d>0?"+":""}${d} puestos)`);
+        const exp=d>0?"gana prioridad en el meta actual.":"pierde prioridad frente al meta actual.";
+        highlights.push(`${lbl}: <strong>${esc(resolveMetaSpeciesName(it.speciesId,k))}</strong> (${d>0?"+":""}${d} puestos) — ${exp}`);
       });
     });
     if(highlights.length){
-      metaBody.innerHTML=`<ul class="home-sum-list">${highlights.slice(0,3).map(h=>`<li>${h}</li>`).join("")}</ul>`;
+      metaBody.innerHTML=`${fechaHtml}<ul class="home-sum-list">${highlights.slice(0,3).map(h=>`<li>${h}</li>`).join("")}</ul><p class="mu" style="margin:8px 0 0"><a href="/cambios-temporada/">Ver detalle completo →</a></p>`;
     }else{
-      metaBody.innerHTML='<p class="mu" style="margin:0">Meta estable frente a la referencia anterior. <a href="/cambios-temporada/">Ver detalle →</a></p>';
+      metaBody.innerHTML=`${fechaHtml}<p class="mu" style="margin:0">Sin cambios grandes en ligas principales frente a la referencia anterior. <a href="/cambios-temporada/">Ver detalle →</a></p>`;
     }
   }
 }
