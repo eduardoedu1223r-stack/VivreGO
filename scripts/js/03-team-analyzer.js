@@ -1698,7 +1698,8 @@ async function renderFeaturedTeams(lg){
         domEl("span",{className:"mu",style:{margin:"0"},text:`${fTxt}${cTxt?" + "+cTxt:""}`})
       );
     });
-    const badges=[];
+    const isPerm=["super","ultra","master"].includes(normLg);
+    const badges=[domEl("span",{className:"tag",text:isPerm?"Liga permanente":"Copa"})];
     if(t.estructura)badges.push(domEl("span",{className:"tag",text:`Estructura ${t.estructura}`}));
     if(t.perfil)badges.push(domEl("span",{className:"tag",text:t.perfil}));
     const loadBtn=domEl("button",{type:"button",className:"btn-sm","data-testid":"featured-team-load-btn",text:"Cargar en el analizador"});
@@ -1723,6 +1724,22 @@ async function renderFeaturedTeams(lg){
         loadBtn
       ),
       domEl("div",{className:"eq-featured-members","data-testid":"featured-team-members"},memberNodes),
+      (()=>{
+        const list=(typeof CACHE!=="undefined"&&CACHE&&Array.isArray(CACHE[lg]))?CACHE[lg]:null;
+        const meta=[];
+        if(list){
+          let xlN=0,legN=0;
+          t.pokemon.forEach(sp=>{
+            const row=list.find(x=>x&&x.i===sp.id);
+            if(!row)return;
+            if(row.l>40)xlN++;
+            if((row.f&&row.f.x)||(Array.isArray(row.m)&&row.m.some(m=>m&&m.x)))legN++;
+          });
+          if(xlN||legN)meta.push(`${xlN} XL · ${legN} con Legacy`);
+        }
+        if(t.fecha_actualizacion)meta.push(`Actualizado: ${t.fecha_actualizacion}`);
+        return meta.length?domEl("p",{className:"mu",style:{margin:"4px 0 0",fontSize:"0.85em"},text:meta.join(" · ")}):null;
+      })(),
       t.coste_estimado?domEl("p",{className:"eq-featured-cost","data-testid":"featured-team-cost",text:`Coste estimado: ${t.coste_estimado}`}):null,
       guideBox
     );
