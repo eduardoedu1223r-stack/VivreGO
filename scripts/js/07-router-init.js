@@ -779,6 +779,12 @@ bindEl("res","onchange",e=>{
   }else if(t.id==="sug-no-shadow"){
     SUG_NO_SHADOW=Boolean(t.checked);
     team();
+  }else if(t.id==="sug-low-cost"){
+    SUG_LOW_COST=Boolean(t.checked);
+    team();
+  }else if(t.id==="sug-no-legacy"){
+    SUG_NO_LEGACY=Boolean(t.checked);
+    team();
   }
 });
 [0,1,2].forEach(slot=>{

@@ -3,6 +3,8 @@ let TEAM_SEL=[null,null,null];
 const TEAM_AC=[{list:[],idx:-1},{list:[],idx:-1},{list:[],idx:-1}];
 let SUG_NO_XL=false;
 let SUG_NO_SHADOW=false;
+let SUG_LOW_COST=false;
+let SUG_NO_LEGACY=false;
 let SUG_STRATEGY="abc";
 let SUG_OPEN=false;
 if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
@@ -1312,6 +1314,8 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
       if(chosenIds.has(cand.i))return false;
       if(SUG_NO_XL&&cand.l>40)return false;
       if(SUG_NO_SHADOW&&cand.i.endsWith("_shadow"))return false;
+      if(SUG_LOW_COST&&(cand.c==null||Number(cand.c)>50000))return false;
+      if(SUG_NO_LEGACY&&((cand.f&&cand.f.x)||(Array.isArray(cand.m)&&cand.m.some(m=>m&&m.x))))return false;
       return true;
     })
     .map(({cand,idx,rk})=>{
@@ -1429,6 +1433,8 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
     </label>
     <label><input type="checkbox" id="sug-no-xl"${SUG_NO_XL?" checked":""}> Sin Caramelos XL (nv. ≤ 40)</label>
     <label><input type="checkbox" id="sug-no-shadow"${SUG_NO_SHADOW?" checked":""}> Sin Oscuros</label>
+    <label><input type="checkbox" id="sug-low-cost"${SUG_LOW_COST?" checked":""}> 2.º ataque ≤ 50k</label>
+    <label><input type="checkbox" id="sug-no-legacy"${SUG_NO_LEGACY?" checked":""}> Sin Legacy</label>
   </div>`;
 
   let strategyDesc="";
@@ -1484,7 +1490,7 @@ function buildSuggestionsBox(lg,list,slotsFilled,isCompleteTrio,T,wk){
 
   const heuristicNote=`<p class="mu" style="margin:6px 0 0;font-size:.86rem">Nota: las sugerencias evalúan como máximo los <strong>primeros ${metaTop.length} candidatos</strong> de la clasificación del formato y el requisito de Caramelos XL (nv. &gt; 40) se estima según el build óptimo Rango 1 para el límite de PC del formato (pudiendo variar con otros IV). Este análisis combina métricas estáticas, ritmo de energía (<code>gamemaster</code>) y simulaciones estándar 1v1 de PvPoke (1 escudo); no sustituye simulaciones personalizadas con ventaja de energía o gestión de escudos (<a href="#faq-equipo" data-open-faq="1">ver preguntas frecuentes</a>).</p>`;
 
-  const sugOpen=(SUG_OPEN||!isCompleteTrio||SUG_NO_XL||SUG_NO_SHADOW||SUG_STRATEGY!=="abc"||SUG_REPLACE_SLOT!=null)?" open":"";return `<details class="box" id="eq-sug-details"${sugOpen}><summary><strong>${esc(boxTitle)}</strong></summary>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</details>`;
+  const sugOpen=(SUG_OPEN||!isCompleteTrio||SUG_NO_XL||SUG_NO_SHADOW||SUG_LOW_COST||SUG_NO_LEGACY||SUG_STRATEGY!=="abc"||SUG_REPLACE_SLOT!=null)?" open":"";return `<details class="box" id="eq-sug-details"${sugOpen}><summary><strong>${esc(boxTitle)}</strong></summary>${introHtml}${controlsHtml}<div id="sug-compare-panel" hidden></div>${candHtml}${heuristicNote}</details>`;
 }
 
 function renderReplacementComparePanel(slot,candIdx){
@@ -2024,7 +2030,10 @@ function team(){
     }
   }
 
-  const safeSwapNote=(safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).</p>`:"")+`<p class="mu" style="margin-top:6px"><strong>Sinergia ${esc(structureLbl)}:</strong> ${esc(synergyExplain)}</p>`;
+  const threats=analyzeTeamThreats1v1(T,list,lg).slice(0,8);
+  const swapWins=safeSwapBest?threats.filter(th=>Array.isArray(th.winners)&&th.winners.some(w=>w&&w.i===safeSwapBest.p.i)).map(th=>th.p.n):[];
+  const swapThNote=safeSwapBest?(swapWins.length?` Respuesta favorable ante: ${swapWins.slice(0,3).map(esc).join(", ")}.`:" No vence de forma directa a las principales amenazas detectadas del Top 30."):"";
+  const safeSwapNote=(safeSwapBest?`<p class="mu" style="margin-top:6px"><strong>Cambio seguro recomendado:</strong> ${esc(safeSwapBest.p.n)} (Cambios: ${esc(String(safeSwapBest.swScore))}, ${safeSwapBest.wkCount} debilidades, ${safeSwapBest.ept.toFixed(1).replace(".",",")} E/t).${swapThNote}</p>`:"")+`<p class="mu" style="margin-top:6px"><strong>Sinergia ${esc(structureLbl)}:</strong> ${esc(synergyExplain)}</p>`;
   const cost=T.reduce((s,p)=>s+(p.c||0),0);
   const noCost=T.some(p=>p.c==null);
   const xlList=T.filter(p=>p.l>40);
@@ -2038,7 +2047,6 @@ function team(){
   const legSub=legList.length?'<span class="eq-cost-sub">('+esc(legList.slice(0,2).join(', '))+(legList.length>2?'…':'')+')</span>':'';
   const summaryGrid='<div class="team-summary eq-bento eq-bento-a"><div class="box eq-cov-box"><h2>Cobertura ofensiva diferenciada</h2><p style="margin:0 0 6px"><strong>'+covGrade+'</strong> · '+covCount+' / 18 tipos cubiertos</p><div class="iv-bar" aria-hidden="true" style="margin:4px 0 8px"><span class="'+(covCount>=14?'top':'')+'" style="width:'+covPct+'%"></span></div>'+covGridHtml+'<p style="margin-top:8px"><strong>Ataques rápidos:</strong> '+covFast.length+'/18 ('+(L(covFast)||'ninguno')+') · <strong>Ataques cargados:</strong> '+covCharged.length+'/18 ('+(L(covCharged)||'ninguno')+').</p><p>'+(resAll.length?'Tipos que resisten todos tus cargados: <strong>'+L(resAll)+'</strong>.':'Ningún tipo puro resiste todos tus cargados.')+(resDual.length?' Combinaciones dobles: <strong>'+resDual.join(', ')+'</strong>.':'')+'</p></div><div class="box eq-def-box"><h3>Perfil defensivo (debilidades y núcleos)</h3><p style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Debilidades compartidas:</strong> '+(wk.length?'':'<span class="mu">Ninguna</span>')+synTag+'</p>'+(wk.length?'<div class="pills" style="margin:6px 0">'+wkPills+wkBtns+'</div>':'')+'<p style="margin-top:8px"><strong>Resistencias compartidas:</strong> '+(resDef.length?L(resDef):'<span class="mu">Ninguna</span>')+'</p><p style="margin-top:8px">'+(dbl.length?'<strong>Debilidades dobles:</strong> '+dbl.join(', ')+'.':'Sin debilidades dobles (×2,56).')+'</p></div></div><div class="team-summary eq-bento eq-bento-b"><div class="box eq-roles-box"><h3>Roles y cambio seguro <span class="tag">'+structureLbl+'</span></h3>'+rolesBody+safeSwapNote+'</div><div class="box eq-cost-box"><h3>Coste de construcción</h3><div class="eq-cost-rows"><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconDust+'</span><span class="eq-cost-lbl">Polvos Estelares</span><strong class="eq-cost-val">'+fmt(cost)+(noCost?' *':'')+'</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconXl+'</span><span class="eq-cost-lbl">Caramelos XL</span><strong class="eq-cost-val">'+xlList.length+' de 3</strong></div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconShadow+'</span><span class="eq-cost-lbl">Pokémon Oscuros</span><strong class="eq-cost-val">'+shList.length+' de 3</strong>'+(shList.length?'<span class="eq-cost-sub">+20 %</span>':'')+'</div><div class="eq-cost-row"><span class="eq-cost-ico">'+eqIconLegacy+'</span><span class="eq-cost-lbl">Ataques de legado (*)</span><strong class="eq-cost-val">'+legList.length+'</strong>'+legSub+'</div></div></div></div><div class="eq-energy-box">'+energyPanelHtml+'</div>';
 
-  const threats=analyzeTeamThreats1v1(T,list,lg).slice(0,8);
   const unansweredCount=threats.filter(t=>t.unanswered).length;
 
   const suggestHtml=buildSuggestionsBox(lg,list,slotsFilled,true,T,wk);
