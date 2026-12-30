@@ -246,6 +246,11 @@ function renderIvComparator(s,r,refProd){
       :stA.a>stB.a?"Gana IV A (mayor Ataque real)":"Gana IV B (mayor Ataque real)";
     const diffPct=((rA.p-rB.p)/rB.p*100);
     const diffTxt=(diffPct>=0?"+":"")+diffPct.toFixed(2).replace(".",",")+" %";
+    const fmtDelta=(v,dec=1)=>(v>0?"+":"")+(dec?v.toFixed(dec).replace(".",","):String(v));
+    const cmpTradeoff=(rA.p<rB.p&&stA.a>stB.a)
+      ?`<p class="mu" style="margin:6px 0 0"><strong>Nota CMP:</strong> IV A tiene menos producto (${diffTxt}), pero gana <strong>${fmtDelta(stA.a-stB.a)} Ataque</strong> (ventaja en empate CMP) a cambio de ${fmtDelta(stA.d-stB.d)} Defensa y ${fmtDelta(stA.h-stB.h,0)} PS.</p>`
+      :"";
+    const shadowNote='<p class="mu" style="margin:6px 0 0"><strong>Normal vs. Oscuro:</strong> la versión Oscura cuesta <strong>×1,20</strong> en Polvos y Caramelos y aplica +20 % de daño infligido y +20 % de daño recibido (el rendimiento real depende de cada <em>matchup</em>, no solo del %).</p>';
     body=`<div class="tw" tabindex="0"><table class="iv-cmp-table"><thead><tr><th>Métrica</th><th>IV A (${aIv.join("/")})</th><th>IV B (${bIv.join("/")})</th></tr></thead><tbody>
       <tr><td>Puesto PvP</td><td>#${fmt(rA.rank)}</td><td>#${fmt(rB.rank)}</td></tr>
       <tr><td>PC final</td><td>${fmt(rA.cp)}</td><td>${fmt(rB.cp)}</td></tr>
@@ -254,7 +259,7 @@ function renderIvComparator(s,r,refProd){
       <tr><td>Defensa real</td><td>${fmt1(stA.d)}</td><td>${fmt1(stB.d)}</td></tr>
       <tr><td>PS reales</td><td>${stA.h}</td><td>${stB.h}</td></tr>
       <tr><td>Producto (%)</td><td>${pc(rA.p,refProd)} %</td><td>${pc(rB.p,refProd)} %</td></tr>
-    </tbody></table></div><p class="mu" style="margin:8px 0 0"><strong>Diferencia A vs. B:</strong> Δ ${diffTxt} · <strong>Desempate CMP:</strong> ${cmpWinner}.</p>`;
+    </tbody></table></div><p class="mu" style="margin:8px 0 0"><strong>Diferencia A vs. B:</strong> Δ ${diffTxt} · <strong>Desempate CMP:</strong> ${cmpWinner}.</p>${cmpTradeoff}${shadowNote}`;
   }else{
     body='<p class="mu">Alguna de las combinaciones ingresadas no cumple el piso de IV o supera el límite de PC.</p>';
   }
