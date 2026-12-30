@@ -439,14 +439,27 @@ function rkDomEl(tag,props={},...children){
 
 function renderRankingFormatHeader(lg){
   const note=$("rk-hist-note");
-  if(!note)return;
   const meta=getFormatMetadata(lg);
-  if(meta.isHistorical){
-    note.textContent="Formato histórico: esta copa no está activa actualmente en rotación.";
-    note.hidden=false;
-  }else{
-    note.textContent="";
-    note.hidden=true;
+  if(note){
+    if(meta.isHistorical){
+      note.textContent="Formato histórico: esta copa no está activa actualmente en rotación.";
+      note.hidden=false;
+    }else{
+      note.textContent="";
+      note.hidden=true;
+    }
+  }
+  let metaNote=$("rk-meta-note");
+  if(!metaNote&&note&&note.parentNode&&typeof document!=="undefined"&&typeof document.createElement==="function"){
+    metaNote=document.createElement("p");
+    metaNote.id="rk-meta-note";
+    metaNote.className="mu";
+    metaNote.style.cssText="margin:0 0 8px;font-size:.82rem";
+    note.parentNode.insertBefore(metaNote,note.nextSibling);
+  }
+  if(metaNote){
+    const upd=meta.updatedAt?`Actualizado: ${meta.updatedAt}`:"Actualizado recientemente";
+    metaNote.textContent=`${upd} · Clasificación simulada de ${meta.source} (no equivale a uso real en GBL).`;
   }
 }
 
@@ -466,7 +479,37 @@ function card(p,rankNum,roleKey,leagueKey){
     return `<li><strong>${idx+1}.º cargado — ${esc(mn(m))}</strong> (${esc(TN[m.t]||m.t)})${legBadge}: ${m.p!=null?safeNum(m.p)+" de daño, ":""}${safeNum(m.e)} de energía · <strong>${c} rápidos necesarios</strong> · ${t} turnos (${(t*0.5).toLocaleString("es")} s)</li>`;
   }).join("");
   const fastLeg=fast.x?' <span class="pill-legacy" title="Ataque Legacy o de MT élite">Legacy</span>':"";
-  return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos y coste</summary><p class="mu"><strong>Movimiento rápido:</strong> ${esc(mn(fast))}${fastLeg} (+${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}).</p><ul>${chargedItems}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p></details></article>`;
+  const roleLabels={inicios:"Inicios",cerradores:"Cerradores",cambios:"Cambios",cargadores:"Cargadores",atacantes:"Atacantes"};
+  let roleLine="";
+  if(p.sc&&typeof p.sc==="object"){
+    const bestRole=Object.entries(roleLabels).map(([k,lbl])=>({lbl,v:Number(p.sc[k])})).filter(x=>Number.isFinite(x.v)).sort((a,b)=>b.v-a.v)[0];
+    const cons=Number(p.sc.consistencia);
+    const parts=[];
+    if(bestRole)parts.push(`<strong>Mejor rol:</strong> ${bestRole.lbl} (${bestRole.v})`);
+    if(Number.isFinite(cons))parts.push(`<strong>Consistencia:</strong> ${cons}`);
+    if(parts.length)roleLine=`<p class="mu" style="margin:6px 0 4px">${parts.join(" · ")}</p>`;
+  }
+  let muHtml="";
+  let cmpOpp="";
+  if(p.mu&&typeof p.mu==="object"){
+    const entries=Object.entries(p.mu).map(([id,val])=>({id,val:Number(val)})).filter(x=>Number.isFinite(x.val));
+    const wins=entries.filter(x=>x.val>500).sort((a,b)=>b.val-a.val).slice(0,3);
+    const losses=entries.filter(x=>x.val<500).sort((a,b)=>a.val-b.val).slice(0,3);
+    if(losses.length)cmpOpp=losses[0].id;
+    else if(wins.length)cmpOpp=wins[0].id;
+    const fmtList=arr=>arr.map(x=>`${esc(typeof resolveMetaSpeciesName==="function"?resolveMetaSpeciesName(x.id,leagueKey):x.id)} (${safeNum(x.val)})`).join(", ");
+    if(wins.length||losses.length){
+      muHtml=`${wins.length?`<p class="mu" style="margin:4px 0"><strong>Gana a:</strong> ${fmtList(wins)}</p>`:""}${losses.length?`<p class="mu" style="margin:4px 0"><strong>Pierde ante:</strong> ${fmtList(losses)}</p>`:""}`;
+    }
+  }
+  const cmpQs=[];
+  if(p.i)cmpQs.push(`a=${encodeURIComponent(p.i)}`);
+  if(cmpOpp)cmpQs.push(`b=${encodeURIComponent(cmpOpp)}`);
+  if(leagueKey&&leagueKey!=="super")cmpQs.push(`league=${encodeURIComponent(leagueKey)}`);
+  const cmpPath=cmpQs.length?`/comparador/?${cmpQs.join("&")}`:"/comparador/";
+  const cmpHref=typeof resolveSiteHref==="function"?resolveSiteHref(cmpPath):cmpPath;
+  const cmpLink=p.i?`<p class="mu" style="margin:6px 0 0"><a href="${esc(cmpHref)}">Comparar ${esc(p.n)}${cmpOpp?` vs. ${esc(typeof resolveMetaSpeciesName==="function"?resolveMetaSpeciesName(cmpOpp,leagueKey):cmpOpp)}`:""} →</a></p>`:"";
+  return `<article class="row"><span class="rk">#${safeNum(rankNum)}</span><div class="mid"><strong>${esc(p.n)}</strong>${tagsHtml(p)}<div class="pills">${types.map(tpill).join("")}</div><div class="pills"><span class="mu">Rápido</span>${pill(fast)}<span class="mu">Cargados</span>${moves.map(pill).join("")}</div></div><span class="sc" title="Puntuación en el ranking de PvPoke">${esc(String(score))}</span><details class="dt"${$("cnt").checked?" open":""}><summary>Recuentos, matchups y coste</summary><p class="mu"><strong>Movimiento rápido:</strong> ${esc(mn(fast))}${fastLeg} (+${safeNum(fast.g)} de energía, ${safeNum(fast.u)} ${u===1?"turno":"turnos"}).</p><ul>${chargedItems}</ul><p class="mu">Nivel ${esc(String(p.l!=null?p.l:"–"))} ${esc(capTxt)}. Desbloquear el 2.º cargado: ${p.c==null?"sin dato":fmt(p.c)+" de polvo estelar"}.</p>${roleLine}${muHtml}${cmpLink}</details></article>`;
 }
 
 const RANKING_FILTER_CACHE=new Map();
