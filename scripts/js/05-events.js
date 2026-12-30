@@ -163,8 +163,17 @@ function openEventModal(idx){
   const emptyNote=(!desc&&!pokemonList.length&&!spawnsList.length&&!movesList.length&&!utilityList.length&&!resourcesList.length&&!priorityList.length&&!bonosList.length&&!ticketList.length)
     ?'<p class="mu" style="margin:0">Aún no se han publicado bonificaciones detalladas para este evento.</p>'
     :"";
-  const revTxt=formatRevisionDate(ev.ultima_revision||ev.revisado_el);
-  const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}</p>`:"";
+  const rawRev=ev.ultima_revision||ev.revisado_el;
+  const revTxt=formatRevisionDate(rawRev);
+  let staleNote="";
+  if(eventEstado(ev)!=="confirmado"&&typeof rawRev==="string"&&/^\d{4}-\d{2}-\d{2}/.test(rawRev.trim())){
+    const revMs=Date.parse(rawRev.trim().slice(0,10)+"T00:00:00Z");
+    if(Number.isFinite(revMs)){
+      const daysOld=Math.floor((Date.now()-revMs)/86400000);
+      if(daysOld>=7)staleNote=` · <strong>Sin revisar hace ${daysOld} días</strong>`;
+    }
+  }
+  const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}${staleNote}</p>`:"";
   const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():(eventEstado(ev)==="confirmado"?"Pokémon GO Live":"Pendiente de confirmación oficial");
   const fuenteInfoHtml=eventEstado(ev)==="confirmado"?`<p class="mu evm-rev">Fuente: <strong>${esc(fuenteNombre)}</strong></p>`:`<p class="mu evm-rev ev-warn-prov">⚠ <strong>${esc(fuenteNombre)}</strong> - Los datos y recompensas pueden cambiar hasta el anuncio oficial.</p>`;
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
@@ -498,5 +507,5 @@ function tick(){
   set(Math.floor(diff/86400),Math.floor(diff%86400/3600),Math.floor(diff%3600/60),diff%60);
   const heroCd=$("cal-hero-cd");
   if(heroCd)heroCd.textContent=formatHeroCountdown(diff);
-  if(n)n.textContent=(on?"Termina en: «":"Falta para «")+nx.ev.titulo+"»"+(on?".":" ("+formatEventTime(nx.ev)+").");
+  if(n)n.textContent=(on?"Evento confirmado en curso · Termina en: «":"Próximo evento confirmado: «")+nx.ev.titulo+"»"+(on?".":" ("+formatEventTime(nx.ev)+").");
 }
