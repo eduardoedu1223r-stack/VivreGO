@@ -13,6 +13,9 @@ let INV_PROJ_SORT="prio";
 let INV_PROJ_M2=true;
 let INV_PROJECTS=[];
 let INV_PROJ_EDIT=new Set();
+let INV_BB_OPEN=false;
+let INV_BB_XL=true;
+let INV_BB_LEG=true;
 let INV_STATE={
   A:[{id:"",from:20,to:40,mod:"normal",m2:true}],
   B:[{id:"",from:20,to:40,mod:"normal",m2:true}]
@@ -243,6 +246,7 @@ function renderProjectsView(list){
       <div class="eq-pj-tb-left">
         <button type="button" class="btn-sm eq-pj-btn-primary" data-proj-import="1">+ Importar equipo actual</button>
         <button type="button" class="btn-sm" data-proj-add="1">+ Añadir Pokémon</button>
+        <button type="button" class="btn-sm" data-bb-toggle="1">${INV_BB_OPEN?"Ocultar tríos":"Sugerir tríos"}</button>
         <label class="eq-inv-chk"><input type="checkbox" data-proj-m2-global="1"${INV_PROJ_M2?" checked":""}> Incluir 2.º ataque</label>
       </div>
       <div class="eq-pj-tb-right">
@@ -328,8 +332,118 @@ function renderProjectsView(list){
       ${INV_PROJECTS.length?`<button type="button" class="btn-sm" style="width:100%;margin-top:10px" data-proj-csv="1">Exportar CSV</button>`:""}
     </aside>`;
 
-  return `${kpis}${toolbar}<div class="eq-pj-layout"><div class="eq-pj-list">${listHtml}</div>${sidebar}</div>`;
+  return `${kpis}${toolbar}${INV_BB_OPEN?buildBudgetTriosHtml(rows,resDust,INV_RESERVE.dust!=="",list):""}<div class="eq-pj-layout"><div class="eq-pj-list">${listHtml}</div>${sidebar}</div>`;
 }
+
+function buildBudgetTriosHtml(rows, resDust, hasBudget, list){
+  const seen=new Set();
+  const cands=[];
+  for(const x of rows){
+    const mon=x&&x.info&&x.info.p;
+    if(!mon||seen.has(mon.i))continue;
+    seen.add(mon.i);
+    const isXl=Number(mon.l||0)>40;
+    const isLeg=Boolean((mon.f&&mon.f.x)||(Array.isArray(mon.m)&&mon.m.some(m=>m&&m.x)));
+    if(!INV_BB_XL&&isXl)continue;
+    if(!INV_BB_LEG&&isLeg)continue;
+    const pending=x.r&&x.r.done?0:(Number(x.info.dust)||0);
+    if(hasBudget&&pending>resDust)continue;
+    cands.push({mon,pending,isXl,isLeg,done:Boolean(x.r&&x.r.done),rankNum:Number(x.rankNum)||999});
+  }
+  const controls=`
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
+      <label class="eq-inv-chk"><input type="checkbox" data-bb-xl="1"${INV_BB_XL?" checked":""}> Permitir XL</label>
+      <label class="eq-inv-chk"><input type="checkbox" data-bb-leg="1"${INV_BB_LEG?" checked":""}> Permitir Legacy</label>
+      <span class="mu" style="font-size:.82rem">${hasBudget?`Tope: ${fmtInvNum(resDust)} Polvos`:"Sin tope de Polvos (ingresa tu reserva arriba para filtrar)"}</span>
+    </div>`;
+  if(cands.length<3){
+    return `<div class="box" style="margin:10px 0;padding:12px">
+      <strong style="display:block;margin-bottom:6px">Tríos sugeridos con tu caja (Fase 1)</strong>
+      ${controls}
+      <p class="mu" style="margin:0">Necesitas al menos 3 Pokémon elegibles en esta liga para generar tríos (ahora hay ${cands.length}).</p>
+    </div>`;
+  }
+  // Ordenar por estado listo y mejor ranking; limitar a 14 priorizando variedad de tipo principal
+  cands.sort((a,b)=>(b.done-a.done)||(a.rankNum-b.rankNum)||(a.pending-b.pending));
+  const pool=[], byType={};
+  for(const c of cands){
+    const t0=(c.mon.t&&c.mon.t[0])||"_";
+    if((byType[t0]||0)<3&&pool.length<14){pool.push(c);byType[t0]=(byType[t0]||0)+1;}
+  }
+  for(const c of cands){
+    if(pool.length>=14)break;
+    if(!pool.includes(c))pool.push(c);
+  }
+  const TYPES=typeof mx==="function"?["normal","fire","water","electric","grass","ice","fighting","poison","ground","flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"]:[];
+  const scored=[];
+  for(let i=0;i<pool.length-2;i++){
+    for(let j=i+1;j<pool.length-1;j++){
+      for(let k=j+1;k<pool.length;k++){
+        const tri=[pool[i],pool[j],pool[k]];
+        const dust=tri[0].pending+tri[1].pending+tri[2].pending;
+        if(hasBudget&&dust>resDust)continue;
+        let weakPen=0;
+        const weakTypes=[];
+        for(const tp of TYPES){
+          const cnt=tri.filter(c=>mx(tp,c.mon.t||[])>1.05).length;
+          if(cnt>=3){weakPen+=35;weakTypes.push(tp);}
+          else if(cnt===2){weakPen+=12;}
+        }
+        const uniqTypes=new Set();
+        tri.forEach(c=>(c.mon.t||[]).forEach(t=>uniqTypes.add(t)));
+        const avgRank=(tri[0].rankNum+tri[1].rankNum+tri[2].rankNum)/3;
+        const baseScore=Math.max(0,300-avgRank*0.6)+uniqTypes.size*8-weakPen-(dust/50000);
+        scored.push({tri,dust,baseScore,weakTypes,threatsOk:null});
+      }
+    }
+  }
+  if(!scored.length){
+    return `<div class="box" style="margin:10px 0;padding:12px">
+      <strong style="display:block;margin-bottom:6px">Tríos sugeridos con tu caja (Fase 1)</strong>
+      ${controls}
+      <p class="mu" style="margin:0">Ningún trío cabe en tu presupuesto actual de ${fmtInvNum(resDust)} Polvos.</p>
+    </div>`;
+  }
+  scored.sort((a,b)=>b.baseScore-a.baseScore);
+  const top15=scored.slice(0,15);
+  const activeLg=(typeof ACTIVE_TEAM_LEAGUE!=="undefined"&&ACTIVE_TEAM_LEAGUE)||"super";
+  if(typeof analyzeTeamThreats1v1==="function"){
+    for(const item of top15){
+      try{
+        const th=analyzeTeamThreats1v1(item.tri.map(c=>c.mon),list,activeLg);
+        const bad=th.filter(t=>t&&(t.answers===0||t.zero)).length;
+        item.threatsOk=bad;
+        item.baseScore-=bad*18;
+      }catch(_){}
+    }
+    top15.sort((a,b)=>b.baseScore-a.baseScore);
+  }
+  const top5=top15.slice(0,5);
+  const cards=top5.map((item,idx)=>{
+    const names=item.tri.map(c=>c.mon.n).join(" · ");
+    const ids=item.tri.map(c=>c.mon.i).join(",");
+    const xlN=item.tri.filter(c=>c.isXl).length;
+    const legN=item.tri.filter(c=>c.isLeg).length;
+    const meta=[
+      `Pendiente: ${fmtInvNum(item.dust)} Polvos`,
+      `${xlN} XL · ${legN} Legacy`
+    ];
+    if(item.threatsOk!==null)meta.push(`${item.threatsOk} sin respuesta`);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd,#334155)">
+      <div>
+        <strong>#${idx+1} ${esc(names)}</strong>
+        <div class="mu" style="font-size:.82rem">${esc(meta.join(" · "))}</div>
+      </div>
+      <button type="button" class="btn-sm" data-bb-load="${esc(ids)}">Cargar</button>
+    </div>`;
+  }).join("");
+  return `<div class="box" style="margin:10px 0;padding:12px">
+    <strong style="display:block;margin-bottom:6px">Top ${top5.length} tríos con tu caja (Fase 1)</strong>
+    ${controls}
+    ${cards}
+  </div>`;
+}
+
 function renderInvestPlanner(){
   const root=document.getElementById("eq-inv-root");
   if(!root)return;
@@ -531,6 +645,8 @@ function initInvestPlanner(){
       saveInvData(); renderInvestPlanner();
       return;
     }
+    if(el.dataset.bbXl){INV_BB_XL=Boolean(el.checked);renderInvestPlanner();return;}
+    if(el.dataset.bbLeg){INV_BB_LEG=Boolean(el.checked);renderInvestPlanner();return;}
     if(el.dataset.projSort){
       INV_PROJ_SORT=el.value;
       saveInvData(); renderInvestPlanner();
@@ -578,6 +694,19 @@ function initInvestPlanner(){
       });
       INV_MSG=`Importados: ${added}${skipped?` · ${skipped} ya estaban en la lista (deduplicados)`:""}.`;
       saveInvData(); renderInvestPlanner();
+    }else if(e.target.dataset.bbToggle){
+      INV_BB_OPEN=!INV_BB_OPEN; renderInvestPlanner();
+    }else if(e.target.dataset.bbLoad){
+      const ids=String(e.target.dataset.bbLoad).split(",").filter(Boolean);
+      const list=getInvLeagueList();
+      ["t1","t2","t3"].forEach((tid,i)=>{
+        const inp=document.getElementById(tid);
+        const mon=ids[i]?findInvMon(ids[i],list):null;
+        if(inp)inp.value=mon?mon.n:"";
+        if(typeof TEAM_SEL!=="undefined"&&Array.isArray(TEAM_SEL))TEAM_SEL[i]=mon?mon.i:null;
+      });
+      if(typeof team==="function")team();
+      INV_MSG="Trío cargado en el analizador."; renderInvestPlanner();
     }else if(e.target.dataset.projAdd){
       const idx=INV_PROJECTS.length;
       INV_PROJECTS.push({id:"",from:20,to:40,mod:"normal",m2:true,prio:"media",done:false});
