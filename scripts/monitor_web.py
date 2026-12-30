@@ -18,6 +18,9 @@ DEFAULT_URL = "https://vivrego.eduardoedu1223r.workers.dev"
 DEFAULT_PATHS = (
     "/",
     "/liga-super/",
+    "/liga-ultra/",
+    "/liga-master/",
+    "/equipos/",
     "/analizador-equipos/",
     "/calculadora-iv/",
     "/calculadora-tipos/",
@@ -33,6 +36,8 @@ DEFAULT_PATHS = (
     "/data/moves_meta.json",
     "/data/cambios_meta.json",
     "/data/liga_super.json",
+    "/data/liga_ultra.json",
+    "/data/liga_master.json",
 )
 PLACEHOLDERS_PROHIBIDOS = ("__TS__", "__BUILD_HASH__", "__PAGE_TITLE__")
 USER_AGENT = (
@@ -83,9 +88,11 @@ def verificar_ruta(
                         return False, f"{url} contiene placeholders sin sustituir: {', '.join(encontrados)}"
                     if ruta.endswith(".json"):
                         try:
-                            json.loads(body)
+                            parsed = json.loads(body)
                         except json.JSONDecodeError as exc:
                             return False, f"{url} devolvió JSON inválido: {exc}"
+                        if not parsed:
+                            return False, f"{url} devolvió JSON vacío"
                     return True, f"OK ({status}, {len(body)} bytes)"
         except urllib.error.HTTPError as exc:
             ultimo_error = f"HTTP {exc.code}"
