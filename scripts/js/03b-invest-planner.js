@@ -471,7 +471,7 @@ function renderInvestPlanner(){
       <input type="file" id="eq-inv-import-file" accept="application/json,.json" style="display:none">
       ${INV_MSG?`<span class="eq-inv-msg">${esc(INV_MSG)}</span>`:""}
     </div>
-    <p class="mu" style="margin:8px 0 0;font-size:.8rem">Los Polvos Estelares se suman en una bolsa global. En Proyectos y equipos, los cambios se guardan automáticamente y los Caramelos/XL se muestran por especie.</p>`;
+    <p class="mu" style="margin:8px 0 0;font-size:.8rem">Los Polvos Estelares se suman en una bolsa global. En Proyectos y equipos, los cambios se guardan automáticamente y los Caramelos/XL se muestran por especie. Tus proyectos se guardan solo en este navegador: exporta una copia JSON para conservarlos o pasarlos a otro dispositivo (importar reemplaza el estado actual).</p>`;
 
   root.innerHTML=`<datalist id="eq-inv-dl">${dlOpts}</datalist>${topBar}${bodyHtml}${footer}`;
 }
