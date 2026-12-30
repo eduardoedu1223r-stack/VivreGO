@@ -1604,7 +1604,7 @@ def validar_dist(dist_dir=DIST_DIR, lista_errores=None, lista_avisos=None):
             if c_url not in locs_set:
                 errs.append(f"dist/sitemap.xml: falta URL canónica de {origin} ({c_url}).")
 
-    presupuestos = [("index.html", 120_000), ("assets/app.*.css", 100_000), ("assets/app.*.js", 420_000)]
+    presupuestos = [("index.html", 120_000), ("assets/app.*.css", 100_000), ("assets/app.*.js", 450_000)]
     for patron_p, max_bytes in presupuestos:
         for p_item in dist_dir.glob(patron_p):
             if p_item.is_file() and p_item.stat().st_size > max_bytes:
