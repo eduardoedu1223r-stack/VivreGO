@@ -18,7 +18,7 @@ nav a:hover,nav a[aria-current="page"]{border-color:var(--blue);color:var(--blue
 .view[hidden]{display:none}
 .back{display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none;color:var(--blue);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 14px;margin-bottom:18px}
 .back:hover{border-color:var(--blue)}
-h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;letter-spacing:-.03em;font-weight:800;margin:0 0 14px;max-width:18ch}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;letter-spacing:-.03em;font-weight:800;margin:0 0 14px;max-width:none}
 h2{font-size:1.7rem;letter-spacing:-.02em;margin:0 0 6px}
 .blk-title{font-size:1.25rem;letter-spacing:-.01em;margin:28px 0 10px}
 .sub,.mu,.note{color:var(--muted)}.sub{margin:0 0 18px;max-width:66ch}.mu,.note{font-size:.9rem;margin:6px 0 0}
@@ -58,7 +58,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
     left:calc(100% + 16px);
     width:300px;
   }
-  .rk-meta-changes-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+  .rk-meta-changes-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px}
   .rk-meta-changes-sum .tag{white-space:nowrap;flex-shrink:0}
 }
 .rk-cup-summary .btn-sm{display:inline-flex;white-space:normal;text-align:center;line-height:1.25;max-width:100%;box-sizing:border-box}
@@ -141,7 +141,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:.8rem}
 .eq-esim-step.is-waste{border-color:#ef4444;background:rgba(239,68,68,.12)}
 .eq-esim-dot{font-size:.9rem;line-height:1}
 .eq-esim-pill{padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);font-size:.68rem;font-weight:600}
-.eq-esim-step-n{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq-esim-step-n{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eq-esim-side{display:flex;flex-direction:column;gap:10px}
 .eq-esim-scard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
 .eq-esim-scard h4{margin:0;font-size:.92rem}
