@@ -1210,8 +1210,8 @@ function renderMetaTeamsBox(metaResult,userTeam,userIds){
         ?`Comparativa contra equipos observados en datos de PvP (${metaTeams.length})`
         :`Equipos observados en datos de PvP (PvPoke Training, ${metaTeams.length})`,
       desc:hasUserTeam
-        ?"Emparejamiento orientativo frente a tríos reales registrados en los datos de entrenamiento de PvPoke con sus métricas disponibles."
-        :"Tríos reales registrados en los datos de entrenamiento de PvPoke (con porcentaje de uso y puntuación cuando están disponibles)."
+        ?"Emparejamiento orientativo frente a tríos registrados en PvPoke Training (no es uso oficial de GBL segmentado por ELO)."
+        :"Tríos registrados en PvPoke Training con su porcentaje de uso y puntuación cuando están disponibles (sin segmentación real por ELO)."
     },
     curated:{
       badge:'<span class="tag gold">Referencia editorial · VivreGO</span>',
@@ -1671,11 +1671,19 @@ function applyFeaturedTeam(lg,teamObj){
   team();
 }
 
+let EQ_FEATURED_TIER="all";
+function featuredTierOf(perfil){
+  const k=String(perfil||"").toLowerCase();
+  if(k.includes("econ"))return"base";
+  if(k.includes("xl")||k.includes("avanzado"))return"alto";
+  return"intermedio";
+}
+const EQ_TIER_LABEL={all:"Todos los rangos",base:"Base (1–20)",intermedio:"Intermedio (Ace–Veteran)",alto:"Alto (Expert–Legend)"};
 async function renderFeaturedTeams(lg){
   const mount=$("eq-featured-mount");
   if(!mount)return;
   const shouldOpen=Boolean(EQ_FEATURED_OPEN);
-  const renderKey=`${lg}|${shouldOpen?1:0}`;
+  const renderKey=`${lg}|${shouldOpen?1:0}|${EQ_FEATURED_TIER}`;
   if(EQ_FEATURED_LAST_KEY===renderKey&&!mount.hidden)return;
   const teams=await loadFeaturedTeams();
   const curLg=$("tleague")?$("tleague").value:lg;
@@ -1689,7 +1697,13 @@ async function renderFeaturedTeams(lg){
     return;
   }
   const mkList=(arr)=>domEl("ul",{className:"eq-featured-ul"},arr.map(x=>domEl("li",{text:String(x)})));
-  const cards=matched.map(t=>{
+  const filtered=EQ_FEATURED_TIER==='all'?matched:matched.filter(t=>featuredTierOf(t.perfil)===EQ_FEATURED_TIER);
+  const tierCounts={all:matched.length,base:0,intermedio:0,alto:0};
+  matched.forEach(t=>{tierCounts[featuredTierOf(t.perfil)]++;});
+  const threatFreq=new Map();
+  filtered.forEach(t=>{(Array.isArray(t.amenazas)?t.amenazas:[]).forEach(a=>{const n=String(a||'').trim();if(n)threatFreq.set(n,(threatFreq.get(n)||0)+1);});});
+  const topThreats=[...threatFreq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n])=>n);
+  const cards=filtered.map(t=>{
     const memberNodes=t.pokemon.map(spec=>{
       const name=resolveFeaturedSpeciesName(spec.id,lg);
       const fTxt=resolveFeaturedMoveName(spec.fastMove);
@@ -1745,12 +1759,23 @@ async function renderFeaturedTeams(lg){
       guideBox
     );
   });
+  const tierBtns=["all","base","intermedio","alto"].filter(k=>k==="all"||tierCounts[k]>0).map(k=>{
+    const active=EQ_FEATURED_TIER===k;
+    const b=domEl("button",{type:"button",className:"btn-sm",style:active?"font-weight:700;outline:1px solid currentColor":"",text:`${EQ_TIER_LABEL[k]} (${tierCounts[k]})`});
+    b.onclick=()=>{EQ_FEATURED_TIER=k;EQ_FEATURED_LAST_KEY="";renderFeaturedTeams(lg);};
+    return b;
+  });
   const box=domEl("details",{className:"box eq-featured-box",open:shouldOpen},
     domEl("summary",{className:"eq-featured-sum"},
-      domEl("h2",{className:"eq-featured-title",text:"Equipos destacados"}),
-      domEl("span",{className:"tag",text:`${cards.length} ${cards.length===1?"equipo":"equipos"}`})
+      domEl("h2",{className:"eq-featured-title",text:"Equipos destacados por rango"}),
+      domEl("span",{className:"tag",text:`${cards.length} ${cards.length===1?"equipo":"equipos"}`}),
+      domEl("span",{className:"tag",text:"Editorial · sin uso real por ELO"})
     ),
-    domEl("div",{style:"display:flex;justify-content:flex-end;margin:10px 0"},domEl("a",{href:"/equipos/",className:"btn-sm",style:"text-decoration:none",text:"Ver todos los equipos →"})),
+    domEl("div",{style:"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:10px 0"},
+      domEl("div",{className:"pills"},tierBtns),
+      domEl("a",{href:"/equipos/",className:"btn-sm",style:"text-decoration:none",text:"Ver todos los equipos →"})
+    ),
+    topThreats.length?domEl("p",{className:"mu",style:{margin:"0 0 10px",fontSize:".88rem"}},domEl("strong",{text:"Amenazas frecuentes del tramo: "}),topThreats.join(", ")):null,
     domEl("div",{className:"eq-featured-grid"},cards)
   );
   if(typeof box.addEventListener==="function"){
