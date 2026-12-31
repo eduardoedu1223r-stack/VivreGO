@@ -244,7 +244,12 @@ jobs:
             echo "::error::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID en Secrets para desplegar en Cloudflare Workers."
             exit 1
           fi
-          npx --no-install wrangler deploy
+          for intento in 1 2 3; do
+            npx --no-install wrangler deploy && break
+            if [ "$intento" -eq 3 ]; then exit 1; fi
+            echo "Reintentando despliegue en 15s (intento $intento/3)..."
+            sleep 15
+          done
 
       - name: Verificar sitio desplegado (monitor HTTP)
         run: python scripts/monitor_web.py --url "${{ env.VIVREGO_SITE_URL }}"
