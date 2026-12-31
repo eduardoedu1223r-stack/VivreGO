@@ -2106,64 +2106,6 @@ def _escribir_paginas_movimientos(
 
 
 
-def _render_copa_prep_html(titulo_formato, clave_liga, entradas_liga, cap_txt, es_activa=False):
-    """Genera el bloque SSR de preparación para dist/copa-<slug>/index.html (0 B de CSS/JS extra)."""
-    if not entradas_liga:
-        return ""
-    estado = "Copa activa" if es_activa else "Copa / formato"
-    top5 = []
-    for pos, row in enumerate(entradas_liga[:5], 1):
-        nombre = h(row.get("n") or row.get("i") or "")
-        tipos = row.get("t") or []
-        t_txt = " / ".join(h(TIPOS_ES.get(t, t)) for t in tipos if t)
-        top5.append(f'<span class="tag">#{pos} {nombre}{f" ({t_txt})" if t_txt else ""}</span>')
-
-    freq = {}
-    for row in entradas_liga[:20]:
-        for t in (row.get("t") or []):
-            if t:
-                freq[t] = freq.get(t, 0) + 1
-    top_tipos = sorted(freq.items(), key=lambda x: (-x[1], x[0]))[:5]
-    tipos_txt = ", ".join(f"{h(TIPOS_ES.get(t, t))} ({n})" for t, n in top_tipos)
-
-    econ = []
-    for pos, row in enumerate(entradas_liga[:60], 1):
-        try:
-            lvl = float(row.get("l") or 0)
-        except (TypeError, ValueError):
-            lvl = 0
-        f_mv = row.get("f") or {}
-        m_list = row.get("m") or []
-        has_leg = bool(f_mv.get("x")) or any(bool(m.get("x")) for m in m_list if isinstance(m, dict))
-        if lvl and lvl <= 40 and not has_leg:
-            econ.append(f"#{pos} {h(row.get('n') or row.get('i') or '')}")
-        if len(econ) >= 5:
-            break
-
-    econ_html = (
-        f'<p class="mu" style="margin:6px 0 0"><strong>Opciones económicas (Top 60, sin XL ni Legacy):</strong> {", ".join(econ)}</p>'
-        if econ
-        else '<p class="mu" style="margin:6px 0 0"><strong>Opciones económicas:</strong> no se detectaron suficientes opciones sin XL ni Legacy en el Top 60.</p>'
-    )
-    tipos_html = (
-        f'<p class="mu" style="margin:6px 0 0"><strong>Tipos más repetidos en el Top 20:</strong> {tipos_txt}</p>'
-        if tipos_txt
-        else ""
-    )
-
-    return (
-        '<section class="box" style="margin-bottom:14px">'
-        f'<div class="pills" style="margin-bottom:6px"><span class="tag">{estado}</span>'
-        f'<span class="tag">{h(cap_txt or "Sin límite")}</span></div>'
-        f'<h2 style="margin:0 0 6px;font-size:1.1rem">Guía rápida de preparación: {h(titulo_formato)}</h2>'
-        '<p class="mu" style="margin:0 0 8px"><strong>Mejores elecciones del ranking:</strong></p>'
-        f'<div class="pills">{"".join(top5)}</div>'
-        f'{tipos_html}'
-        f'{econ_html}'
-        '<p class="mu" style="margin:8px 0 0;font-size:.85rem">Resumen generado desde el ranking de PvPoke; no incluye disponibilidad salvaje ni rotación de eventos en curso.</p>'
-        '</section>'
-    )
-
 
 def _escribir_pagina_copa(
     shell_html,
@@ -2194,9 +2136,7 @@ def _escribir_pagina_copa(
     canonical_url = f"{site_url.rstrip('/')}/copa-{slug_copa}/"
     og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     base_url = f"{site_url.rstrip('/')}/"
-    _act_set = {str(c).strip().lower() for c in (copas_activas or [])}
-    _prep_html = _render_copa_prep_html(titulo_formato, clave_liga, entradas_liga, cap_txt, es_activa=(str(clave_liga).lower() in _act_set or str(slug_copa).lower() in _act_set))
-    ssr_html = _prep_html + _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
+    ssr_html = _render_ssr_grid(entradas_liga, clave_liga, cap_txt)
     json_ld_html = _json_ld_script({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",

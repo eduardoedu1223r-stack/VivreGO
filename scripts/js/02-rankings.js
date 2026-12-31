@@ -878,7 +878,7 @@ function renderCupSummaryPanel(lg){
     box.hidden=false;
     return;
   }
-  box.innerHTML=`<h2 style="margin:0 0 6px;font-size:1.05rem">Resumen rápido del meta: ${esc(info.label||lg)}</h2><p class="mu" style="margin:0 0 6px"><strong>Top 5:</strong> ${top5||"—"}</p><p class="mu" style="margin:0 0 6px"><strong>Opciones económicas (sin XL ni Legacy):</strong> ${econ||"—"}</p><p class="mu" style="margin:0 0 10px"><strong>Tipos más frecuentes (Top 30):</strong> ${topTipos||"—"}</p><a href="/analizador-equipos/?league=${esc(lg)}" class="btn-sm" style="text-decoration:none">Analizar equipo en ${esc(info.label||lg)} →</a>`;
+  box.innerHTML=`<h2 style="margin:0 0 6px;font-size:1.05rem">Resumen rápido del meta: ${esc(info.label||lg)}</h2><p class="mu" style="margin:0 0 6px"><strong>Top 5:</strong> ${top5||"—"}</p><p class="mu" style="margin:0 0 6px"><strong>Opciones económicas (sin XL ni Legacy):</strong> ${econ||"—"}</p><p class="mu" style="margin:0 0 6px"><strong>Tipos más frecuentes (Top 30):</strong> ${topTipos||"—"}</p><p class="mu" style="margin:0 0 10px;font-size:.82rem">Datos simulados de PvPoke; no incluye disponibilidad salvaje ni rotación de eventos en curso.</p><a href="/analizador-equipos/?league=${esc(lg)}" class="btn-sm" style="text-decoration:none">Analizar equipo en ${esc(info.label||lg)} →</a>`;
   box.hidden=false;
 }
 
