@@ -145,7 +145,10 @@ const ESIM_MU_STATE={mode:"1v1",opp:"",shA:1,shB:1,enA:0,enB:0};
 function buildEsimMuHtml(p,f,c,list){
   if(!p||typeof simulate1v1Matchup!=="function")return "";
   const lg=(typeof $==="function"&&$("tleague")?$("tleague").value:"super");
-  const att=Object.assign({},p,{f,m:c});
+  const normMv=(mv,orig)=>{if(!mv)return orig||null;if(orig&&(orig.id===mv.id||orig.n===mv.n))return Object.assign({},orig,mv);return (mv.t&&Number.isFinite(Number(mv.p)))?mv:(orig?Object.assign({},mv,{t:orig.t,p:orig.p}):mv);};
+  const fFull=normMv(f,p.f);
+  const cFull=(c||[]).map((cm,i)=>normMv(cm,(p.m||[])[i])).filter(Boolean);
+  const att=Object.assign({},p,{f:fFull&&fFull.t?fFull:p.f,m:cFull.length&&cFull.every(x=>x.t)?cFull:(p.m||[])});
   const opts={shA:ESIM_MU_STATE.shA,shB:ESIM_MU_STATE.shB,enA:ESIM_MU_STATE.enA,enB:ESIM_MU_STATE.enB};
   const badge=r=>r>=550?`<strong class="eq-ok">Gana (${r})</strong>`:(r<=450?`<strong class="eq-bad">Pierde (${r})</strong>`:`<strong>Ajustado (${r})</strong>`);
   const shOpts=v=>[0,1,2].map(n=>`<option value="${n}"${v===n?" selected":""}>${n} escudo${n===1?"":"s"}</option>`).join("");
