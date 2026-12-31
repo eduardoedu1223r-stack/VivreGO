@@ -295,5 +295,55 @@
     "ejemplo": "Priorizar Defensa y PS en IVs de Liga Súper/Ultra busca asegurar Bulkpoints contra rivales frecuentes.",
     "herramienta_href": "#iv",
     "herramienta_label": "Revisar Defensa en IV"
+  },
+  {
+    "termino": "DPT",
+    "alias_es": "Daño por turno",
+    "categoria": "estadisticas",
+    "resumen": "Daño medio que genera un ataque rápido por cada turno de 0,5 s.",
+    "explicacion": "Se calcula dividiendo el daño del movimiento (con STAB si aplica) entre su duración en turnos. Sirve para comparar la presión directa de ataques rápidos con distinta velocidad.",
+    "ejemplo": "Un rápido de 2 turnos que inflige 6 de daño rinde 3,0 DPT; uno de 3 turnos con 12 de daño rinde 4,0 DPT.",
+    "herramienta_href": "/movimientos/",
+    "herramienta_label": "Ver DPT en el catálogo de movimientos"
+  },
+  {
+    "termino": "EPT",
+    "alias_es": "Energía por turno",
+    "categoria": "estadisticas",
+    "resumen": "Energía media que carga un ataque rápido por cada turno de 0,5 s.",
+    "explicacion": "Se obtiene dividiendo la energía generada entre la duración en turnos del movimiento. Valores altos permiten llegar antes a ataques cargados y presionar escudos.",
+    "ejemplo": "Un rápido de 2 turnos que carga 9 de energía ofrece 4,5 EPT, frente a 3,0 EPT de uno de 3 turnos que carga 9.",
+    "herramienta_href": "/movimientos/",
+    "herramienta_label": "Comparar EPT de ataques rápidos"
+  },
+  {
+    "termino": "DPE",
+    "alias_es": "Daño por energía",
+    "categoria": "estadisticas",
+    "resumen": "Eficiencia de un ataque cargado midiendo cuánto daño aporta por cada punto de energía.",
+    "explicacion": "Se calcula dividiendo el daño base del cargado entre su coste de energía. Ayuda a decidir si conviene lanzar un golpe barato de presión o ahorrar para un cierre más eficiente.",
+    "ejemplo": "Un cargado de 90 de daño y 45 de energía tiene 2,00 DPE; uno de 60 de daño y 40 de energía tiene 1,50 DPE.",
+    "herramienta_href": "/movimientos/",
+    "herramienta_label": "Revisar DPE de ataques cargados"
+  },
+  {
+    "termino": "Energía sobrante",
+    "alias_es": "Energía arrastrada",
+    "categoria": "energia",
+    "resumen": "Energía que queda guardada tras lanzar un ataque cargado (hasta el tope de 100).",
+    "explicacion": "No se pierde al disparar un cargado; se suma a los siguientes básicos. Por eso el 2.º y 3.º lanzamiento suelen requerir menos ataques rápidos que el 1.º.",
+    "ejemplo": "Si cargas 45 y lanzas un cargado de 35, conservas 10 de energía para el siguiente ciclo.",
+    "herramienta_href": "/analizador-equipos/",
+    "herramienta_label": "Simular ciclos en el Analizador"
+  },
+  {
+    "termino": "Gestión de turnos",
+    "alias_es": "Sincronización de turnos",
+    "categoria": "combate",
+    "resumen": "Lanzar ataques cargados y cambios en el turno exacto para no regalar básicos extra al rival.",
+    "explicacion": "Cada turno en PvP dura 0,5 s. Si tiras un cargado mientras el rival ejecuta un ataque largo, le regalas turnos libres (turnos fantasma); alinear el lanzamiento al final de su animación minimiza esa fuga.",
+    "ejemplo": "Contra un rival con rápido de 3 turnos, conviene usar un básico de 2 turnos y lanzar justo en el turno previo a que termine su animación.",
+    "herramienta_href": "/liga-super/",
+    "herramienta_label": "Ver conteos y rankings en Liga Súper"
   }
 ]
