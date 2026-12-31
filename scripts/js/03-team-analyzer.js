@@ -913,9 +913,10 @@ function simMonSig(m){
   const ch=Array.isArray(m.m)?m.m.map(c=>`${c.n||c.i||c.t}:${c.p||0}:${c.e||0}`).join(","):"";
   return `${m.i||m.n}|${m.l||0}|${f}|${ch}`;
 }
-function simulate1v1Matchup(attMon,defMon,lg){
+function simulate1v1Matchup(attMon,defMon,lg,opts){
   const activeLg=lg||(typeof $==="function"&&$("tleague")?$("tleague").value:"super");
-  const simKey=`${activeLg}|${DEX_STATS_LEN}|${simMonSig(attMon)}|${simMonSig(defMon)}`;
+  const o=opts||{},sA0=o.shA??1,sB0=o.shB??1,eA0=Math.max(0,Math.min(100,Number(o.enA)||0)),eB0=Math.max(0,Math.min(100,Number(o.enB)||0));
+  const simKey=`${activeLg}|${DEX_STATS_LEN}|${simMonSig(attMon)}|${simMonSig(defMon)}|${sA0}_${sB0}_${eA0}_${eB0}`;
   if(SIM_1V1_CACHE.has(simKey))return SIM_1V1_CACHE.get(simKey);
   const stA=resolveLeagueSimStats(attMon,activeLg),stB=resolveLeagueSimStats(defMon,activeLg);
   const fA=attMon&&attMon.f?attMon.f:null,fB=defMon&&defMon.f?defMon.f:null;
@@ -932,7 +933,7 @@ function simulate1v1Matchup(attMon,defMon,lg){
     return{fTurns,fEnergy,fDmg,bestCharged:[...ch].sort((x,y)=>y.dpe-x.dpe||x.energy-y.energy)[0]||null,baitCharged:[...ch].sort((x,y)=>x.energy-y.energy||y.dpe-x.dpe)[0]||null};
   };
   const mA=prep(attMon,defMon,stA,stB),mB=prep(defMon,attMon,stB,stA);
-  let hpA=stA.hp,hpB=stB.hp,enA=0,enB=0,shA=1,shB=1,cdA=0,cdB=0;
+  let hpA=stA.hp,hpB=stB.hp,enA=eA0,enB=eB0,shA=sA0,shB=sB0,cdA=0,cdB=0;
   const pick=(m,en,sh)=>!m.bestCharged?null:(sh>0&&m.baitCharged&&en>=m.baitCharged.energy&&(en<m.bestCharged.energy||m.baitCharged.energy<m.bestCharged.energy)?m.baitCharged:(en>=m.bestCharged.energy?m.bestCharged:(m.baitCharged&&en>=m.baitCharged.energy?m.baitCharged:null)));
   for(let t=0;t<360&&hpA>0&&hpB>0;t++){
     const aR=cdA===0,bR=cdB===0,cA=aR?pick(mA,enA,shB):null,cB=bR?pick(mB,enB,shA):null;

@@ -141,6 +141,54 @@ function resetEsimRun(){
   ESIM_STATE.generated=0;
   ESIM_STATE.events=[];
 }
+const ESIM_MU_STATE={mode:"1v1",opp:"",shA:1,shB:1,enA:0,enB:0};
+function buildEsimMuHtml(p,f,c,list){
+  if(!p||typeof simulate1v1Matchup!=="function")return "";
+  const lg=(typeof $==="function"&&$("tleague")?$("tleague").value:"super");
+  const att=Object.assign({},p,{f,m:c});
+  const opts={shA:ESIM_MU_STATE.shA,shB:ESIM_MU_STATE.shB,enA:ESIM_MU_STATE.enA,enB:ESIM_MU_STATE.enB};
+  const badge=r=>r>=550?`<strong class="eq-ok">Gana (${r})</strong>`:(r<=450?`<strong class="eq-bad">Pierde (${r})</strong>`:`<strong>Ajustado (${r})</strong>`);
+  const shOpts=v=>[0,1,2].map(n=>`<option value="${n}"${v===n?" selected":""}>${n} escudo${n===1?"":"s"}</option>`).join("");
+  let body="";
+  if(ESIM_MU_STATE.mode==="top10"){
+    const rows=list.filter(x=>x!==p).slice(0,10).map((opp,i)=>{
+      const res=simulate1v1Matchup(att,opp,lg,opts);
+      const r=Math.round(Number(res&&res.rating)||500);
+      return `<div class="eq-esim-metric"><span>#${i+1} ${esc(opp.n)}</span>${badge(r)}</div>`;
+    }).join("");
+    body=rows||`<p class="mu" style="margin:6px 0 0;font-size:.82rem">Sin rivales suficientes en esta liga.</p>`;
+  }else{
+    const opp=findEsimMon(ESIM_MU_STATE.opp,list)||list.find(x=>x!==p)||null;
+    if(opp&&!ESIM_MU_STATE.opp)ESIM_MU_STATE.opp=opp.n;
+    if(opp){
+      const res=simulate1v1Matchup(att,opp,lg,opts);
+      const r=Math.round(Number(res&&res.rating)||500);
+      const tagTxt=res&&res.usedPhysics?"Simulación por turnos":"Estimación por puntuación base";
+      body=`<div class="eq-esim-metric"><span>${esc(p.n)} vs. ${esc(opp.n)}</span>${badge(r)}</div>`+
+        `<p class="mu" style="margin:4px 0 0;font-size:.78rem">${tagTxt} · Escudos ${opts.shA}-${opts.shB} · Energía inicial ${opts.enA}/${opts.enB}E.</p>`;
+    }
+  }
+  return `<div class="eq-esim-scard" style="margin-top:10px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+      <h3 style="margin:0">Comparador 1 vs. 1 / Top 10</h3>
+      <span class="tag">Estimación (sin baiting exacto)</span>
+    </div>
+    <div class="eq-esim-inputs" style="margin:8px 0">
+      <label>Modo
+        <select data-esim-mu="mode">
+          <option value="1v1"${ESIM_MU_STATE.mode==="1v1"?" selected":""}>1 vs. 1</option>
+          <option value="top10"${ESIM_MU_STATE.mode==="top10"?" selected":""}>1 vs. Top 10</option>
+        </select>
+      </label>
+      ${ESIM_MU_STATE.mode==="1v1"?`<label>Rival<input type="text" list="eq-esim-dl" data-esim-mu="opp" value="${esc(ESIM_MU_STATE.opp)}" placeholder="Buscar rival"></label>`:""}
+      <label>Tus escudos<select data-esim-mu="shA">${shOpts(ESIM_MU_STATE.shA)}</select></label>
+      <label>Escudos rival<select data-esim-mu="shB">${shOpts(ESIM_MU_STATE.shB)}</select></label>
+      <label>Tu energía ini.<input type="number" min="0" max="100" step="1" data-esim-mu="enA" value="${ESIM_MU_STATE.enA}" style="min-width:84px;max-width:100px"></label>
+      <label>Energía rival<input type="number" min="0" max="100" step="1" data-esim-mu="enB" value="${ESIM_MU_STATE.enB}" style="min-width:84px;max-width:100px"></label>
+    </div>
+    ${body}
+  </div>`;
+}
 function renderEnergySim(){
   const root=document.getElementById("eq-esim-root");
   if(!root)return;
@@ -297,6 +345,7 @@ function renderEnergySim(){
         </div>
       </aside>
     </div>
+    ${buildEsimMuHtml(p,f,c,list)}
     <p class="mu" style="margin:8px 0 0;font-size:.78rem">* Movimiento de legado / evento (suele requerir MT Élite). Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
 }
 function initEnergySim(){
@@ -320,6 +369,10 @@ function initEnergySim(){
       renderEnergySim();
     }else if(el.dataset.esimOpp){
       ESIM_STATE.oppTurns=Number(el.value)||2;
+      renderEnergySim();
+    }else if(el.dataset.esimMu){
+      const k=el.dataset.esimMu;
+      ESIM_MU_STATE[k]=(k==="mode"||k==="opp")?el.value:Math.max(0,Math.min(k.startsWith("sh")?2:100,Number(el.value)||0));
       renderEnergySim();
     }
   });
