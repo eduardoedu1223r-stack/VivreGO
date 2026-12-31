@@ -5,15 +5,17 @@ let ESIM_LOADING=false;
 function ensureEsimData(){
   const hasDex=(typeof DEX!=="undefined"&&Array.isArray(DEX)&&DEX.length>0);
   const hasMoves=(typeof MOVES_META==="object"&&MOVES_META&&Object.keys(MOVES_META).length>0);
-  if(hasDex&&hasMoves)return;
+  const hasStats=(typeof DEX_STATS_LEN!=="undefined"?DEX_STATS_LEN>0:hasDex);
+  if(hasDex&&hasStats&&hasMoves)return;
   if(ESIM_LOADING||typeof fetchJson!=="function")return;
   ESIM_LOADING=true;
   const tasks=[];
-  if(!hasDex){
+  if(!hasDex||!(typeof DEX_STATS_LEN!=="undefined"&&DEX_STATS_LEN>0)){
     tasks.push(
-      fetchJson("data/dex.json")
-        .then(d=>{if(Array.isArray(d)&&d.length){DEX=d;if(typeof invalidateSearchCaches==="function")invalidateSearchCaches();}})
-        .catch(()=>{})
+      (typeof ensureDex==="function"
+        ? Promise.resolve(ensureDex())
+        : fetchJson("data/dex.json").then(d=>{if(Array.isArray(d)&&d.length){DEX=d;if(typeof invalidateSearchCaches==="function")invalidateSearchCaches();}}))
+      .catch(()=>{})
     );
   }
   if(!hasMoves){
@@ -161,7 +163,7 @@ function buildEsimMuHtml(p,f,c,list){
     }).join("");
     body=rows||`<p class="mu" style="margin:6px 0 0;font-size:.82rem">Sin rivales suficientes en esta liga.</p>`;
   }else{
-    const opp=findEsimMon(ESIM_MU_STATE.opp,list)||list.find(x=>x!==p)||null;
+    const opp=(ESIM_MU_STATE.opp?findEsimMon(ESIM_MU_STATE.opp,list):null)||list.find(x=>x!==p)||null;
     if(opp&&!ESIM_MU_STATE.opp)ESIM_MU_STATE.opp=opp.n;
     if(opp){
       const res=simulate1v1Matchup(att,opp,lg,opts);
@@ -349,7 +351,7 @@ function renderEnergySim(){
       </aside>
     </div>
     ${buildEsimMuHtml(p,f,c,list)}
-    <p class="mu" style="margin:8px 0 0;font-size:.78rem">* Movimiento de legado / evento (suele requerir MT Élite). Herramienta educativa de conteo y energía (tope 100). No simula CMP, escudos ni cambios de estadísticas.</p>`;
+    <p class="mu" style="margin:8px 0 0;font-size:.78rem">* Movimiento de legado / evento (suele requerir MT Élite). El contador superior es educativo (energía, tope 100). El comparador inferior estima escudos y energía inicial, sin baiting exacto ni cambios de estadísticas.</p>`;
 }
 function initEnergySim(){
   if(typeof document==="undefined"||typeof document.getElementById!=="function")return;
