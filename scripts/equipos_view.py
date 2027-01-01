@@ -1,7 +1,20 @@
+from datetime import datetime, timezone
 import html
 
 def _h(v):
     return html.escape(str(v or ""), quote=True)
+
+def _is_stale_review(fecha_str, ahora_utc=None, max_days=7):
+    txt = str(fecha_str or "").strip()
+    if not txt:
+        return False, None
+    try:
+        dt = datetime.strptime(txt[:10], "%Y-%m-%d").date()
+        ref = (ahora_utc or datetime.now(timezone.utc)).date()
+        days = (ref - dt).days
+        return days > max_days, days
+    except ValueError:
+        return False, None
 
 def _base_sid(sid):
     return str(sid or "").removesuffix("_shadow").removesuffix("-shadow")
@@ -71,7 +84,12 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
         if plan_parts else ""
     )
 
-    fecha_html = f'<span class="mu" style="font-size:.76rem">Revisado: {_h(fecha)}</span>' if fecha else ""
+    stale, dias_rev = _is_stale_review(fecha)
+    stale_badge = (
+        f' <span class="pk-tchip" style="border-color:#d97706;color:#d97706">Revisión pendiente ({dias_rev} días)</span>'
+        if stale else ""
+    )
+    fecha_html = f'<span class="mu" style="font-size:.76rem">Revisado: {_h(fecha)}{stale_badge}</span>' if fecha else ""
     cta = f'<a href="/analizador-equipos/?league={_h(lg_k)}&amp;team={_h(",".join(team_ids))}" class="btn-sm" style="text-decoration:none">Cargar en el Analizador →</a>'
 
     return (

@@ -184,7 +184,7 @@ jobs:
           fi
 
       - name: Ejecutar pruebas E2E (Playwright + axe)
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.e2e_changes.outputs.run_e2e == 'true'
+        if: github.event_name == 'schedule' || ((github.event_name == 'push' || github.event_name == 'pull_request') && steps.e2e_changes.outputs.run_e2e == 'true')
         shell: bash
         run: |
           npm ci --include=optional

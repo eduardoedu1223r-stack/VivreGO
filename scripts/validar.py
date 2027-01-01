@@ -390,10 +390,13 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
                     dias_rev = (ref_fecha - dt_rev_el).days
                     if dias_rev > 7:
                         exc_rev = str(ev.get("excepcion_revision") or "").strip()
-                        dest = errs if (estricto_ev and not exc_rev) else avs
+                        evento_pasado = fin is not None and fin.date() < ref_fecha
+                        dest = errs if (estricto_ev and not exc_rev and not evento_pasado) else avs
                         nota_exc = f" [Excepción: {exc_rev}]" if exc_rev else ""
+                        nota_pasado = " [Evento pasado: no bloquea]" if evento_pasado else ""
+                        rango_txt = f"{ev.get('inicio', '?')} → {ev.get('fin', '?')}"
                         dest.append(
-                            f"{et} ({titulo_ref}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días).{nota_exc}"
+                            f"{et} ({titulo_ref}, {rango_txt}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días).{nota_exc}{nota_pasado}"
                         )
                 except ValueError:
                     pass
@@ -465,8 +468,18 @@ def validar_guias(config_dir=CONFIG_DIR, lista_errores=None, lista_avisos=None):
     return guias
 
 
-def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lista_errores=None, lista_avisos=None):
+def validar_equipos_destacados(
+    config_dir=CONFIG_DIR,
+    pvpoke_dir=PVPOKE_DIR,
+    lista_errores=None,
+    lista_avisos=None,
+    *,
+    ahora_utc=None,
+    strict_editorial=None,
+):
     errs, avs = _resolver_destino_listas(lista_errores, lista_avisos)
+    estricto_ed = globals().get("_STRICT_EDITORIAL", False) if strict_editorial is None else bool(strict_editorial)
+    ref_fecha = (ahora_utc or datetime.now(timezone.utc)).date()
     ruta = Path(config_dir) / "equipos_destacados.json"
     if not ruta.is_file():
         errs.append("config/equipos_destacados.json: no existe.")
@@ -492,9 +505,10 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
             copas_ok.update(c for c in (tramo.get("copas") or []) if isinstance(c, str) and c.strip())
     ligas_ok = {"super", "ultra", "master"} | copas_ok
     for idx, eq in enumerate(equipos, 1):
-        et = f"config/equipos_destacados.json equipo #{idx}"
+        titulo_eq = eq.get("titulo") if isinstance(eq, dict) and isinstance(eq.get("titulo"), str) and eq.get("titulo").strip() else "?"
+        et = f"config/equipos_destacados.json equipo #{idx} ({titulo_eq})"
         if not isinstance(eq, dict):
-            errs.append(f"{et}: debe ser un objeto JSON.")
+            errs.append(f"config/equipos_destacados.json equipo #{idx}: debe ser un objeto JSON.")
             continue
         lg = eq.get("liga")
         if lg not in ligas_ok:
@@ -502,6 +516,18 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
         for campo in ("titulo", "descripcion", "coste_estimado", "fecha_actualizacion"):
             if not isinstance(eq.get(campo), str) or not eq[campo].strip():
                 errs.append(f"{et}: falta o está vacío el campo «{campo}».")
+        f_act_raw = eq.get("fecha_actualizacion")
+        if isinstance(f_act_raw, str) and f_act_raw.strip():
+            try:
+                dt_act = datetime.strptime(f_act_raw.strip()[:10], "%Y-%m-%d").date()
+                dias_eq = (ref_fecha - dt_act).days
+                if dias_eq > 7:
+                    dest_ed = errs if estricto_ed else avs
+                    dest_ed.append(
+                        f"{et}: «fecha_actualizacion» ({f_act_raw.strip()}) tiene {dias_eq} días (> 7 días) y requiere revisión editorial."
+                    )
+            except ValueError:
+                errs.append(f"{et}: «fecha_actualizacion» inválida ({f_act_raw!r}); usa formato AAAA-MM-DD.")
         pks = eq.get("pokemon")
         if not isinstance(pks, list) or len(pks) != 3:
             errs.append(f"{et}: «pokemon» debe tener exactamente 3 especies.")
@@ -511,17 +537,35 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
                 errs.append(f"{et} Pokémon #{p_idx}: debe ser un objeto JSON.")
                 continue
             sid = mon.get("id")
+            pk_entry = None
             if not isinstance(sid, str) or not sid.strip():
                 errs.append(f"{et} Pokémon #{p_idx}: falta «id».")
-            elif pk_idx is not None and sid not in pk_idx:
-                errs.append(f"{et} Pokémon #{p_idx}: especie «{sid}» no existe en gamemaster.json.")
+            elif pk_idx is not None:
+                if sid not in pk_idx:
+                    errs.append(f"{et} Pokémon #{p_idx}: especie «{sid}» no existe en gamemaster.json.")
+                else:
+                    pk_entry = pk_idx[sid]
             if not isinstance(mon.get("rol"), str) or not mon["rol"].strip():
                 errs.append(f"{et} Pokémon #{p_idx}: falta «rol».")
+            extras_mv = set()
+            if isinstance(pk_entry, dict):
+                extras_mv.update(m for m in (pk_entry.get("eliteMoves") or []) if isinstance(m, str))
+                extras_mv.update(m for m in (pk_entry.get("legacyMoves") or []) if isinstance(m, str))
+            fast_legales = (
+                {m for m in (pk_entry.get("fastMoves") or []) if isinstance(m, str)} | extras_mv
+                if isinstance(pk_entry, dict) else None
+            )
+            charged_legales = (
+                {m for m in (pk_entry.get("chargedMoves") or []) if isinstance(m, str)} | extras_mv
+                if isinstance(pk_entry, dict) else None
+            )
             fm = mon.get("fastMove")
             if not isinstance(fm, str) or not fm.strip():
                 errs.append(f"{et} Pokémon #{p_idx}: falta «fastMove».")
             elif mv_idx is not None and fm not in mv_idx:
                 errs.append(f"{et} Pokémon #{p_idx}: fastMove «{fm}» no existe en gamemaster.json.")
+            elif fast_legales is not None and fm not in fast_legales:
+                errs.append(f"{et} Pokémon #{p_idx}: fastMove «{fm}» no es compatible con «{sid}» según gamemaster.json.")
             cm_list = mon.get("chargedMoves")
             if not isinstance(cm_list, list) or not (1 <= len(cm_list) <= 2):
                 errs.append(f"{et} Pokémon #{p_idx}: «chargedMoves» debe tener 1 o 2 movimientos.")
@@ -529,6 +573,8 @@ def validar_equipos_destacados(config_dir=CONFIG_DIR, pvpoke_dir=PVPOKE_DIR, lis
                 for cm in cm_list:
                     if cm not in mv_idx:
                         errs.append(f"{et} Pokémon #{p_idx}: chargedMove «{cm}» no existe en gamemaster.json.")
+                    elif charged_legales is not None and cm not in charged_legales:
+                        errs.append(f"{et} Pokémon #{p_idx}: chargedMove «{cm}» no es compatible con «{sid}» según gamemaster.json.")
     return equipos
 
 
@@ -1674,8 +1720,10 @@ def main():
     check_dist = "--check-dist" in args
     strict_pvpoke = "--strict-pvpoke" in args
     strict_events = "--strict-events" in args
+    strict_editorial = "--strict-editorial" in args
     globals()["_STRICT_EVENTS"] = strict_events
-    pos_args = [a for a in args if a not in ("--check-dist", "--strict-pvpoke", "--strict-events")]
+    globals()["_STRICT_EDITORIAL"] = strict_editorial
+    pos_args = [a for a in args if a not in ("--check-dist", "--strict-pvpoke", "--strict-events", "--strict-editorial")]
 
     if not pos_args and check_dist:
         modo = "dist"
