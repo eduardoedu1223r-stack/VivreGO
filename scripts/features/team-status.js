@@ -44,12 +44,16 @@
       };
     }
 
-    const hasUnverified = members.some((m) => m.status === "insufficient_data");
+    const hasUnverified = members.some(
+      (m) =>
+        m.status === "insufficient_data" ||
+        !(m.combatStats && m.combatStats.ok)
+    );
     if (hasUnverified) {
       return {
         eligibility: "NO VERIFICADO",
         readiness: "NO VERIFICADO",
-        reasons: ["Faltan datos necesarios (PC, nivel o IV) para confirmar la elegibilidad."],
+        reasons: ["Faltan datos necesarios (IV completos o nivel) para verificar el ejemplar."],
       };
     }
 
@@ -154,6 +158,16 @@
 
     const prevCoveredIds = new Set((currentTeam.coveredThreats || []).map((t) => t.id));
     const prevWkSet = new Set((currentTeam.sharedWeaknesses || []).map((w) => w.type));
+    const excludedSet = new Set();
+    if (opts.excludedSpecies) {
+      const rawList = Array.isArray(opts.excludedSpecies)
+        ? opts.excludedSpecies
+        : (opts.excludedSpecies instanceof Set ? Array.from(opts.excludedSpecies) : String(opts.excludedSpecies).split(/[,;\n]+/));
+      for (const entry of rawList) {
+        const s = String(entry || "").trim().toLowerCase();
+        if (s) excludedSet.add(s);
+      }
+    }
     const simCache = new Map();
 
     const results = [];
@@ -162,6 +176,12 @@
       const replacingId = replacing.instance ? replacing.instance.instanceId : replacing.instanceId;
       if (candInst.instanceId === replacingId) continue;
       if (kept.some((k) => (k.instance ? k.instance.instanceId : k.instanceId) === candInst.instanceId)) continue;
+
+      if (excludedSet.size > 0) {
+        const candSid = String(candInst.speciesId || "").toLowerCase();
+        const candBase = typeof Engine.normalizeBaseSpeciesId === "function" ? Engine.normalizeBaseSpeciesId(candSid) : candSid;
+        if (excludedSet.has(candSid) || excludedSet.has(candBase)) continue;
+      }
 
       const candGroup = Engine.getSpeciesGroupKey(candInst.speciesId, dexNumMap);
       // Prohibir repetir número de Pokédex Nacional de los otros dos integrantes

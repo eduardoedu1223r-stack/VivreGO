@@ -191,6 +191,19 @@
     }
   }
 
+  const SOURCE_LABEL = {
+    rankings: "Rankings",
+    calculo_propio: "Cálculo propio",
+    estimacion_heuristica: "Estimación heurística 1v1",
+    datos_reales: "Datos reales del ejemplar",
+    sin_equipo: "Sin equipo seleccionado",
+  };
+
+  function labelSources(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map((s) => SOURCE_LABEL[s] || s);
+  }
+
   /* Adaptador vacío documentado para futura conexión opcional con LLM en backend.
    * No contiene claves de API ni realiza llamadas de red.
    */
@@ -205,6 +218,8 @@
 
   return {
     QUESTIONS,
+    SOURCE_LABEL,
+    labelSources,
     answer,
     createBackendAdapter,
   };

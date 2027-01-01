@@ -313,6 +313,7 @@
     const usesLegacyOwned =
       (ownedFast && legacySet.has(ownedFast)) ||
       ownedCharged.some((m) => legacySet.has(m));
+    const ownedLegacyMoves = [ownedFast, ...ownedCharged].filter((m) => m && legacySet.has(m));
     const recUsesLegacy =
       (recFastId && legacySet.has(recFastId)) ||
       recChargedIds.some((m) => legacySet.has(m));
@@ -342,6 +343,7 @@
       recommendedChargedIds: recChargedIds,
       missingRecommended,
       usesLegacyOwned,
+      ownedLegacyMoves,
       recUsesLegacy,
       canBattleMoves,
       isCompleteSet,
@@ -591,9 +593,13 @@
     } else if (overCapWithoutBB) {
       status = "ineligible";
       reasons.push(`Supera el límite de ${cap} PC (${cpWithoutBB} PC). No puede reducirse su PC.`);
-    } else if (effectiveCp === null && !unlimited) {
+    } else if (!hasCompleteIv(instance.iv) || !Number.isFinite(Number(instance.level)) || (effectiveCp === null && !unlimited)) {
       status = "insufficient_data";
-      reasons.push("Falta PC (o nivel e IV completos) para confirmar elegibilidad bajo el límite de PC.");
+      const miss = [];
+      if (!hasCompleteIv(instance.iv)) miss.push("IV completos");
+      if (!Number.isFinite(Number(instance.level))) miss.push("nivel");
+      if (effectiveCp === null && !unlimited) miss.push("PC");
+      reasons.push(`Faltan datos para verificar el ejemplar: ${miss.join(", ")}.`);
     } else if (!movesInfo.canBattleMoves) {
       status = "needs_investment";
       reasons.push("Falta ataque rápido o al menos 1 ataque cargado.");
@@ -638,8 +644,24 @@
     };
   }
 
+  function normalizeExcludedSet(raw) {
+    const out = new Set();
+    if (!raw) return out;
+    const list = Array.isArray(raw) ? raw : (raw instanceof Set ? Array.from(raw) : String(raw).split(/[,;\n]+/));
+    for (const entry of list) {
+      const s = String(entry || "").trim().toLowerCase();
+      if (s) out.add(s);
+    }
+    return out;
+  }
+
   function passesUserFilters(ev, filters) {
     if (!ev.eligible) return false;
+    if (filters.excludedSpecies && filters.excludedSpecies.size > 0) {
+      const sid = String(ev.speciesId || "").toLowerCase();
+      const base = normalizeBaseSpeciesId(sid);
+      if (filters.excludedSpecies.has(sid) || filters.excludedSpecies.has(base)) return false;
+    }
     if (filters.readyOnly && !ev.canBattle) return false;
     if (filters.excludeShadow && ev.instance.isShadow) return false;
     if (filters.excludeXL && ev.costInfo.usesXL) return false;
@@ -941,6 +963,7 @@
       excludeLegacy: Boolean(opts.excludeLegacy),
       prioritizeFavorites: Boolean(opts.prioritizeFavorites),
       prioritizeBudget: Boolean(opts.prioritizeBudget),
+      excludedSpecies: normalizeExcludedSet(opts.excludedSpecies),
       maxDust: Number.isFinite(Number(opts.maxDust)) && opts.maxDust !== "" && opts.maxDust !== null ? Number(opts.maxDust) : Infinity,
       maxXL: Number.isFinite(Number(opts.maxXL)) && opts.maxXL !== "" && opts.maxXL !== null ? Number(opts.maxXL) : Infinity,
     };
@@ -987,8 +1010,12 @@
     teams.sort((a, b) => b.score - a.score);
 
     const statusCounts = { ready: 0, complete_set: 0, needs_investment: 0, ineligible: 0, insufficient_data: 0 };
+    const unverifiedIds = new Set();
     for (const ev of evaluated) {
       statusCounts[ev.status] = (statusCounts[ev.status] || 0) + 1;
+      if (ev.status === "insufficient_data" || ev.status === "needs_investment") {
+        unverifiedIds.add(ev.instance.instanceId);
+      }
     }
 
     return {
@@ -999,6 +1026,7 @@
       eligibleCount: filtered.length,
       candidateSpeciesCount: candidates.length,
       statusCounts,
+      unverifiedCount: unverifiedIds.size,
       evaluated,
       dexSource: dexNumMap ? "gamemaster_dex_num" : "normalizacion_species_id",
       weights: SCORE_WEIGHTS,

@@ -9,6 +9,7 @@
   if (!rootEl) return;
 
   const StoreLib = window.VivregoCajaStore;
+  const CpLib = window.VivregoCajaCp || null;
   if (!StoreLib) {
     rootEl.textContent = "No se pudo inicializar el módulo de almacenamiento de Mi Caja.";
     return;
@@ -79,10 +80,12 @@
       };
     }
     const movePool = Array.isArray(row[5]) ? row[5] : [[], [], []];
+    const baseStats = Array.isArray(row[2]) ? null : (Number.isFinite(Number(row[2])) ? [Number(row[2]), Number(row[3]), Number(row[4])] : null);
     return {
       speciesId: row[0],
       name: row[1] || row[0],
       nameEn: row[7] || row[1] || row[0],
+      baseStats,
       types: Array.isArray(row[6]) ? row[6] : [],
       fastMoves: Array.isArray(movePool[0]) ? movePool[0] : [],
       chargedMoves: Array.isArray(movePool[1]) ? movePool[1] : [],
@@ -123,9 +126,10 @@
         <div class="mc-head">
           <div>
             <h1>Mi Caja</h1>
-            <p class="sub">Inventario personal guardado localmente en tu navegador (<code>${esc(StoreLib.STORAGE_KEY)}</code>). Base para el futuro constructor de equipos PvP.</p>
+            <p class="sub">Inventario personal guardado localmente en tu navegador para construir y evaluar tus equipos PvP.</p>
           </div>
           <div class="mc-head-actions">
+            <a href="/constructor/" class="mc-btn" style="text-decoration:none">Ir al Constructor →</a>
             <button type="button" class="mc-btn" id="mc-btn-export">Exportar JSON</button>
             <button type="button" class="mc-btn" id="mc-btn-import">Importar JSON</button>
             <button type="button" class="mc-btn mc-btn-primary" id="mc-btn-new">+ Añadir Pokémon</button>
@@ -169,7 +173,7 @@
         </section>
 
         <section class="mc-toolbar" aria-label="Buscar y filtrar inventario">
-          <input type="search" id="mc-search" placeholder="Buscar por nombre, apodo o speciesId…" aria-label="Buscar en Mi Caja">
+          <input type="search" id="mc-search" placeholder="Buscar por nombre o apodo…" aria-label="Buscar en Mi Caja">
           <select id="mc-filter-type" aria-label="Filtrar por tipo">
             <option value="">Todos los tipos</option>
             ${typeOptions}
@@ -193,7 +197,7 @@
           <button type="button" class="mc-btn mc-btn-primary" id="mc-empty-add">+ Añadir primer Pokémon</button>
         </div>
 
-        <p class="mc-source-note">Nota: Todos los campos mostrados (PC, nivel, IV y movimientos) son introducidos por ti; Mi Caja no inventa ni sobrescribe valores desconocidos. Los datos se almacenan solo en este dispositivo bajo la clave fija <code>${esc(StoreLib.STORAGE_KEY)}</code>.</p>
+        <p class="mc-source-note">Nota: Todos los campos mostrados (PC, nivel, IV y movimientos) son introducidos por ti; Mi Caja no inventa ni sobrescribe valores desconocidos. Los datos se almacenan solo en este dispositivo.</p>
       </div>
 
       <dialog id="mc-edit-dialog" class="mc-dialog" aria-labelledby="mc-edit-title">
@@ -203,6 +207,8 @@
             <button type="button" class="mc-close" data-mc-close="mc-edit-dialog" aria-label="Cerrar">×</button>
           </div>
           <div id="mc-edit-err" class="mc-msg is-err" hidden></div>
+          <div id="mc-edit-info" class="mc-msg is-warn" hidden></div>
+          <div id="mc-cp-check" class="mc-cp-check" hidden></div>
           <input type="hidden" id="mc-f-id">
           <div class="mc-form-grid">
             <div class="mc-field mc-span-2 mc-ac-wrap">
@@ -393,39 +399,82 @@
     c2Sel.value = (selectedCharged && selectedCharged[1]) || "";
   }
 
-  function openEditDialog(item) {
+  function updateDialogCpConcordance() {
+    const box = document.getElementById("mc-cp-check");
+    if (!box || !CpLib) return;
+    const sid = resolveSpeciesIdFromText(
+      document.getElementById("mc-f-species").value,
+      document.getElementById("mc-f-species-id").value
+    );
+    const info = sid ? getSpeciesInfo(sid) : null;
+    if (!info || !info.known || !info.baseStats) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const aRaw = document.getElementById("mc-f-iv-atk").value;
+    const dRaw = document.getElementById("mc-f-iv-def").value;
+    const sRaw = document.getElementById("mc-f-iv-sta").value;
+    const lvRaw = document.getElementById("mc-f-level").value;
+    const cpRaw = document.getElementById("mc-f-cp").value;
+    const iv = {
+      atk: aRaw === "" ? null : Number(aRaw),
+      def: dRaw === "" ? null : Number(dRaw),
+      sta: sRaw === "" ? null : Number(sRaw),
+    };
+    const res = CpLib.checkCpConcordance(info.baseStats, iv, lvRaw === "" ? null : Number(lvRaw), cpRaw === "" ? null : Number(cpRaw), 1);
+    if (res.status === "mismatch") {
+      box.hidden = false;
+      box.innerHTML = `<span>Aviso: con estos IV y nivel base (${esc(lvRaw)}), el PC calculado es <strong>${esc(res.expectedCp)} PC</strong> (introducido: ${esc(cpRaw)} PC).</span> <button type="button" class="mc-btn mc-btn-sm" id="mc-apply-calc-cp" data-cp="${esc(res.expectedCp)}">Corregir PC a ${esc(res.expectedCp)}</button>`;
+    } else if (res.status === "missing_cp") {
+      box.hidden = false;
+      box.innerHTML = `<span>PC calculado para estos IV y nivel base: <strong>${esc(res.expectedCp)} PC</strong>.</span> <button type="button" class="mc-btn mc-btn-sm" id="mc-apply-calc-cp" data-cp="${esc(res.expectedCp)}">Usar ${esc(res.expectedCp)} PC</button>`;
+    } else {
+      box.hidden = true;
+      box.innerHTML = "";
+    }
+  }
+
+  function openEditDialog(item, prefillNote) {
     const dlg = document.getElementById("mc-edit-dialog");
     const title = document.getElementById("mc-edit-title");
     const errEl = document.getElementById("mc-edit-err");
+    const infoEl = document.getElementById("mc-edit-info");
     if (!dlg) return;
 
     errEl.hidden = true;
     errEl.textContent = "";
+    if (infoEl) {
+      infoEl.hidden = !prefillNote;
+      infoEl.textContent = prefillNote || "";
+    }
 
-    const isEdit = Boolean(item);
+    const isEdit = Boolean(item && item.instanceId);
+    const hasSeed = Boolean(item);
     title.textContent = isEdit ? "Editar ejemplar" : "Añadir Pokémon";
     document.getElementById("mc-f-id").value = isEdit ? item.instanceId : "";
-    const info = isEdit ? getSpeciesInfo(item.speciesId) : null;
+    const info = hasSeed ? getSpeciesInfo(item.speciesId) : null;
     document.getElementById("mc-f-species").value = info ? info.name : "";
-    document.getElementById("mc-f-species-id").value = isEdit ? item.speciesId : "";
-    document.getElementById("mc-f-nick").value = isEdit ? item.nickname : "";
-    document.getElementById("mc-f-cp").value = isEdit && item.cp !== null ? String(item.cp) : "";
-    document.getElementById("mc-f-level").value = isEdit && item.level !== null ? String(item.level) : "";
-    document.getElementById("mc-f-iv-atk").value = isEdit && item.iv.atk !== null ? String(item.iv.atk) : "";
-    document.getElementById("mc-f-iv-def").value = isEdit && item.iv.def !== null ? String(item.iv.def) : "";
-    document.getElementById("mc-f-iv-sta").value = isEdit && item.iv.sta !== null ? String(item.iv.sta) : "";
+    document.getElementById("mc-f-species-id").value = hasSeed ? item.speciesId : "";
+    document.getElementById("mc-f-nick").value = hasSeed && item.nickname ? item.nickname : "";
+    document.getElementById("mc-f-cp").value = hasSeed && item.cp !== null && item.cp !== undefined ? String(item.cp) : "";
+    document.getElementById("mc-f-level").value = hasSeed && item.level !== null && item.level !== undefined ? String(item.level) : "";
+    document.getElementById("mc-f-iv-atk").value = hasSeed && item.iv && item.iv.atk !== null && item.iv.atk !== undefined ? String(item.iv.atk) : "";
+    document.getElementById("mc-f-iv-def").value = hasSeed && item.iv && item.iv.def !== null && item.iv.def !== undefined ? String(item.iv.def) : "";
+    document.getElementById("mc-f-iv-sta").value = hasSeed && item.iv && item.iv.sta !== null && item.iv.sta !== undefined ? String(item.iv.sta) : "";
     populateMoveSelects(
-      isEdit ? item.speciesId : "",
-      isEdit ? item.moves.fast : "",
-      isEdit ? item.moves.charged : []
+      hasSeed ? item.speciesId : "",
+      hasSeed && item.moves ? item.moves.fast : "",
+      hasSeed && item.moves && Array.isArray(item.moves.charged) ? item.moves.charged : []
     );
-    document.getElementById("mc-f-second").checked = isEdit ? Boolean(item.secondMoveUnlocked) : false;
-    document.getElementById("mc-f-shadow").checked = isEdit ? Boolean(item.isShadow) : false;
-    document.getElementById("mc-f-purified").checked = isEdit ? Boolean(item.isPurified) : false;
-    document.getElementById("mc-f-lucky").checked = isEdit ? Boolean(item.isLucky) : false;
-    document.getElementById("mc-f-bb").checked = isEdit ? Boolean(item.isBestBuddy) : false;
-    document.getElementById("mc-f-fav").checked = isEdit ? Boolean(item.favorite) : false;
-    document.getElementById("mc-f-notes").value = isEdit ? item.notes : "";
+    document.getElementById("mc-f-second").checked = hasSeed ? Boolean(item.secondMoveUnlocked) : false;
+    document.getElementById("mc-f-shadow").checked = hasSeed ? Boolean(item.isShadow) : false;
+    document.getElementById("mc-f-purified").checked = hasSeed ? Boolean(item.isPurified) : false;
+    document.getElementById("mc-f-lucky").checked = hasSeed ? Boolean(item.isLucky) : false;
+    document.getElementById("mc-f-bb").checked = hasSeed ? Boolean(item.isBestBuddy) : false;
+    document.getElementById("mc-f-fav").checked = hasSeed ? Boolean(item.favorite) : false;
+    document.getElementById("mc-f-notes").value = hasSeed && item.notes ? item.notes : "";
+    updateDialogCpConcordance();
 
     if (typeof dlg.showModal === "function") dlg.showModal();
     else dlg.setAttribute("open", "");
@@ -533,17 +582,33 @@
         if (item.secondMoveUnlocked) badges.push(`<span class="mc-badge">2.º ataque</span>`);
         if (missing.length) badges.push(`<span class="mc-badge is-inc">Incompleto</span>`);
 
-        const fastTxt = item.moves.fast ? getMoveLabel(item.moves.fast) : "—";
-        const chargedTxt = item.moves.charged.length
-          ? item.moves.charged.map(getMoveLabel).join(" / ")
+        const legacySet = new Set(info.legacyMoves);
+        const fmtMoveWithLegacy = (mid) => {
+          const lbl = getMoveLabel(mid);
+          return legacySet.has(mid)
+            ? `${esc(lbl)} <span class="mc-badge is-legacy">Legacy / MT élite</span>`
+            : esc(lbl);
+        };
+        const fastHtml = item.moves.fast ? fmtMoveWithLegacy(item.moves.fast) : "—";
+        const chargedHtml = item.moves.charged.length
+          ? item.moves.charged.map(fmtMoveWithLegacy).join(" / ")
           : "—";
+
+        const cpCheck = CpLib && info.baseStats
+          ? CpLib.checkCpConcordance(info.baseStats, item.iv, item.level, item.cp, 1)
+          : { status: "insufficient" };
+        const cpAlertHtml = cpCheck.status === "mismatch"
+          ? `<div class="mc-cp-warn">PC no coincide con IV y nivel base (esperado: <strong>${esc(cpCheck.expectedCp)} PC</strong>). <button type="button" class="mc-btn mc-btn-sm" data-action="fix-cp" data-id="${esc(item.instanceId)}" data-cp="${esc(cpCheck.expectedCp)}">Corregir PC</button></div>`
+          : cpCheck.status === "missing_cp"
+          ? `<div class="mc-cp-warn">PC sin introducir (calculado por IV/nivel base: <strong>${esc(cpCheck.expectedCp)} PC</strong>). <button type="button" class="mc-btn mc-btn-sm" data-action="fix-cp" data-id="${esc(item.instanceId)}" data-cp="${esc(cpCheck.expectedCp)}">Usar ${esc(cpCheck.expectedCp)} PC</button></div>`
+          : "";
 
         return `
           <article class="mc-card${item.favorite ? " is-fav" : ""}" data-id="${esc(item.instanceId)}">
             <div class="mc-card-top">
               <div class="mc-card-title">
                 <h3>${esc(info.name)}</h3>
-                ${item.nickname ? `<div class="mc-nick">${esc(item.nickname)}</div>` : ""}
+                ${item.nickname ? `<div class="mc-nick">Apodo: ${esc(item.nickname)}</div>` : ""}
               </div>
               <div class="mc-cp">
                 <strong>${item.cp !== null ? esc(item.cp) + " PC" : "PC —"}</strong>
@@ -553,9 +618,9 @@
             <div class="mc-chips">${typeChips}${badges.join("")}</div>
             <div class="mc-data-rows">
               <div><span class="mc-data-lbl">IV (Atq/Def/PS)</span><span class="mc-data-val">${esc(formatIv(item.iv))}</span></div>
-              <div><span class="mc-data-lbl">ID de instancia</span><span class="mc-data-val" style="font-size:.75rem;color:var(--muted)">${esc(item.instanceId)}</span></div>
-              <div class="mc-moves"><span class="mc-data-lbl">Movimientos</span><span class="mc-data-val">${esc(fastTxt)} · ${esc(chargedTxt)}</span></div>
+              <div class="mc-moves"><span class="mc-data-lbl">Movimientos</span><span class="mc-data-val">${fastHtml} · ${chargedHtml}</span></div>
             </div>
+            ${cpAlertHtml}
             ${item.notes ? `<p class="mc-notes">${esc(item.notes)}</p>` : ""}
             ${missing.length ? `<div class="mc-missing">Falta: ${esc(missing.join(", "))}</div>` : ""}
             <div class="mc-card-actions">
@@ -771,6 +836,17 @@
 
       if (action === "edit") {
         openEditDialog(item);
+      } else if (action === "fix-cp") {
+        const expectedCp = Number(btn.getAttribute("data-cp"));
+        if (Number.isInteger(expectedCp)) {
+          const res = store.update(id, { cp: expectedCp });
+          if (res.ok) {
+            showMessage(`PC de ${info.name} actualizado a ${expectedCp} PC (nivel base).`, "ok");
+            renderList();
+          } else {
+            showMessage(res.errors.join(" "), "err");
+          }
+        }
       } else if (action === "dup") {
         const res = store.duplicate(id);
         if (res.ok) {
@@ -867,8 +943,19 @@
     });
 
     rootEl.addEventListener("click", (e) => {
+      const fixBtn = e.target.closest("#mc-apply-calc-cp");
+      if (fixBtn) {
+        document.getElementById("mc-f-cp").value = fixBtn.getAttribute("data-cp") || "";
+        updateDialogCpConcordance();
+        return;
+      }
       const closeBtn = e.target.closest("[data-mc-close]");
       if (closeBtn) closeDialog(closeBtn.getAttribute("data-mc-close"));
+    });
+
+    ["mc-f-cp", "mc-f-level", "mc-f-iv-atk", "mc-f-iv-def", "mc-f-iv-sta"].forEach((fid) => {
+      const el = document.getElementById(fid);
+      if (el) el.addEventListener("input", updateDialogCpConcordance);
     });
 
     // Mantener excluyentes Oscuro / Purificado en el formulario
@@ -912,6 +999,29 @@
       showMessage("Se detectaron datos corruptos o incompatibles en localStorage. No se sobrescribieron automáticamente.", "err");
     } else if (loaded.warnings && loaded.warnings.length) {
       showMessage(`Algunos registros guardados presentaron avisos: ${loaded.warnings[0]}`, "warn");
+    }
+
+    // Procesar ?add=... exclusivamente tras cargar dex.json y preparar el store.
+    // Nunca guarda automáticamente; consume una sola vez y limpia solo add/iv/lv/cp/bb.
+    if (CpLib && typeof window !== "undefined" && window.location && window.location.search) {
+      const parsed = CpLib.parseAddParams(window.location.search, validSpeciesIds.size ? validSpeciesIds : null);
+      if (parsed.present) {
+        try {
+          const url = new URL(window.location.href);
+          ["add", "iv", "lv", "cp", "bb"].forEach((k) => url.searchParams.delete(k));
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } catch (_) {
+          // Ignorar si history.replaceState no está disponible
+        }
+        if (parsed.ok && parsed.data) {
+          openEditDialog(
+            parsed.data,
+            "Datos prellenados desde la Calculadora IV (PC calculado por fórmula CPM sobre nivel base). Revísalos antes de guardar."
+          );
+        } else if (parsed.errors && parsed.errors.length) {
+          showMessage(`Parámetros de importación inválidos: ${parsed.errors.join(" ")}`, "err");
+        }
+      }
     }
   }
 

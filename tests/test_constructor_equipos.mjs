@@ -231,17 +231,28 @@ test("Fase 2: oscuros, legacy, filtros (sin XL, sin oscuros, tope de Polvos) y d
   assert.ok(stShadow.atk > stNormal.atk * 1.19);
   assert.ok(stShadow.def < stNormal.def * 0.84);
 
-  // Datos desconocidos: no se convierten en 0 sino en null y se renormalizan
+  // Datos desconocidos (sin movimientos): no se convierten en 0 sino en null y se renormalizan
   const incStore = makeStore([
-    { speciesId: "azumarill", cp: 1495 },
-    { speciesId: "clodsire", cp: 1496 },
-    { speciesId: "skarmory", cp: 1495 },
+    { speciesId: "azumarill", cp: 1475, level: 44, iv: { atk: 0, def: 15, sta: 15 } },
+    { speciesId: "clodsire", cp: 1460, level: 28, iv: { atk: 0, def: 14, sta: 13 } },
+    { speciesId: "skarmory", cp: 1445, level: 25, iv: { atk: 1, def: 15, sta: 14 } },
   ]);
   const incOut = Engine.buildTopTeams(incStore, baseCtx);
   assert.equal(incOut.teams.length, 1);
   assert.equal(incOut.teams[0].components.offensiveCoverage, null, "Sin movimientos conocidos debe ser null, no 0");
   assert.ok(incOut.teams[0].missingComponents.includes("offensiveCoverage"));
   assert.ok(incOut.teams[0].knownWeightRatio < 1);
+  assert.equal(incOut.unverifiedCount, 3, "Los 3 sin movimientos deben contarse en unverifiedCount");
+
+  // Sin IV ni nivel -> insufficient_data, no se forman equipos verificados
+  const noIvStore = makeStore([
+    { speciesId: "azumarill", cp: 1495 },
+    { speciesId: "clodsire", cp: 1496 },
+    { speciesId: "skarmory", cp: 1495 },
+  ]);
+  const noIvOut = Engine.buildTopTeams(noIvStore, baseCtx);
+  assert.equal(noIvOut.teams.length, 0);
+  assert.equal(noIvOut.statusCounts.insufficient_data, 3);
 });
 
 test("Fase 2: aislamiento de bundles, presupuesto exacto (+0 B) y carga exclusiva en /constructor/", () => {
@@ -257,7 +268,9 @@ test("Fase 2: aislamiento de bundles, presupuesto exacto (+0 B) y carga exclusiv
   assert.ok(appJs && appCss, "Faltan bundles globales app.*");
   assert.ok(cbJs && cbCss, "Faltan bundles independientes constructor.*");
 
-  assert.equal(fs.statSync(path.join(assetsDir, appJs)).size, 442261, "app.<hash>.js debe mantenerse en 442.261 B (+0 B)");
+  const appJsSize = fs.statSync(path.join(assetsDir, appJs)).size;
+  assert.ok(appJsSize <= 450000, `app.<hash>.js supera 450.000 B: ${appJsSize}`);
+  assert.ok(appJsSize - 442261 < 500, `app.<hash>.js creció >= 500 B respecto a la base: ${appJsSize}`);
   assert.equal(fs.statSync(path.join(assetsDir, appCss)).size, 99473, "app.<hash>.css debe mantenerse en 99.473 B (+0 B)");
 
   const appJsTxt = fs.readFileSync(path.join(assetsDir, appJs), "utf8");

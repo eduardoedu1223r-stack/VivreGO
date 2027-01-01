@@ -47,6 +47,7 @@
   const leagueCache = new Map();
 
   let lastTeams = [];
+  let lastBuildOut = null;
   let lastFormat = null;
   let lastRankingList = [];
   let lastOpts = {};
@@ -129,6 +130,10 @@
               <label for="cb-max-xl">Tope opcional de Caramelos XL</label>
               <input type="number" id="cb-max-xl" min="0" step="10" placeholder="Sin límite">
             </div>
+            <div class="cb-field" style="grid-column:1 / -1">
+              <label for="cb-exclude">Excluir especies en este cálculo (opcional, separadas por coma)</label>
+              <input type="text" id="cb-exclude" placeholder="Ej. cramorant, mimikyu">
+            </div>
           </div>
           <div class="cb-checks" role="group" aria-label="Filtros y prioridades">
             <label><input type="checkbox" id="cb-ready-only"> Solo listos para combatir</label>
@@ -158,7 +163,7 @@
         </section>` : ""}
 
         <section class="cb-saved-section" aria-label="Mis Equipos guardados">
-          <h2>Mis Equipos <small class="mu">(clave local: <code>${esc(SavedLib.STORAGE_KEY)}</code>)</small></h2>
+          <h2>Mis Equipos</h2>
           <div id="cb-saved-corrupt" class="cb-note" style="border-color:var(--red);color:var(--red)" hidden></div>
           <div id="cb-saved-list" class="cb-saved-grid"></div>
           <div id="cb-compare-mount"></div>
@@ -197,6 +202,9 @@
     const resEl = document.getElementById("cb-results");
     if (!resEl) return;
 
+    const unverifiedTotal = Number.isFinite(Number(out.unverifiedCount))
+      ? out.unverifiedCount
+      : (out.statusCounts.insufficient_data || 0);
     const summaryHtml = `
       <section class="cb-summary" aria-label="Resumen de evaluación">
         <div class="cb-stat"><b>${esc(out.totalInventory)}</b><span>En Mi Caja</span></div>
@@ -204,7 +212,7 @@
         <div class="cb-stat"><b>${esc(out.candidateSpeciesCount)}</b><span>Especies evaluadas</span></div>
         <div class="cb-stat"><b>${esc(out.totalCombinations)}</b><span>Tríos analizados</span></div>
         <div class="cb-stat"><b>${esc(out.statusCounts.ineligible || 0)}</b><span>No elegibles</span></div>
-        <div class="cb-stat"><b>${esc(out.statusCounts.insufficient_data || 0)}</b><span>Sin verificar</span></div>
+        <div class="cb-stat"><b>${esc(unverifiedTotal)}</b><span>Sin verificar / faltan datos</span></div>
       </section>
     `;
 
@@ -230,8 +238,10 @@
     const teamsHtml = out.teams.slice(0, 5).map((t, idx) => {
       const axes = StatusLib.classifyTeamTwoAxes(t);
       const membersHtml = t.members.map((m, mi) => {
-        const fastTxt = m.fastMoveObj ? m.fastMoveObj.n : "—";
-        const chTxt = m.chargedMoveObjs && m.chargedMoveObjs.length ? m.chargedMoveObjs.map((c) => c.n).join(" / ") : "—";
+        const legacySet = new Set(m.movesInfo && Array.isArray(m.movesInfo.ownedLegacyMoves) ? m.movesInfo.ownedLegacyMoves : []);
+        const fmtMv = (mv) => legacySet.has(mv.id) ? `${esc(mv.n)} <span class="cb-badge is-warn">Legacy / MT élite</span>` : esc(mv.n);
+        const fastTxt = m.fastMoveObj ? fmtMv(m.fastMoveObj) : "—";
+        const chTxt = m.chargedMoveObjs && m.chargedMoveObjs.length ? m.chargedMoveObjs.map(fmtMv).join(" / ") : "—";
         const ivTxt = m.combatStats.ok
           ? `${m.combatStats.iv.atk}/${m.combatStats.iv.def}/${m.combatStats.iv.sta} · Nv. ${m.combatStats.effectiveLevel}`
           : "IV/Nivel sin verificar";
@@ -239,9 +249,9 @@
         return `
           <div class="cb-member">
             <span class="cb-role">${esc(t.roles[mi])}</span>
-            <h3>${esc(m.name)}${m.instance.nickname ? ` <small class="mu">(${esc(m.instance.nickname)})</small>` : ""}</h3>
+            <h3>${esc(m.name)}${m.instance.nickname ? ` <small class="mu">(Apodo: ${esc(m.instance.nickname)})</small>` : ""}</h3>
             <div class="cb-meta">${m.effectiveCp !== null ? esc(m.effectiveCp) + " PC" : "PC —"} · ${esc(ivTxt)}</div>
-            <div class="cb-meta">Ataques: ${esc(fastTxt)} · ${esc(chTxt)}</div>
+            <div class="cb-meta">Ataques: ${fastTxt} · ${chTxt}</div>
             <div class="cb-badges">
               ${m.bbActive ? `<span class="cb-badge is-ok">BB +1 activo</span>` : (m.instance.isBestBuddy ? `<span class="cb-badge">Cinta BB</span>` : "")}
               ${m.instance.isShadow ? `<span class="cb-badge is-warn">Oscuro</span>` : ""}
@@ -266,9 +276,33 @@
       const covTxt = t.coveredThreats.length ? t.coveredThreats.map((x) => x.name).join(", ") : "—";
       const dngTxt = t.dangerousThreats.length ? t.dangerousThreats.map((x) => x.name).join(", ") : "Ninguna crítica";
       const reqTxt = t.requiredMoves.length
-        ? t.requiredMoves.map((r) => `${r.species}: ${r.name}${r.legacy ? " (MT élite)" : ""}`).join(" · ")
+        ? t.requiredMoves.map((r) => `${r.species}: ${r.name}${r.legacy ? " (Legacy / MT élite)" : ""}`).join(" · ")
         : "Ninguno pendiente";
+      const missingCompTxt = Array.isArray(t.missingComponents) && t.missingComponents.length
+        ? t.missingComponents.map((k) => COMP_LABEL[k] || k).join(", ")
+        : "Ninguno";
+      const memberMissingTxt = t.members
+        .map((m) => {
+          const miss = [];
+          if (!m.combatStats || !m.combatStats.ok) {
+            if (!m.instance.iv || !Number.isInteger(m.instance.iv.atk) || !Number.isInteger(m.instance.iv.def) || !Number.isInteger(m.instance.iv.sta)) miss.push("IV");
+            if (!Number.isFinite(Number(m.instance.level))) miss.push("nivel");
+          }
+          if (!m.movesInfo || !m.movesInfo.ownedFast) miss.push("ataque rápido");
+          if (!m.movesInfo || !Array.isArray(m.movesInfo.ownedCharged) || m.movesInfo.ownedCharged.length === 0) miss.push("ataque cargado");
+          return miss.length ? `${m.name}: ${miss.join(", ")}` : "";
+        })
+        .filter(Boolean)
+        .join(" · ");
 
+      const STATS_ORIGIN_LABEL = {
+        calculado_instancia: "Cálculo real por ejemplar",
+        mixto_o_parcial: "Datos mixtos o parciales",
+      };
+      const MATCHUP_ORIGIN_LABEL = {
+        heuristica_instancia: "Estimación heurística 1v1",
+        sin_simulacion: "Sin simulación disponible",
+      };
       const anUrl = StatusLib.buildAnalyzerUrl(t.members, lastFormat ? lastFormat.slug : "super");
       const invUrl = StatusLib.buildInvestPlannerUrl();
 
@@ -281,19 +315,21 @@
           <div class="cb-axes">
             <span class="cb-badge ${axisBadgeClass(axes.eligibility)}">Elegibilidad: ${esc(axes.eligibility)}</span>
             <span class="cb-badge ${axisBadgeClass(axes.readiness)}">Preparación: ${esc(axes.readiness)}</span>
-            <span class="cb-badge">Datos usados: ${Math.round(t.knownWeightRatio * 100)}%</span>
+            <span class="cb-badge">Cobertura de análisis: ${Math.round(t.knownWeightRatio * 100)}%</span>
           </div>
           <div class="cb-members">${membersHtml}</div>
           <details class="cb-analysis">
             <summary>Análisis detallado y procedencia de datos</summary>
             <div class="cb-breakdown" style="margin-bottom:8px">${compHtml}</div>
             <div class="cb-details">
-              <p><strong>Debilidades compartidas (cálculo propio):</strong> ${esc(wkTxt)}</p>
+              <p><strong>Componentes de análisis sin datos:</strong> ${esc(missingCompTxt)}</p>
+              <p><strong>Datos pendientes en ejemplares:</strong> ${esc(memberMissingTxt || "Ninguno")}</p>
+              <p><strong>Debilidades compartidas (Cálculo propio):</strong> ${esc(wkTxt)}</p>
               <p><strong>Amenazas cubiertas (estimación heurística 1v1):</strong> ${esc(covTxt)}</p>
               <p><strong>Amenazas peligrosas (estimación heurística 1v1):</strong> ${esc(dngTxt)}</p>
               <p><strong>Movimientos recomendados pendientes (rankings):</strong> ${esc(reqTxt)}</p>
-              <p><strong>Coste pendiente estimado (cálculo propio):</strong> ${t.totalPendingDust !== null ? fmtNum(t.totalPendingDust) + " Polvos" : "Sin datos"} · ${t.totalPendingXL} XL</p>
-              <p class="mu"><strong>Origen:</strong> estadísticas=${esc(t.dataOrigin.stats)}, enfrentamientos=${esc(t.dataOrigin.matchups)}, simulación oficial PvPoke=${t.dataOrigin.officialPvPoke ? "sí" : "no"}.</p>
+              <p><strong>Coste pendiente estimado (Cálculo propio):</strong> ${t.totalPendingDust !== null ? fmtNum(t.totalPendingDust) + " Polvos" : "Sin datos"} · ${t.totalPendingXL} XL</p>
+              <p class="mu"><strong>Origen:</strong> estadísticas=${esc(STATS_ORIGIN_LABEL[t.dataOrigin.stats] || t.dataOrigin.stats)}, enfrentamientos=${esc(MATCHUP_ORIGIN_LABEL[t.dataOrigin.matchups] || t.dataOrigin.matchups)}, simulación oficial PvPoke=${t.dataOrigin.officialPvPoke ? "sí" : "no"}.</p>
             </div>
           </details>
           <div class="cb-team-actions">
@@ -500,6 +536,7 @@
         excludeLegacy: document.getElementById("cb-no-legacy").checked,
         prioritizeFavorites: document.getElementById("cb-prio-fav").checked,
         prioritizeBudget: document.getElementById("cb-prio-budget").checked,
+        excludedSpecies: document.getElementById("cb-exclude") ? document.getElementById("cb-exclude").value : "",
         maxDust: maxDustRaw === "" ? null : Number(maxDustRaw),
         maxXL: maxXlRaw === "" ? null : Number(maxXlRaw),
       };
@@ -509,12 +546,13 @@
         lastOpts
       );
       lastTeams = out.teams;
+      lastBuildOut = out;
       selectedCoachTeamIdx = 0;
       lastSubstitutions = [];
       selectedSub = null;
       document.getElementById("cb-sub-mount").innerHTML = "";
       renderResults(out);
-      statusEl.textContent = `Listo · ${out.teams.length} equipo(s) válidos (${out.dexSource}).`;
+      statusEl.textContent = `Listo · ${out.teams.length} equipo(s) válidos encontrados.`;
     } catch (err) {
       statusEl.textContent = `Error: ${err.message}`;
     }
@@ -543,15 +581,18 @@
         lastTeams[ti] = sub.newTeam;
         selectedCoachTeamIdx = ti;
         document.getElementById("cb-sub-mount").innerHTML = "";
-        const fakeOut = {
-          totalInventory: cajaStore.getAll().length,
-          eligibleCount: cajaStore.getAll().length,
-          candidateSpeciesCount: lastTeams.length ? 3 : 0,
-          totalCombinations: 1,
-          statusCounts: { ineligible: 0, insufficient_data: 0 },
-          teams: lastTeams,
-        };
-        renderResults(fakeOut);
+        const nextOut = lastBuildOut
+          ? Object.assign({}, lastBuildOut, { teams: lastTeams })
+          : {
+              totalInventory: cajaStore.getAll().length,
+              eligibleCount: cajaStore.getAll().length,
+              candidateSpeciesCount: lastTeams.length ? 3 : 0,
+              totalCombinations: 1,
+              statusCounts: { ineligible: 0, insufficient_data: 0 },
+              unverifiedCount: 0,
+              teams: lastTeams,
+            };
+        renderResults(nextOut);
         return;
       }
       const saveBtn = e.target.closest("[data-save-team]");
@@ -588,9 +629,10 @@
           selectedSub,
           comparedTeam,
         });
+        const srcLabels = typeof CoachLib.labelSources === "function" ? CoachLib.labelSources(res.sources) : (res.sources || []);
         document.getElementById("cb-coach-ans").innerHTML =
           `<div>${esc(res.text)}</div>` +
-          (res.sources && res.sources.length ? `<div class="mu" style="margin-top:6px">Fuentes: ${esc(res.sources.join(", "))} · Modo determinista</div>` : "");
+          (srcLabels.length ? `<div class="mu" style="margin-top:6px">Fuentes: ${esc(srcLabels.join(", "))} · Modo determinista</div>` : "");
         return;
       }
       const edSaved = e.target.closest("[data-saved-edit]");

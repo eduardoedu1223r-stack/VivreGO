@@ -1630,6 +1630,7 @@ def _compilar_assets_mi_caja(dist_dir, scripts_dir=SCRIPTS_DIR):
     features_dir = Path(scripts_dir) / "features"
     js_sources = (
         features_dir / "mi-caja-store.js",
+        features_dir / "mi-caja-cp.js",
         features_dir / "mi-caja.js",
     )
     css_source = features_dir / "mi-caja.css"
