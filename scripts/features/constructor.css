@@ -1,0 +1,53 @@
+/* Constructor Inteligente de Equipos PvP — Estilos independientes (/constructor/) */
+.cb-page{padding:24px 0 42px}
+.cb-head{margin-bottom:16px}
+.cb-head h1{margin:0 0 6px}
+.cb-head .sub{margin:0}
+
+.cb-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.cb-grid-ctl{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:720px){.cb-grid-ctl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cb-field label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.cb-field select,.cb-field input{font:inherit;font-size:.92rem;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
+
+.cb-checks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.cb-checks label{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;font-weight:600;cursor:pointer}
+
+.cb-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cb-btn{font:inherit;font-size:.9rem;font-weight:700;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.cb-btn-primary{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.cb-btn-primary:hover{background:color-mix(in srgb,var(--blue) 88%,#000)}
+
+.cb-note{font-size:.82rem;color:var(--muted);padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));margin:0 0 16px}
+.cb-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:16px}
+.cb-stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cb-stat b{display:block;font-size:1.3rem;line-height:1.15}
+.cb-stat span{font-size:.78rem;color:var(--muted);font-weight:600}
+
+.cb-teams{display:flex;flex-direction:column;gap:14px}
+.cb-team-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cb-team-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.cb-team-head h2{margin:0;font-size:1.2rem}
+.cb-score-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-weight:800;font-size:1rem;background:color-mix(in srgb,var(--blue) 14%,var(--surface));color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line))}
+
+.cb-members{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:720px){.cb-members{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cb-member{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.cb-role{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--blue)}
+.cb-member h3{margin:0;font-size:1rem;line-height:1.25}
+.cb-meta{font-size:.8rem;color:var(--muted)}
+
+.cb-badges{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.cb-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.73rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.cb-badge.is-ok{border-color:var(--green);color:var(--green)}
+.cb-badge.is-warn{border-color:var(--gold);color:var(--gold)}
+.cb-badge.is-bad{border-color:var(--red);color:var(--red)}
+
+.cb-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 12px;font-size:.82rem;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.cb-breakdown div{display:flex;justify-content:space-between;gap:6px}
+.cb-details{font-size:.85rem;color:var(--ink)}
+.cb-details p{margin:4px 0}
+.cb-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center}
+.cb-empty h3{margin:0 0 6px}
+.cb-empty p{margin:0 auto 12px;color:var(--muted);max-width:48ch}

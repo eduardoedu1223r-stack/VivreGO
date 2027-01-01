@@ -1659,6 +1659,41 @@ def _compilar_assets_mi_caja(dist_dir, scripts_dir=SCRIPTS_DIR):
     return css_name, js_name
 
 
+def _compilar_assets_constructor(dist_dir, scripts_dir=SCRIPTS_DIR):
+    """Genera assets independientes dist/assets/constructor.<hash>.{css,js} sin tocar app.<hash>.{css,js}."""
+    features_dir = Path(scripts_dir) / "features"
+    js_sources = (
+        features_dir / "mi-caja-store.js",
+        features_dir / "team-builder-engine.js",
+        features_dir / "constructor.js",
+    )
+    css_source = features_dir / "constructor.css"
+    for src_path in (*js_sources, css_source):
+        if not src_path.is_file():
+            raise FileNotFoundError(f"No se encontró el archivo del Constructor: {src_path}")
+
+    js_txt = "\n\n".join(p.read_text(encoding="utf-8").strip() for p in js_sources).strip()
+    css_txt = css_source.read_text(encoding="utf-8").strip()
+    js_hash = hashlib.sha256(js_txt.encode("utf-8")).hexdigest()[:8]
+    css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
+    js_name = f"constructor.{js_hash}.js"
+    css_name = f"constructor.{css_hash}.css"
+
+    assets_dir = Path(dist_dir) / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    for viejo in assets_dir.iterdir():
+        if not viejo.is_file():
+            continue
+        if (viejo.name.startswith("constructor.") and viejo.suffix == ".js" and viejo.name != js_name) or (
+            viejo.name.startswith("constructor.") and viejo.suffix == ".css" and viejo.name != css_name
+        ):
+            viejo.unlink()
+
+    (assets_dir / js_name).write_text(js_txt + "\n", encoding="utf-8")
+    (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
+    return css_name, js_name
+
+
 def _serializar_boot_json(boot_dict):
     payload = json.dumps(boot_dict, ensure_ascii=False, separators=(",", ":"))
     return payload.replace("</", r"<\/")
@@ -2367,6 +2402,7 @@ def _render_editorial_shell(
     nav_mov = ' aria-current="page"' if '/movimientos/' in canonical_url else ''
     nav_guias = ' aria-current="page"' if '/guias/' in canonical_url else ''
     nav_caja = ' aria-current="page"' if '/mi-caja/' in canonical_url else ''
+    nav_constructor = ' aria-current="page"' if '/constructor/' in canonical_url else ''
     json_ld_html = _json_ld_script(json_ld_dict)
     og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     raw_html = f"""<!DOCTYPE html>
@@ -2427,6 +2463,7 @@ def _render_editorial_shell(
         <summary>Más ▾</summary>
         <div class="nav-more-menu">
           <a href="/mi-caja/"{nav_caja}>Mi Caja</a>
+          <a href="/constructor/"{nav_constructor}>Constructor</a>
           <a href="/movimientos/"{nav_mov}>Movimientos</a>
           <a href="/guias/"{nav_guias}>Guías</a>
         </div>
@@ -3128,6 +3165,19 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
     dex_ver = hashlib.sha256(dex_json_txt.encode("utf-8")).hexdigest()[:8]
     (data_dir / "dex.json").write_text(dex_json_txt, encoding="utf-8")
 
+    species_dex_map = {}
+    for pk in (gamemaster.get("pokemon") if isinstance(gamemaster, dict) else None) or []:
+        if not isinstance(pk, dict):
+            continue
+        sid_dm = pk.get("speciesId")
+        dnum = pk.get("dex")
+        if sid_dm and isinstance(dnum, int) and not isinstance(dnum, bool) and dnum > 0:
+            species_dex_map[str(sid_dm).strip().lower()] = dnum
+    (data_dir / "species_dex_map.json").write_text(
+        json.dumps(species_dex_map, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
     equipos_dest_path = Path(cfg_path).resolve().parent / "equipos_destacados.json"
     equipos_dest = leer_json(equipos_dest_path, reportar_error=False)
     if not isinstance(equipos_dest, list):
@@ -3267,6 +3317,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
 
     shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist, scripts_dir=SCRIPTS_DIR)
     mi_caja_css_name, mi_caja_js_name = _compilar_assets_mi_caja(out_dist, scripts_dir=SCRIPTS_DIR)
+    constructor_css_name, constructor_js_name = _compilar_assets_constructor(out_dist, scripts_dir=SCRIPTS_DIR)
 
     ruta_lic = ROOT / "LICENSE.txt"
     licencia = ruta_lic.read_text(encoding="utf-8").strip() if ruta_lic.exists() else "Licencia MIT."
@@ -3443,6 +3494,43 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         encoding="utf-8",
     )
 
+    constructor_dir = out_dist / "constructor"
+    constructor_dir.mkdir(parents=True, exist_ok=True)
+    constructor_url = f"{site_url}/constructor/"
+    constructor_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": f"{site_url}/"},
+            {"@type": "ListItem", "position": 2, "name": "Constructor de Equipos", "item": constructor_url},
+        ],
+    }
+    constructor_body = (
+        '<div id="constructor-app">'
+        '<div class="cb-page">'
+        '<h1>Constructor de Equipos PvP</h1>'
+        '<p class="sub">Cargando motor determinista de equipos…</p>'
+        '</div>'
+        '</div>'
+        '<noscript><p class="warn">Activa JavaScript para utilizar el Constructor de Equipos PvP.</p></noscript>'
+    )
+    (constructor_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Constructor de Equipos PvP — VivreGO",
+            desc="Genera los mejores equipos de 3 Pokémon usando tu inventario de Mi Caja, respetando reglas de liga, especies únicas y estadísticas reales.",
+            canonical_url=constructor_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=constructor_ld,
+            body_html=constructor_body,
+            ts=ts,
+            licencia=licencia,
+            site_url=site_url,
+            extra_head_html=f'<link rel="stylesheet" href="../assets/{constructor_css_name}">',
+            extra_script_html=f'<script defer src="../assets/{constructor_js_name}"></script>',
+        ),
+        encoding="utf-8",
+    )
+
     for lg_main, cap_txt_main in (
         ("super", "para 1500 PC con su mejor IV"),
         ("ultra", "para 2500 PC con su mejor IV"),
@@ -3565,6 +3653,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         + [f"{site_url}/movimientos/"]
         + [f"{site_url}/cambios-temporada/"]
         + [f"{site_url}/mi-caja/"]
+        + [f"{site_url}/constructor/"]
         + [f"{site_url}/equipos/"]
         + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
         + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
