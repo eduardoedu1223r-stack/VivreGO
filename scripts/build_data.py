@@ -1625,6 +1625,40 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DI
     return shell, css_name, js_name
 
 
+def _compilar_assets_mi_caja(dist_dir, scripts_dir=SCRIPTS_DIR):
+    """Genera assets independientes dist/assets/mi-caja.<hash>.{css,js} sin tocar app.<hash>.{css,js}."""
+    features_dir = Path(scripts_dir) / "features"
+    js_sources = (
+        features_dir / "mi-caja-store.js",
+        features_dir / "mi-caja.js",
+    )
+    css_source = features_dir / "mi-caja.css"
+    for src_path in (*js_sources, css_source):
+        if not src_path.is_file():
+            raise FileNotFoundError(f"No se encontró el archivo de Mi Caja: {src_path}")
+
+    js_txt = "\n\n".join(p.read_text(encoding="utf-8").strip() for p in js_sources).strip()
+    css_txt = css_source.read_text(encoding="utf-8").strip()
+    js_hash = hashlib.sha256(js_txt.encode("utf-8")).hexdigest()[:8]
+    css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
+    js_name = f"mi-caja.{js_hash}.js"
+    css_name = f"mi-caja.{css_hash}.css"
+
+    assets_dir = Path(dist_dir) / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    for viejo in assets_dir.iterdir():
+        if not viejo.is_file():
+            continue
+        if (viejo.name.startswith("mi-caja.") and viejo.suffix == ".js" and viejo.name != js_name) or (
+            viejo.name.startswith("mi-caja.") and viejo.suffix == ".css" and viejo.name != css_name
+        ):
+            viejo.unlink()
+
+    (assets_dir / js_name).write_text(js_txt + "\n", encoding="utf-8")
+    (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
+    return css_name, js_name
+
+
 def _serializar_boot_json(boot_dict):
     payload = json.dumps(boot_dict, ensure_ascii=False, separators=(",", ":"))
     return payload.replace("</", r"<\/")
@@ -2326,10 +2360,13 @@ def _render_editorial_shell(
     ts,
     licencia,
     site_url=DEFAULT_SITE_URL,
+    extra_head_html="",
+    extra_script_html="",
 ):
     """Plantilla editorial ligera para /guias/ sin paneles SPA ocultos ni window.__VIVREGO_BOOT__."""
     nav_mov = ' aria-current="page"' if '/movimientos/' in canonical_url else ''
     nav_guias = ' aria-current="page"' if '/guias/' in canonical_url else ''
+    nav_caja = ' aria-current="page"' if '/mi-caja/' in canonical_url else ''
     json_ld_html = _json_ld_script(json_ld_dict)
     og_image_url = f"{site_url.rstrip('/')}/assets/og-vivrego.png"
     raw_html = f"""<!DOCTYPE html>
@@ -2372,6 +2409,7 @@ def _render_editorial_shell(
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{h(css_href)}">
+{extra_head_html}
 {json_ld_html}
 </head>
 <body>
@@ -2388,6 +2426,7 @@ def _render_editorial_shell(
       <details class="nav-more">
         <summary>Más ▾</summary>
         <div class="nav-more-menu">
+          <a href="/mi-caja/"{nav_caja}>Mi Caja</a>
           <a href="/movimientos/"{nav_mov}>Movimientos</a>
           <a href="/guias/"{nav_guias}>Guías</a>
         </div>
@@ -2427,6 +2466,7 @@ def _render_editorial_shell(
   }});
 }})();
 </script>
+{extra_script_html}
 </body>
 </html>"""
     return _compactar_html(raw_html)
@@ -3226,6 +3266,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
     _validar_marcadores_plantilla(plantilla_base + "\n" + modulos_frontend["js_txt"], ruta_plantilla)
 
     shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist, scripts_dir=SCRIPTS_DIR)
+    mi_caja_css_name, mi_caja_js_name = _compilar_assets_mi_caja(out_dist, scripts_dir=SCRIPTS_DIR)
 
     ruta_lic = ROOT / "LICENSE.txt"
     licencia = ruta_lic.read_text(encoding="utf-8").strip() if ruta_lic.exists() else "Licencia MIT."
@@ -3365,6 +3406,43 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         encoding="utf-8",
     )
 
+    mi_caja_dir = out_dist / "mi-caja"
+    mi_caja_dir.mkdir(parents=True, exist_ok=True)
+    mi_caja_url = f"{site_url}/mi-caja/"
+    mi_caja_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": f"{site_url}/"},
+            {"@type": "ListItem", "position": 2, "name": "Mi Caja", "item": mi_caja_url},
+        ],
+    }
+    mi_caja_body = (
+        '<div id="mi-caja-app">'
+        '<div class="mc-page">'
+        '<h1>Mi Caja</h1>'
+        '<p class="sub">Cargando inventario personal de Pokémon…</p>'
+        '</div>'
+        '</div>'
+        '<noscript><p class="warn">Activa JavaScript para administrar tu inventario personal en Mi Caja.</p></noscript>'
+    )
+    (mi_caja_dir / "index.html").write_text(
+        _render_editorial_shell(
+            title="Mi Caja — Inventario Personal de Pokémon GO — VivreGO",
+            desc="Registra, consulta y administra los Pokémon que posees en Pokémon GO con guardado local y copias de seguridad JSON.",
+            canonical_url=mi_caja_url,
+            css_href=f"../assets/{css_name}",
+            json_ld_dict=mi_caja_ld,
+            body_html=mi_caja_body,
+            ts=ts,
+            licencia=licencia,
+            site_url=site_url,
+            extra_head_html=f'<link rel="stylesheet" href="../assets/{mi_caja_css_name}">',
+            extra_script_html=f'<script defer src="../assets/{mi_caja_js_name}"></script>',
+        ),
+        encoding="utf-8",
+    )
+
     for lg_main, cap_txt_main in (
         ("super", "para 1500 PC con su mejor IV"),
         ("ultra", "para 2500 PC con su mejor IV"),
@@ -3486,6 +3564,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         + [f"{site_url}/guias/"]
         + [f"{site_url}/movimientos/"]
         + [f"{site_url}/cambios-temporada/"]
+        + [f"{site_url}/mi-caja/"]
         + [f"{site_url}/equipos/"]
         + [f"{site_url}/guias/{g['slug']}/" for g in guias if isinstance(g, dict) and g.get("slug")]
         + [f"{site_url}/copa-{slug}/" for slug in extra_leagues_meta]
