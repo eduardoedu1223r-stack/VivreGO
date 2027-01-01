@@ -166,10 +166,63 @@
     };
   }
 
+  /* Infiere niveles base (1.0 a 51.0 en pasos de 0,5) a partir de baseStats + IV + PC.
+   * Función pura: no accede al DOM/localStorage, no muta entradas y no aplica bonus BB +1.
+   */
+  function inferLevelsFromCp(baseStats, ivs, targetCp) {
+    if (
+      !Array.isArray(baseStats) ||
+      baseStats.length < 3 ||
+      !Number.isFinite(Number(baseStats[0])) || Number(baseStats[0]) <= 0 ||
+      !Number.isFinite(Number(baseStats[1])) || Number(baseStats[1]) <= 0 ||
+      !Number.isFinite(Number(baseStats[2])) || Number(baseStats[2]) <= 0
+    ) {
+      return { ok: false, exactMatches: [], nearMatches: [], error: "Las estadísticas base de la especie no son válidas." };
+    }
+    const base = [Number(baseStats[0]), Number(baseStats[1]), Number(baseStats[2])];
+
+    if (
+      !ivs || typeof ivs !== "object" || Array.isArray(ivs) ||
+      !Number.isInteger(ivs.atk) || ivs.atk < 0 || ivs.atk > 15 ||
+      !Number.isInteger(ivs.def) || ivs.def < 0 || ivs.def > 15 ||
+      !Number.isInteger(ivs.sta) || ivs.sta < 0 || ivs.sta > 15
+    ) {
+      return { ok: false, exactMatches: [], nearMatches: [], error: "Los tres IV (Ataque, Defensa y PS) deben ser enteros entre 0 y 15." };
+    }
+    const ivArr = [ivs.atk, ivs.def, ivs.sta];
+
+    if (typeof targetCp !== "number" || !Number.isFinite(targetCp) || !Number.isInteger(targetCp) || targetCp < 10 || targetCp > 10000) {
+      return { ok: false, exactMatches: [], nearMatches: [], error: "El PC objetivo debe ser un entero entre 10 y 10000." };
+    }
+
+    const exactMatches = [];
+    const candidatesNear = [];
+    for (let half = 2; half <= 102; half++) {
+      const level = half / 2;
+      const cVal = cpm(level);
+      const cp = calcCp(base, ivArr, cVal);
+      if (cp === null) continue;
+      const diff = cp - targetCp;
+      if (diff === 0) {
+        exactMatches.push({ level, cp, diff: 0 });
+      } else if (Math.abs(diff) <= 1) {
+        candidatesNear.push({ level, cp, diff });
+      }
+    }
+
+    exactMatches.sort((a, b) => a.level - b.level);
+    const nearMatches = exactMatches.length === 0
+      ? candidatesNear.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff) || a.level - b.level)
+      : [];
+
+    return { ok: true, exactMatches, nearMatches, error: null };
+  }
+
   return {
     cpm,
     calcCp,
     checkCpConcordance,
+    inferLevelsFromCp,
     parseAddParams,
   };
 });

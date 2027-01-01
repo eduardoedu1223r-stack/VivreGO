@@ -204,3 +204,60 @@ test("Pase de corrección: integridad de presupuestos (app.js < +500 B, app.css 
   assert.equal(cbTxt.includes("clave local:"), false);
   assert.equal(cbTxt.includes("(${out.dexSource})"), false);
 });
+
+test("Autocálculo de nivel desde IV + PC (inferLevelsFromCp)", () => {
+  const azuBase = [112, 152, 225];
+  const karpBase = [29, 85, 85];
+
+  // Azumarill, nivel entero (44) -> 1 coincidencia exacta
+  const cp44 = CpLib.calcCp(azuBase, [0, 15, 15], CpLib.cpm(44));
+  const rInt = CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, cp44);
+  assert.equal(rInt.ok, true);
+  assert.equal(rInt.exactMatches.length, 1);
+  assert.equal(rInt.exactMatches[0].level, 44);
+  assert.equal(rInt.exactMatches[0].cp, cp44);
+  assert.equal(rInt.exactMatches[0].diff, 0);
+  assert.equal(rInt.nearMatches.length, 0);
+
+  // Azumarill, nivel intermedio (44.5) -> 1 coincidencia exacta
+  const cp445 = CpLib.calcCp(azuBase, [0, 15, 15], CpLib.cpm(44.5));
+  const rHalf = CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, cp445);
+  assert.equal(rHalf.ok, true);
+  assert.equal(rHalf.exactMatches.length, 1);
+  assert.equal(rHalf.exactMatches[0].level, 44.5);
+  assert.equal(rHalf.nearMatches.length, 0);
+
+  // Magikarp, PC 10 -> varias coincidencias exactas ordenadas ascendente
+  const rKarp = CpLib.inferLevelsFromCp(karpBase, { atk: 0, def: 0, sta: 0 }, 10);
+  assert.equal(rKarp.ok, true);
+  assert.ok(rKarp.exactMatches.length >= 2, "Magikarp PC 10 debe devolver múltiples niveles");
+  for (let i = 1; i < rKarp.exactMatches.length; i++) {
+    assert.ok(rKarp.exactMatches[i].level > rKarp.exactMatches[i - 1].level);
+  }
+  assert.equal(rKarp.nearMatches.length, 0);
+
+  // Azumarill, PC 1279 e IV 0/15/15 -> sugerencia cercana (±1 PC) si no hay exacta
+  const rNear = CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, 1279);
+  assert.equal(rNear.ok, true);
+  if (rNear.exactMatches.length === 0) {
+    assert.ok(rNear.nearMatches.length >= 1, "Debe ofrecer al menos una sugerencia cercana (±1 PC)");
+    assert.ok(rNear.nearMatches.every((m) => Math.abs(m.cp - 1279) <= 1));
+  } else {
+    assert.equal(rNear.nearMatches.length, 0);
+  }
+
+  // Azumarill, PC 9999 -> sin coincidencias
+  const rNone = CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, 9999);
+  assert.equal(rNone.ok, true);
+  assert.equal(rNone.exactMatches.length, 0);
+  assert.equal(rNone.nearMatches.length, 0);
+
+  // Entradas inválidas
+  assert.equal(CpLib.inferLevelsFromCp(azuBase, { atk: 16, def: 15, sta: 15 }, 1000).ok, false);
+  assert.equal(CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, -10).ok, false);
+  assert.equal(CpLib.inferLevelsFromCp(azuBase, { atk: 0, def: 15, sta: 15 }, 1000.5).ok, false);
+  assert.equal(CpLib.inferLevelsFromCp([0, 100, 100], { atk: 0, def: 15, sta: 15 }, 1000).ok, false);
+
+  // Coincidencia exacta con fórmula CPM/PC del motor existente
+  assert.equal(CpLib.calcCp(azuBase, [0, 15, 15], CpLib.cpm(44)), Engine.calcCp(azuBase, [0, 15, 15], Engine.cpm(44)));
+});

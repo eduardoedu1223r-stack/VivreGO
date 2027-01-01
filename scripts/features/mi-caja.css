@@ -72,6 +72,13 @@
 .mc-badge.is-legacy{border-color:color-mix(in srgb,var(--purple) 55%,var(--line));color:var(--purple);font-size:.7rem;margin-left:3px}
 .mc-cp-warn,.mc-cp-check{font-size:.82rem;color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:9px;padding:7px 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
 .mc-cp-check[hidden]{display:none}
+.mc-level-detect{font-size:.82rem;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mc-level-detect[hidden]{display:none}
+.mc-level-detect.is-ok{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--surface))}
+.mc-level-detect.is-warn{border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surface))}
+.mc-level-detect.is-err{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--surface))}
+.mc-level-row{display:flex;gap:6px;align-items:center}
+.mc-level-row input{flex:1 1 auto}
 
 .mc-data-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:.85rem;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .mc-data-rows div{min-width:0}

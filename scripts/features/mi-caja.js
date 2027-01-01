@@ -209,6 +209,7 @@
           <div id="mc-edit-err" class="mc-msg is-err" hidden></div>
           <div id="mc-edit-info" class="mc-msg is-warn" hidden></div>
           <div id="mc-cp-check" class="mc-cp-check" hidden></div>
+          <div id="mc-level-detect" class="mc-level-detect" hidden></div>
           <input type="hidden" id="mc-f-id">
           <div class="mc-form-grid">
             <div class="mc-field mc-span-2 mc-ac-wrap">
@@ -227,7 +228,10 @@
             </div>
             <div class="mc-field">
               <label for="mc-f-level">Nivel actual (1–51, pasos 0,5)</label>
-              <input type="number" id="mc-f-level" min="1" max="51" step="0.5" inputmode="decimal" placeholder="Sin definir">
+              <div class="mc-level-row">
+                <input type="number" id="mc-f-level" min="1" max="51" step="0.5" inputmode="decimal" placeholder="Sin definir">
+                <button type="button" class="mc-btn mc-btn-sm" id="mc-btn-detect-lvl">Detectar nivel</button>
+              </div>
             </div>
             <div class="mc-field mc-span-2">
               <label>IV (0–15, deja vacío si no los conoces)</label>
@@ -435,6 +439,101 @@
     }
   }
 
+  function updateDialogLevelInference() {
+    const box = document.getElementById("mc-level-detect");
+    if (!box || !CpLib || typeof CpLib.inferLevelsFromCp !== "function") return;
+    box.className = "mc-level-detect";
+    box.innerHTML = "";
+
+    const lvEl = document.getElementById("mc-f-level");
+    // Regla esencial: si el campo nivel ya tiene contenido, NO inferir ni sobrescribir.
+    if (!lvEl || String(lvEl.value).trim() !== "") {
+      box.hidden = true;
+      return;
+    }
+
+    const sid = resolveSpeciesIdFromText(
+      document.getElementById("mc-f-species").value,
+      document.getElementById("mc-f-species-id").value
+    );
+    const info = sid ? getSpeciesInfo(sid) : null;
+    if (!info || !info.known || !info.baseStats) {
+      box.hidden = true;
+      return;
+    }
+
+    const aRaw = document.getElementById("mc-f-iv-atk").value.trim();
+    const dRaw = document.getElementById("mc-f-iv-def").value.trim();
+    const sRaw = document.getElementById("mc-f-iv-sta").value.trim();
+    const cpRaw = document.getElementById("mc-f-cp").value.trim();
+    if (aRaw === "" || dRaw === "" || sRaw === "" || cpRaw === "") {
+      box.hidden = true;
+      return;
+    }
+
+    const ivs = { atk: Number(aRaw), def: Number(dRaw), sta: Number(sRaw) };
+    const targetCp = Number(cpRaw);
+    const res = CpLib.inferLevelsFromCp(info.baseStats, ivs, targetCp);
+    const bbChecked = Boolean(document.getElementById("mc-f-bb") && document.getElementById("mc-f-bb").checked);
+    const bbNote = bbChecked ? " (cálculo sobre PC base, sin bonus +1 de Mejor Compañero)" : "";
+
+    if (!res.ok) {
+      box.hidden = false;
+      box.classList.add("is-err");
+      box.textContent = res.error || "Datos inválidos para detectar el nivel.";
+      return;
+    }
+
+    if (res.exactMatches.length === 1) {
+      const m = res.exactMatches[0];
+      lvEl.value = String(m.level);
+      box.hidden = false;
+      box.classList.add("is-ok");
+      box.textContent = `Nivel detectado: ${m.level} · Verifica en el juego${bbNote}.`;
+      updateDialogCpConcordance();
+      return;
+    }
+
+    if (res.exactMatches.length >= 2) {
+      box.hidden = false;
+      box.classList.add("is-warn");
+      const msg = document.createElement("span");
+      msg.textContent = `Múltiples niveles coinciden con ${targetCp} PC${bbNote}. Elige uno:`;
+      box.appendChild(msg);
+      for (const m of res.exactMatches) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mc-btn mc-btn-sm";
+        btn.setAttribute("data-pick-lvl", String(m.level));
+        btn.textContent = `Nv. ${m.level}`;
+        box.appendChild(btn);
+      }
+      return;
+    }
+
+    if (res.nearMatches.length > 0) {
+      box.hidden = false;
+      box.classList.add("is-warn");
+      const msg = document.createElement("span");
+      msg.textContent = `Sin coincidencia exacta para ${targetCp} PC${bbNote}. Opciones cercanas (±1 PC):`;
+      box.appendChild(msg);
+      for (const m of res.nearMatches) {
+        const diffTxt = m.diff > 0 ? `+${m.diff}` : String(m.diff);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mc-btn mc-btn-sm";
+        btn.setAttribute("data-pick-lvl", String(m.level));
+        btn.textContent = `Usar Nv. ${m.level} (${m.cp} PC, dif. ${diffTxt})`;
+        box.appendChild(btn);
+      }
+      return;
+    }
+
+    box.hidden = false;
+    box.classList.add("is-err");
+    box.textContent = `Ningún nivel válido (1–51) produce ${targetCp} PC con estos IV${bbNote}.`;
+  }
+
   function openEditDialog(item, prefillNote) {
     const dlg = document.getElementById("mc-edit-dialog");
     const title = document.getElementById("mc-edit-title");
@@ -475,6 +574,7 @@
     document.getElementById("mc-f-fav").checked = hasSeed ? Boolean(item.favorite) : false;
     document.getElementById("mc-f-notes").value = hasSeed && item.notes ? item.notes : "";
     updateDialogCpConcordance();
+    updateDialogLevelInference();
 
     if (typeof dlg.showModal === "function") dlg.showModal();
     else dlg.setAttribute("open", "");
@@ -703,6 +803,8 @@
     bindAutocomplete(fSpecies, fAc, (sid) => {
       fSpeciesId.value = sid;
       if (sid) populateMoveSelects(sid, "", []);
+      updateDialogCpConcordance();
+      updateDialogLevelInference();
     });
 
     document.getElementById("mc-quick-form").addEventListener("submit", (e) => {
@@ -949,13 +1051,48 @@
         updateDialogCpConcordance();
         return;
       }
+      const detectBtn = e.target.closest("#mc-btn-detect-lvl");
+      if (detectBtn) {
+        updateDialogLevelInference();
+        updateDialogCpConcordance();
+        return;
+      }
+      const pickLvlBtn = e.target.closest("[data-pick-lvl]");
+      if (pickLvlBtn) {
+        const picked = pickLvlBtn.getAttribute("data-pick-lvl");
+        if (picked) {
+          document.getElementById("mc-f-level").value = picked;
+          const box = document.getElementById("mc-level-detect");
+          if (box) {
+            box.hidden = true;
+            box.innerHTML = "";
+          }
+          updateDialogCpConcordance();
+        }
+        return;
+      }
       const closeBtn = e.target.closest("[data-mc-close]");
       if (closeBtn) closeDialog(closeBtn.getAttribute("data-mc-close"));
     });
 
-    ["mc-f-cp", "mc-f-level", "mc-f-iv-atk", "mc-f-iv-def", "mc-f-iv-sta"].forEach((fid) => {
+    ["mc-f-cp", "mc-f-iv-atk", "mc-f-iv-def", "mc-f-iv-sta"].forEach((fid) => {
       const el = document.getElementById(fid);
-      if (el) el.addEventListener("input", updateDialogCpConcordance);
+      if (el) el.addEventListener("input", () => {
+        updateDialogCpConcordance();
+        updateDialogLevelInference();
+      });
+    });
+    const lvlInputEl = document.getElementById("mc-f-level");
+    if (lvlInputEl) lvlInputEl.addEventListener("input", () => {
+      updateDialogCpConcordance();
+      if (lvlInputEl.value.trim() !== "") {
+        const box = document.getElementById("mc-level-detect");
+        if (box) { box.hidden = true; box.innerHTML = ""; }
+      }
+    });
+    const bbChkEl = document.getElementById("mc-f-bb");
+    if (bbChkEl) bbChkEl.addEventListener("change", () => {
+      updateDialogLevelInference();
     });
 
     // Mantener excluyentes Oscuro / Purificado en el formulario
