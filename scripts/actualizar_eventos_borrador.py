@@ -48,7 +48,7 @@ _DATETIME_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$",
     re.IGNORECASE,
 )
-_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com)$", re.IGNORECASE)
+_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com|pokemongo\.com)$", re.IGNORECASE)
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 _EVENT_TYPE_MAP = {
@@ -676,11 +676,13 @@ def _buscar_indice_emparejamiento(
             continue
         if str(prev.get("tipo") or "") != cand_tipo or str(prev.get("inicio") or "")[:10] != cand_dia:
             continue
-        solape = len(cand_tokens & _tokens_bilingues(prev))
-        if solape > mejor_solape:
-            mejor_solape = solape
+        prev_tokens = _tokens_bilingues(prev)
+        inter = len(cand_tokens & prev_tokens)
+        union = len(cand_tokens | prev_tokens)
+        if inter >= 2 and union > 0 and (inter / union) >= 0.5 and inter > mejor_solape:
+            mejor_solape = inter
             mejor_idx = idx
-    if mejor_idx is not None and mejor_solape >= 1:
+    if mejor_idx is not None:
         return mejor_idx
     return None
 
@@ -701,7 +703,6 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
                 continue
             nuevo_ev = dict(cand)
             nuevo_ev["ultima_revision"] = now_rev
-            borrador.append(nuevo_ev)
             nuevos.append(nuevo_ev)
             continue
 
@@ -756,6 +757,7 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
         if idx not in emparejados_actuales
     ]
 
+    borrador.extend(nuevos)
     borrador.sort(key=lambda e: (str(e.get("inicio") or ""), str(e.get("fin") or ""), str(e.get("titulo") or "")))
     resumen = {
         "nuevos": [{"titulo": e["titulo"], "inicio": e["inicio"], "fin": e["fin"], "tipo": e["tipo"]} for e in nuevos],
