@@ -1665,6 +1665,9 @@ def _compilar_assets_constructor(dist_dir, scripts_dir=SCRIPTS_DIR):
     js_sources = (
         features_dir / "mi-caja-store.js",
         features_dir / "team-builder-engine.js",
+        features_dir / "mis-equipos-store.js",
+        features_dir / "team-status.js",
+        features_dir / "vivrego-coach.js",
         features_dir / "constructor.js",
     )
     css_source = features_dir / "constructor.css"

@@ -19,6 +19,17 @@ Demo pública: https://vivrego.eduardoedu1223r.workers.dev
 - **Calendario de eventos:** fechas, horas destacadas, incursiones y eventos confirmados o provisionales.
 - **Equipos recomendados:** tríos ABC y ABB por liga y copa (`/equipos/`) con roles, amenazas, costes, alternativas económicas y plan de juego.
 - **Guías y glosario PvP:** guías en español (`/guias/`) y glosario interactivo (27 términos en 4 categorías) con búsqueda y filtrado.
+- **Mi Caja (`/mi-caja/`):** inventario personal de Pokémon guardado localmente en `localStorage` bajo la clave fija `vivrego_caja_v1` (múltiples ejemplares por especie, validación, importación/exportación JSON).
+- **Constructor Inteligente de Equipos (`/constructor/`):** motor determinista que evalúa Mi Caja según liga/copa activa, genera hasta 5 equipos válidos de 3 especies únicas (por número de Pokédex Nacional), incluye sustitución inteligente, **Mis Equipos** (`vivrego_equipos_v1` con snapshots y detección de cambio de meta real sin `BUILD_HASH`), enlaces verificados a Analizador/IV/Planificador y **VivreGO Coach** 100 % determinista (sin APIs externas).
+
+## Arquitectura independiente (`scripts/features/`)
+
+Para respetar estrictamente el presupuesto de los bundles globales (`app.<hash>.js` y `app.<hash>.css`), **Mi Caja**, el **Constructor**, **Mis Equipos** y **VivreGO Coach** viven fuera de `scripts/js/` y `scripts/styles/` y se compilan como assets independientes cargados exclusivamente en sus rutas:
+
+- `/mi-caja/` → `dist/assets/mi-caja.<hash>.{js,css}` (`mi-caja-store.js`, `mi-caja.js`, `mi-caja.css`).
+- `/constructor/` → `dist/assets/constructor.<hash>.{js,css}` (`mi-caja-store.js`, `team-builder-engine.js`, `mis-equipos-store.js`, `team-status.js`, `vivrego-coach.js`, `constructor.js`, `constructor.css`).
+
+**Limitaciones conocidas:** los datos de `vivrego_caja_v1` y `vivrego_equipos_v1` son locales al navegador (no se sincronizan entre dispositivos); los enfrentamientos calculados por el Constructor son estimaciones heurísticas/matemáticas con estadísticas reales del ejemplar y no equivalen a simulaciones 3v3 oficiales de PvPoke; no se incluyen todavía exportación PNG, CSV, OCR ni backend de IA.
 
 ## Arquitectura
 
