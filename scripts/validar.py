@@ -389,9 +389,11 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
                     dt_rev_el = datetime.strptime(rev_el, "%Y-%m-%d").date()
                     dias_rev = (ref_fecha - dt_rev_el).days
                     if dias_rev > 7:
-                        dest = errs if estricto_ev else avs
+                        exc_rev = str(ev.get("excepcion_revision") or "").strip()
+                        dest = errs if (estricto_ev and not exc_rev) else avs
+                        nota_exc = f" [Excepción: {exc_rev}]" if exc_rev else ""
                         dest.append(
-                            f"{et} ({titulo_ref}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días)."
+                            f"{et} ({titulo_ref}): evento provisional tiene {dias_rev} días desde «revisado_el» ({rev_el}, > 7 días).{nota_exc}"
                         )
                 except ValueError:
                     pass

@@ -15,9 +15,25 @@ const normTipo=t=>{
 };
 const tipoInfo=t=>TIPO_META[normTipo(t)];
 const eventEstado=ev=>(ev&&ev.estado==="confirmado")?"confirmado":"provisional";
-const eventEstadoBadge=ev=>eventEstado(ev)==="confirmado"
-  ?'<span class="ev-status is-confirmed" title="Evento con fuente oficial verificada">✓ Confirmado</span>'
-  :'<span class="ev-status is-provisional" title="Evento pendiente de confirmación oficial">Provisional</span>';
+const eventRevMeta=ev=>{
+  const raw=ev&&(ev.ultima_revision||ev.revisado_el);
+  let days=0,stale=false;
+  if(typeof raw==="string"&&/^\d{4}-\d{2}-\d{2}/.test(raw.trim())){
+    const ms=Date.parse(raw.trim().slice(0,10)+"T00:00:00Z");
+    if(Number.isFinite(ms)){
+      days=Math.floor((Date.now()-ms)/86400000);
+      stale=eventEstado(ev)!=="confirmado"&&days>7;
+    }
+  }
+  return{raw,days,stale};
+};
+const eventEstadoBadge=ev=>{
+  if(eventEstado(ev)==="confirmado")return'<span class="ev-status is-confirmed" title="Evento con fuente oficial verificada">✓ Confirmado</span>';
+  const rm=eventRevMeta(ev);
+  return rm.stale
+    ?`<span class="ev-status is-provisional" title="Provisional sin revisar hace ${rm.days} días">Provisional · ${rm.days}d</span>`
+    :'<span class="ev-status is-provisional" title="Evento pendiente de confirmación oficial">Provisional</span>';
+};
 function isValidHttpsUrl(raw){
   if(typeof raw!=="string")return false;
   const s=raw.trim();
@@ -431,7 +447,7 @@ function news(){
   const calSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
   $("news").innerHTML=featured.map(({ev,idx,s,en})=>{
     const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now);
-    return `<article class="infog ${esc(ti.cls)}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h2 style="margin-top:6px"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></h2></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}</span></p><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></article>`;
+    return `<article class="infog ${esc(ti.cls)}"><div><div class="infog-top"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h2 style="margin-top:6px"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></h2></div><div class="infog-foot"><p class="infog-time">${calSvg}<span>${esc(formatEventTime(ev))}${formatRevisionDate(eventRevMeta(ev).raw)?` · Rev: ${esc(formatRevisionDate(eventRevMeta(ev).raw))}`:""}</span></p><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></article>`;
   }).join("");
 }
 function evCardSnippet(ev){
@@ -489,7 +505,7 @@ function render(){
   $("evs").innerHTML=filtered.map(({ev,idx,s,en})=>{
     const ti=tipoInfo(ev.tipo),tStatus=eventTemporalStatus(s,en,now),snip=evCardSnippet(ev);
     const liveBadge=tStatus.key==="live"?'<span class="tag ok">En curso</span>':"";
-    return `<li class="ev cal-card ${esc(tStatus.key)} ${esc(ti.cls)}"><div><div class="cal-card-top"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${liveBadge}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div></div><div class="cal-card-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></div><p class="cal-card-snippet">${esc(formatEventTime(ev))}${snip?` · ${esc(snip)}`: ""}</p></div><div class="cal-card-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics">+ Calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></li>`;
+    return `<li class="ev cal-card ${esc(tStatus.key)} ${esc(ti.cls)}"><div><div class="cal-card-top"><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${liveBadge}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}</div></div><div class="cal-card-title"><button type="button" class="ev-open-btn" data-ev-idx="${esc(String(idx))}">${esc(ev.titulo)}</button></div><p class="cal-card-snippet">${esc(formatEventTime(ev))}${formatRevisionDate(eventRevMeta(ev).raw)?` · Rev: ${esc(formatRevisionDate(eventRevMeta(ev).raw))}`:""}${snip?` · ${esc(snip)}`: ""}</p></div><div class="cal-card-foot"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}" title="Descargar archivo .ics">+ Calendario (.ics)</button><button type="button" class="ev-more-btn" data-ev-idx="${esc(String(idx))}">Detalles →</button></div></li>`;
   }).join("");
 }
 function tick(){
