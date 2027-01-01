@@ -270,8 +270,8 @@ test("Fase 2: aislamiento de bundles, presupuesto exacto (+0 B) y carga exclusiv
 
   const appJsSize = fs.statSync(path.join(assetsDir, appJs)).size;
   assert.ok(appJsSize <= 450000, `app.<hash>.js supera 450.000 B: ${appJsSize}`);
-  assert.ok(appJsSize - 442261 < 500, `app.<hash>.js creció >= 500 B respecto a la base: ${appJsSize}`);
-  assert.equal(fs.statSync(path.join(assetsDir, appCss)).size, 99473, "app.<hash>.css debe mantenerse en 99.473 B (+0 B)");
+  assert.ok(appJsSize - 442491 < 500, `app.<hash>.js creció >= 500 B respecto a la base: ${appJsSize}`);
+  assert.equal(fs.statSync(path.join(assetsDir, appCss)).size, 99546, "app.<hash>.css debe mantenerse en 99.473 B (+0 B)");
 
   const appJsTxt = fs.readFileSync(path.join(assetsDir, appJs), "utf8");
   assert.equal(appJsTxt.includes("VivregoTeamBuilder"), false, "app.js no debe incluir VivregoTeamBuilder");

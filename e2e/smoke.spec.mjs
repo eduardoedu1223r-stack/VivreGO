@@ -89,6 +89,7 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
     test.setTimeout(120_000);
     const rutas = [
       "/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/",
+      "/comparador/?a=azumarill&b=clodsire",
       "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/",
       "/movimientos/hydro-cannon/", "/cambios-temporada/", "/guias/",
       "/equipos/", "/pokemon/azumarill/",
@@ -151,6 +152,7 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
     test.setTimeout(60_000);
     const rutas = [
       "/", "/liga-super/", "/calculadora-iv/", "/analizador-equipos/",
+      "/comparador/?a=azumarill&b=clodsire",
       "/calculadora-tipos/", "/calendario-eventos/", "/movimientos/",
       "/movimientos/hydro-cannon/", "/cambios-temporada/", "/guias/",
       "/equipos/", "/pokemon/azumarill/",
@@ -181,6 +183,99 @@ test.describe("VivreGO E2E Smoke & Accessibility", () => {
         metrics.overflowingTables,
         `Tablas desbordadas sin contenedor scroll en ${route} (${testInfo.project.name})`
       ).toEqual([]);
+    }
+  });
+
+  test("Comparador: personalizar movimientos, aviso estático, intercambio A↔B y enlace compartido", async ({ page, context }) => {
+    await page.goto("/comparador/?a=azumarill&b=clodsire&league=super");
+    await expect(page.locator("#cmp-a")).toHaveValue("Azumarill");
+    await expect(page.locator("#cmp-b")).toHaveValue("Clodsire");
+    await expect(page.locator(".cmp-card")).toHaveCount(2);
+    await expect(page.locator(".cmp-custom-note")).toHaveCount(0);
+
+    // Guardar movimientos recomendados originales
+    const recAFast = await page.locator("#cmp-a-f").inputValue();
+    const recBC1 = await page.locator("#cmp-b-c1").inputValue();
+
+    // Seleccionar otro movimiento rápido en A
+    const altAFast = await page.locator("#cmp-a-f option").evaluateAll((opts, cur) => {
+      const hit = opts.find((o) => o.value && o.value !== cur);
+      return hit ? hit.value : "";
+    }, recAFast);
+    expect(altAFast).not.toBe("");
+    await page.selectOption("#cmp-a-f", altAFast);
+    await expect(page.locator(".cmp-custom-note")).toBeVisible();
+    await expect(page.locator(".cmp-custom-note")).toContainText("no se han recalculado con tus ataques personalizados");
+    await expect(page.locator("#cmp-a-f")).toHaveValue(altAFast);
+
+    // Seleccionar otro movimiento cargado en B
+    const altBC1 = await page.locator("#cmp-b-c1 option").evaluateAll((opts, cur) => {
+      const hit = opts.find((o) => o.value && o.value !== cur);
+      return hit ? hit.value : "";
+    }, recBC1);
+    expect(altBC1).not.toBe("");
+    await page.selectOption("#cmp-b-c1", altBC1);
+    await expect(page.locator("#cmp-b-c1")).toHaveValue(altBC1);
+
+    // Intercambio A ↔ B: los movimientos personalizados deben seguir al Pokémon
+    await page.click("#cmp-swap");
+    await expect(page.locator("#cmp-a")).toHaveValue("Clodsire");
+    await expect(page.locator("#cmp-b")).toHaveValue("Azumarill");
+    await expect(page.locator("#cmp-a-c1")).toHaveValue(altBC1);
+    await expect(page.locator("#cmp-b-f")).toHaveValue(altAFast);
+    await expect(page.locator(".cmp-custom-note")).toBeVisible();
+
+    // Volver a intercambiar y comprobar coherencia
+    await page.click("#cmp-swap");
+    await expect(page.locator("#cmp-a")).toHaveValue("Azumarill");
+    await expect(page.locator("#cmp-b")).toHaveValue("Clodsire");
+    await expect(page.locator("#cmp-a-f")).toHaveValue(altAFast);
+    await expect(page.locator("#cmp-b-c1")).toHaveValue(altBC1);
+
+    // Restaurar movimientos recomendados -> desaparece el aviso
+    await page.selectOption("#cmp-a-f", recAFast);
+    await expect(page.locator(".cmp-custom-note")).toBeVisible();
+    await page.selectOption("#cmp-b-c1", recBC1);
+    await expect(page.locator(".cmp-custom-note")).toHaveCount(0);
+
+    // Enlace compartido: verificar restauración de A, B y liga en página nueva
+    await page.selectOption("#cmp-league", "ultra");
+    await expect(page).toHaveURL(/league=ultra/);
+    const sharedUrl = page.url();
+    const page2 = await context.newPage();
+    try {
+      await page2.goto(sharedUrl);
+      await expect(page2.locator("#cmp-league")).toHaveValue("ultra");
+      await expect(page2.locator("#cmp-a")).toHaveValue("Azumarill");
+      await expect(page2.locator("#cmp-b")).toHaveValue("Clodsire");
+      await expect(page2.locator(".cmp-card")).toHaveCount(2);
+    } finally {
+      await page2.close();
+    }
+  });
+
+  test("Jerarquía semántica de encabezados sin saltos en vistas principales y comparador", async ({ page }) => {
+    for (const route of ["/", "/comparador/?a=azumarill&b=clodsire", "/calculadora-iv/"]) {
+      await page.goto(route);
+      if (route.startsWith("/comparador/")) {
+        await expect(page.locator(".cmp-card").first()).toBeVisible();
+      }
+      const check = await page.evaluate(() => {
+        const hs = Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6"))
+          .filter((el) => {
+            const st = window.getComputedStyle(el);
+            return el.offsetParent !== null && st.display !== "none" && st.visibility !== "hidden";
+          })
+          .map((el) => Number(el.tagName[1]));
+        const jumps = [];
+        for (let i = 1; i < hs.length; i++) {
+          if (hs[i] > hs[i - 1] + 1) jumps.push([hs[i - 1], hs[i]]);
+        }
+        return { h1Count: hs.filter((n) => n === 1).length, first: hs[0], jumps, hs };
+      });
+      expect(check.h1Count, `Debe haber exactamente 1 h1 visible en ${route}`).toBe(1);
+      expect(check.first, `El primer encabezado debe ser h1 en ${route}`).toBe(1);
+      expect(check.jumps, `Saltos de encabezado en ${route}: ${JSON.stringify(check.hs)}`).toEqual([]);
     }
   });
 });

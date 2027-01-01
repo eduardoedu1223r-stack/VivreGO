@@ -12,10 +12,10 @@
     dark:"Siniestro", steel:"Acero", fairy:"Hada"
   };
   const CMP_TYPE_COL = {
-    normal:"#94a3b8", fire:"#ef4444", water:"#3b82f6", electric:"#eab308", grass:"#22c55e",
+    normal:"#94a3b8", fire:"#ef4444", water:"#1d4ed8", electric:"#eab308", grass:"#22c55e",
     ice:"#06b6d4", fighting:"#c2410c", poison:"#9333ea", ground:"#b45309", flying:"#6366f1",
     psychic:"#ec4899", bug:"#65a30d", rock:"#a16207", ghost:"#5b21b6", dragon:"#4f46e5",
-    dark:"#334155", steel:"#64748b", fairy:"#f472b6"
+    dark:"#334155", steel:"#64748b", fairy:"#be185d"
   };
 
   let CMP_LOADING=false;
@@ -255,7 +255,7 @@
         <div class="cmp-card-head">
           <div class="cmp-mon-id">
             <div class="cmp-avatar" style="background:${col}" aria-hidden="true">${cmpEsc(init)}</div>
-            <div><h3>${cmpEsc(name)}</h3></div>
+            <div><h2 style="margin:0;font-size:19px;line-height:1.15;letter-spacing:normal">${cmpEsc(name)}</h2></div>
           </div>
           ${badge}
         </div>
@@ -329,7 +329,7 @@
     const bMv=cmpGetMoveState("b", b, lg);
     const anyCustom=aMv.isCustom || bMv.isCustom;
     const customNote=anyCustom
-      ?'<p class="cmp-custom-note">Cambiaste uno o más ataques: los puntajes por rol y el 1v1 directo de PvPoke abajo siguen calculados para el <strong>set recomendado</strong> de este formato.</p>'
+      ?'<p class="cmp-custom-note" role="status">Has personalizado los ataques. Los puntajes por rol y los enfrentamientos directos de PvPoke mostrados siguen correspondiendo al <strong>conjunto recomendado</strong> de este formato; no se han recalculado con tus ataques personalizados.</p>'
       :"";
 
     const rolesArr=(typeof ROLES!=="undefined" && Array.isArray(ROLES))?ROLES:[
@@ -409,7 +409,7 @@
       </div>
       ${customNote}
       <div class="box cmp-block">
-        <h3>Comparativa por roles (${cmpEsc(lgObj.label)})</h3>
+        <h2 style="margin:0 0 12px;font-size:16px;letter-spacing:normal">Comparativa por roles (${cmpEsc(lgObj.label)})</h2>
         <div class="cmp-roles-head">
           <div>Rol</div>
           <div class="cmp-rh-a">${cmpEsc(aName)}</div>
@@ -419,7 +419,7 @@
         ${rolesRows}
       </div>
       <div class="box cmp-block">
-        <h3>Resumen objetivo</h3>
+        <h2 style="margin:0 0 12px;font-size:16px;letter-spacing:normal">Resumen objetivo</h2>
         ${tags.length?`<ul class="cmp-tags">${tags.join("")}</ul>`:'<p class="mu">Sin diferencias numéricas destacadas con los datos cargados para este formato.</p>'}
         ${verdictHtml}
       </div>
