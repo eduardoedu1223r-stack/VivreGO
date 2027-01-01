@@ -86,7 +86,7 @@ def _render_curated_card(eq, formatos_es, extra_leagues_meta, nombre_especie, li
 
     stale, dias_rev = _is_stale_review(fecha)
     stale_badge = (
-        f' <span class="pk-tchip" style="border-color:#d97706;color:#d97706">Revisión pendiente ({dias_rev} días)</span>'
+        f' <span class="pk-tchip" style="border-color:#92400e;color:#92400e">Revisión pendiente ({dias_rev} días)</span>'
         if stale else ""
     )
     fecha_html = f'<span class="mu" style="font-size:.76rem">Revisado: {_h(fecha)}{stale_badge}</span>' if fecha else ""
