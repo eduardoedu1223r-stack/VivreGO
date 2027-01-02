@@ -1625,6 +1625,23 @@ def _extraer_y_versionar_assets(plantilla_html, dist_dir, scripts_dir=SCRIPTS_DI
     return shell, css_name, js_name
 
 
+def _compilar_assets_inicio(dist_dir, scripts_dir=SCRIPTS_DIR):
+    """Genera asset independiente dist/assets/inicio.<hash>.css sin tocar app.<hash>.{css,js}."""
+    css_source = Path(scripts_dir) / "features" / "inicio.css"
+    if not css_source.is_file():
+        raise FileNotFoundError(f"No se encontró el archivo de estilos de portada: {css_source}")
+    css_txt = css_source.read_text(encoding="utf-8").strip()
+    css_hash = hashlib.sha256(css_txt.encode("utf-8")).hexdigest()[:8]
+    css_name = f"inicio.{css_hash}.css"
+    assets_dir = Path(dist_dir) / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    for viejo in assets_dir.iterdir():
+        if viejo.is_file() and viejo.name.startswith("inicio.") and viejo.suffix == ".css" and viejo.name != css_name:
+            viejo.unlink()
+    (assets_dir / css_name).write_text(css_txt + "\n", encoding="utf-8")
+    return css_name
+
+
 def _compilar_assets_mi_caja(dist_dir, scripts_dir=SCRIPTS_DIR):
     """Genera assets independientes dist/assets/mi-caja.<hash>.{css,js} sin tocar app.<hash>.{css,js}."""
     features_dir = Path(scripts_dir) / "features"
@@ -3323,6 +3340,12 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
     _validar_marcadores_plantilla(plantilla_base + "\n" + modulos_frontend["js_txt"], ruta_plantilla)
 
     shell_html, css_name, js_name = _extraer_y_versionar_assets(plantilla_base, out_dist, scripts_dir=SCRIPTS_DIR)
+    inicio_css_name = _compilar_assets_inicio(out_dist, scripts_dir=SCRIPTS_DIR)
+    shell_html = shell_html.replace(
+        "<!--__INICIO_CSS__-->",
+        f'<link rel="stylesheet" href="__ASSETS_BASE__{inicio_css_name}">',
+        1,
+    )
     mi_caja_css_name, mi_caja_js_name = _compilar_assets_mi_caja(out_dist, scripts_dir=SCRIPTS_DIR)
     constructor_css_name, constructor_js_name = _compilar_assets_constructor(out_dist, scripts_dir=SCRIPTS_DIR)
 

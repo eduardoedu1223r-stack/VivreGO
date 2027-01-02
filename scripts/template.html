@@ -39,6 +39,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--__APP_CSS__-->
+<!--__INICIO_CSS__-->
 <!--__JSON_LD__-->
 </head>
 <body>
@@ -76,84 +77,213 @@
 
   <!-- VISTA INICIO -->
   <section id="view-inicio" class="view">
-    <div class="home-hero" style="text-align:left;margin:4px 0 22px;padding-bottom:18px;border-bottom:1px solid var(--bd,rgba(148,163,184,.2))">
-      <p style="margin:0 0 12px;font-size:1.02rem;line-height:1.5;max-width:640px">Consulta rankings, prepara tus equipos, calcula IV y aprende a competir mejor.</p>
-      <div class="cards" style="margin:0">
-        <a href="/liga-super/" class="card-link" style="border-color:#166534">
-          <h2 style="margin:0 0 4px;font-size:1.1rem;color:var(--blue);letter-spacing:normal">Rankings →</h2>
-          <p style="margin:0">Qué Pokémon usar hoy en cada liga y copa.</p>
-        </a>
-        <a href="/analizador-equipos/" class="card-link">
-          <h2 style="margin:0 0 4px;font-size:1.1rem;color:var(--blue);letter-spacing:normal">Analizador de equipos →</h2>
-          <p style="margin:0">Construye tu trío y revisa cobertura y debilidades.</p>
-        </a>
-        <a href="/calculadora-iv/" class="card-link">
-          <h2 style="margin:0 0 4px;font-size:1.1rem;color:var(--blue);letter-spacing:normal">Calculadora IV →</h2>
-          <p style="margin:0">Revisa si vale la pena subir un Pokémon que ya tienes.</p>
-        </a>
+    <!-- BLOQUE 1: Identidad de VivreGO -->
+    <div class="home-hero-bento">
+      <div>
+        <span class="home-eyebrow">Pokémon GO · Centro de operaciones PvP</span>
+        <p class="home-lead">Todo lo que necesitas para jugar mejor: rankings actualizados, análisis de equipos, cálculo de IV, gestión de tu colección, guías prácticas y agenda de eventos en español.</p>
+        <div class="home-hero-pillars" aria-label="Áreas principales de VivreGO">
+          <span>Rankings y meta</span>
+          <span>Equipos e IVs</span>
+          <span>Mi Caja</span>
+          <span>Guías y eventos</span>
+        </div>
+      </div>
+      <div class="home-hero-actions">
+        <a href="/liga-super/" class="home-cta-primary"><span>Explorar Rankings PvP</span><span aria-hidden="true">→</span></a>
+        <a href="/analizador-equipos/" class="home-cta-secondary"><span>Analizar mi equipo</span><span aria-hidden="true">→</span></a>
+        <a href="/mi-caja/" class="home-cta-secondary"><span>Abrir Mi Caja</span><span aria-hidden="true">→</span></a>
+        <div class="home-hero-mini">
+          <a href="/calculadora-iv/">Calculadora IV →</a>
+          <a href="/guias/">Guías PvP →</a>
+        </div>
       </div>
     </div>
-    <h2 class="blk-title" style="margin-top:0">Próximos eventos</h2>
-    <div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
-    <p class="mu" id="cdnote"></p>
-    <div class="news" id="news"></div>
 
-    <section id="home-summary" class="box home-summary" data-testid="home-summary" aria-label="Resumen informativo de VivreGO">
-      <div class="home-sum-head">
-        <h2 class="home-sum-title">Estado del meta y agenda de hoy</h2>
+    <!-- BLOQUE 2: Herramientas principales -->
+    <section class="home-sec" aria-labelledby="home-tools-title">
+      <div class="home-sec-head">
+        <div>
+          <h2 id="home-tools-title" class="blk-title">Herramientas principales</h2>
+          <p class="home-sec-sub">Elige la herramienta según el paso que necesites: evaluar, construir o comparar.</p>
+        </div>
       </div>
-      <div class="home-sum-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-        <div class="home-sum-col" data-testid="home-summary-meta">
-          <h3>Últimos cambios del meta</h3>
-          <div id="home-sum-meta-body" class="mu">Cargando novedades…</div>
-        </div>
-        <div class="home-sum-col" data-testid="home-summary-events">
-          <h3>En curso y próximos eventos</h3>
-          <div id="home-sum-events-body" class="mu">Cargando eventos…</div>
-        </div>
+      <div class="home-tools-bento">
+        <a href="/liga-super/" class="home-tool-card is-featured is-featured-green">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+            <span class="home-tool-badge">Destacada</span>
+          </div>
+          <h3>Rankings PvP</h3>
+          <p>Consulta qué Pokémon rinden mejor hoy en Liga Súper, Ultra, Master y las copas activas, con filtros económicos.</p>
+          <span class="home-tool-go">Abrir rankings →</span>
+        </a>
+        <a href="/analizador-equipos/" class="home-tool-card is-featured">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span class="home-tool-badge">Destacada</span>
+          </div>
+          <h3>Analizador de equipos</h3>
+          <p>Revisa sinergia, debilidades compartidas, cobertura y amenazas 1v1 de tu trío antes de gastar Polvos Estelares.</p>
+          <span class="home-tool-go">Analizar equipo →</span>
+        </a>
+        <a href="/calculadora-iv/" class="home-tool-card is-compact is-accent-gold">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></svg></span>
+          </div>
+          <h3>Calculadora IV</h3>
+          <p>Evalúa tu captura en Copa Chica, Súper, Ultra y Master.</p>
+          <span class="home-tool-go">Calcular IV →</span>
+        </a>
+        <a href="/constructor/" class="home-tool-card is-compact is-accent-purple">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+          </div>
+          <h3>Constructor de equipos</h3>
+          <p>Genera y guarda tríos equilibrados a partir de tus piezas.</p>
+          <span class="home-tool-go">Abrir constructor →</span>
+        </a>
+        <a href="/mi-caja/" class="home-tool-card is-compact">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+          </div>
+          <h3>Mi Caja</h3>
+          <p>Organiza tus Pokémon, IVs, niveles y candidatos PvP.</p>
+          <span class="home-tool-go">Gestionar caja →</span>
+        </a>
+        <a href="/comparador/" class="home-tool-card is-half">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></span>
+          </div>
+          <h3>Comparador A vs. B</h3>
+          <p>Contrasta estadísticas, ataques y duelos entre dos Pokémon o variantes.</p>
+          <span class="home-tool-go">Comparar →</span>
+        </a>
+        <a href="/calculadora-tipos/" class="home-tool-card is-half">
+          <div class="home-tool-top">
+            <span class="home-tool-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m14.31 8 5.74 9.94"/><path d="M9.69 8h11.48"/><path d="m7.38 12 5.74-9.94"/><path d="M9.69 16 3.95 6.06"/><path d="M14.31 16H2.83"/><path d="m16.62 12-5.74 9.94"/></svg></span>
+          </div>
+          <h3>Calculadora de tipos</h3>
+          <p>Comprueba debilidades, resistencias e inmunidades para cualquier combinación.</p>
+          <span class="home-tool-go">Ver tabla de tipos →</span>
+        </a>
       </div>
     </section>
 
-    <h2 class="blk-title">Rankings activos</h2>
-    <div class="cards" id="home-rankings"></div>
+    <!-- BLOQUE 3: Estado competitivo -->
+    <section class="home-sec" aria-labelledby="home-comp-title">
+      <div class="home-sec-head">
+        <div>
+          <h2 id="home-comp-title" class="blk-title">Estado competitivo</h2>
+          <p class="home-sec-sub">Novedades recientes del metajuego, agenda rápida y ligas activas.</p>
+        </div>
+        <a href="/cambios-temporada/" class="home-sec-link">Ver cambios del meta →</a>
+      </div>
 
-    <h2 class="blk-title">Más herramientas</h2>
-    <div class="tools-2x2">
-      <a href="/analizador-equipos/?abrir=eq-invest-planner" class="card-link">
-        <h3>Planificador de inversión →</h3>
-        <p>Organiza Pokémon, costes y prioridades de Polvos/Caramelos.</p>
-      </a>
-      <a href="/analizador-equipos/?abrir=eq-energy-sim" class="card-link">
-        <h3>Simulador de energía →</h3>
-        <p>Practica ataques rápidos, energía y conteo de cargados.</p>
-      </a>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">
-      <a href="/calculadora-tipos/" class="btn-sm" style="text-decoration:none">Calculadora de tipos →</a>
-      <a href="/comparador/" class="btn-sm" style="text-decoration:none">Comparador A vs. B →</a>
-      <a href="/calendario-eventos/" class="btn-sm" style="text-decoration:none">Calendario de eventos →</a>
-      <a href="/movimientos/" class="btn-sm" style="text-decoration:none">Base de movimientos →</a>
-      <a href="/cambios-temporada/" class="btn-sm" style="text-decoration:none">Cambios del meta →</a>
-    </div>
+      <section id="home-summary" class="box home-summary" data-testid="home-summary" aria-label="Resumen informativo de VivreGO">
+        <div class="home-sum-head">
+          <h3 class="home-sum-title" style="margin:0 0 12px;font-size:1.05rem">Estado del meta y agenda de hoy</h3>
+        </div>
+        <div class="home-sum-grid">
+          <div class="home-sum-col" data-testid="home-summary-meta">
+            <h3>Últimos cambios del meta</h3>
+            <div id="home-sum-meta-body" class="mu">Cargando novedades…</div>
+          </div>
+          <div class="home-sum-col" data-testid="home-summary-events">
+            <h3>En curso y próximos eventos</h3>
+            <div id="home-sum-events-body" class="mu">Cargando eventos…</div>
+          </div>
+        </div>
+      </section>
 
-    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
-      <h2 class="blk-title">Aprende PvP</h2>
-      <a href="/guias/" class="btn-sm" style="text-decoration:none">Ver todas las guías (__GUIAS_COUNT__) →</a>
-    </div>
-    <div class="cards">
-      <a href="/guias/gestion-escudos-ventaja-cambio-atrapadas/" class="card-link">
-        <h3>Gestión de escudos y atrapadas →</h3>
-        <p>Cuándo proteger, ceder el cambio o intentar un catch según el ritmo del duelo.</p>
-      </a>
-      <a href="/guias/como-interpretar-ivs-y-producto-estadisticas/" class="card-link">
-        <h3>IVs y producto de <span style="white-space:nowrap">estadísticas →</span></h3>
-        <p>Compara Rango #1, CMP y perfiles de IV para saber qué Pokémon vale la pena subir.</p>
-      </a>
-      <a href="/guias/roles-equipo-lead-cambio-seguro-cerrador/" class="card-link">
-        <h3>Roles: ABC, ABB y ABA →</h3>
-        <p>Estructura tu trío, elige un buen Cambio Seguro y evita debilidades compartidas.</p>
-      </a>
-    </div>
+      <h3 class="blk-title" style="margin:6px 0 0;font-size:1.08rem">Rankings activos</h3>
+      <div class="cards" id="home-rankings"></div>
+    </section>
+
+    <!-- BLOQUE 4: Eventos y actualidad (espacio secundario) -->
+    <section class="home-sec" aria-labelledby="home-events-title">
+      <div class="home-sec-head">
+        <div>
+          <h2 id="home-events-title" class="blk-title">Eventos y actualidad</h2>
+          <p class="home-sec-sub">Seguimiento rápido de fechas destacadas con su estado y procedencia en el calendario.</p>
+        </div>
+        <a href="/calendario-eventos/" class="home-sec-link">Abrir calendario completo →</a>
+      </div>
+      <div class="home-events-panel">
+        <div class="cd" role="timer" aria-live="off"><div><b id="d">–</b><span>días</span></div><div><b id="h">–</b><span>horas</span></div><div><b id="m">–</b><span>min</span></div><div><b id="s">–</b><span>seg</span></div></div>
+        <p class="mu" id="cdnote"></p>
+        <div class="news" id="news"></div>
+      </div>
+    </section>
+
+    <!-- BLOQUE 5: Guías y aprendizaje -->
+    <section class="home-sec" aria-labelledby="home-guides-title">
+      <div class="home-sec-head">
+        <div>
+          <h2 id="home-guides-title" class="blk-title">Guías y aprendizaje</h2>
+          <p class="home-sec-sub">Material práctico para dominar IVs, roles, energía y decisiones de combate.</p>
+        </div>
+        <a href="/guias/" class="home-sec-link">Ver todas las guías (__GUIAS_COUNT__) →</a>
+      </div>
+      <div class="home-guides-grid">
+        <a href="/guias/pvp-desde-cero-turnos-energia-combate/" class="home-guide-card">
+          <span class="home-guide-tag">Principiantes</span>
+          <h3>PvP desde cero: turnos y energía →</h3>
+          <p>Turnos de 0,5 s, conteo de básicos y uso inteligente de los dos escudos.</p>
+        </a>
+        <a href="/guias/como-interpretar-ivs-y-producto-estadisticas/" class="home-guide-card">
+          <span class="home-guide-tag">IVs y costes</span>
+          <h3>IVs y producto de estadísticas →</h3>
+          <p>Compara Rango #1, CMP y perfiles de IV para saber qué Pokémon subir.</p>
+        </a>
+        <a href="/guias/roles-equipo-lead-cambio-seguro-cerrador/" class="home-guide-card">
+          <span class="home-guide-tag">Equipos</span>
+          <h3>Roles: ABC, ABB y ABA →</h3>
+          <p>Estructura tu trío, elige un Cambio Seguro y evita debilidades compartidas.</p>
+        </a>
+        <a href="/guias/gestion-escudos-ventaja-cambio-atrapadas/" class="home-guide-card">
+          <span class="home-guide-tag">Estrategia PvP</span>
+          <h3>Gestión de escudos y atrapadas →</h3>
+          <p>Cuándo proteger, ceder el cambio o intentar un catch según el ritmo del duelo.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- BLOQUE 6: Accesos adicionales -->
+    <section class="home-sec" aria-labelledby="home-more-title">
+      <div class="home-sec-head">
+        <div>
+          <h2 id="home-more-title" class="blk-title">Accesos adicionales</h2>
+          <p class="home-sec-sub">Más utilidades y directorios especializados dentro de VivreGO.</p>
+        </div>
+      </div>
+      <div class="home-extra-grid">
+        <a href="/equipos/" class="home-extra-link">
+          <strong>Equipos destacados →</strong>
+          <span>Tríos listos para probar y estudiar por liga.</span>
+        </a>
+        <a href="/analizador-equipos/?abrir=eq-invest-planner" class="home-extra-link">
+          <strong>Planificador de inversión →</strong>
+          <span>Estima Polvos Estelares y Caramelos antes de subir.</span>
+        </a>
+        <a href="/analizador-equipos/?abrir=eq-energy-sim" class="home-extra-link">
+          <strong>Simulador de energía →</strong>
+          <span>Calcula turnos y básicos para llegar a cada cargado.</span>
+        </a>
+        <a href="/movimientos/" class="home-extra-link">
+          <strong>Base de movimientos →</strong>
+          <span>Daño, energía, turnos y ataques exclusivos.</span>
+        </a>
+        <a href="/cambios-temporada/" class="home-extra-link">
+          <strong>Cambios de temporada →</strong>
+          <span>Historial de subidas, bajadas y ajustes de sets.</span>
+        </a>
+        <a href="/calendario-eventos/" class="home-extra-link">
+          <strong>Calendario completo →</strong>
+          <span>Filtros por categoría, exportación .ics y fuentes.</span>
+        </a>
+      </div>
+    </section>
   </section>
 
   <!-- VISTA CALENDARIO -->
