@@ -225,15 +225,15 @@
   {
     "titulo": "New Year 2027",
     "tipo": "evento",
-    "inicio": "2026-12-29",
-    "fin": "2027-01-04",
-    "todo_el_dia": true,
+    "inicio": "2026-12-29T10:00:00",
+    "fin": "2027-01-04T20:00:00",
+    "todo_el_dia": false,
     "destacado": true,
     "variocolor": true,
     "descripcion": "Evento de Año Nuevo 2027 reportado. Pendiente de verificar horarios exactos, Pokémon destacados y bonificaciones en fuente oficial.",
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23",
+    "revisado_el": "2027-01-01",
     "fuente_url": null,
     "recursos": [
       "Poké Balls y Bayas Pinia para farmear caramelos",
@@ -242,20 +242,23 @@
     "prioridad_actividades": [
       "Prioriza los spawns y tareas que coincidan con tus objetivos de Liga Súper/Ultra.",
       "Revisa la lista oficial de bonificaciones en la fuente antes de gastar objetos premium."
-    ]
+    ],
+    "id": "new-years-2027",
+    "fuente": "LeekDuck / ScrapedDuck",
+    "fuente_secundaria_url": "https://leekduck.com/events/new-years-2027/"
   },
   {
     "titulo": "Liga Combates GO: Mega Edition",
     "tipo": "liga",
-    "inicio": "2026-12-29",
-    "fin": "2027-01-05",
-    "todo_el_dia": true,
+    "inicio": "2026-12-29T21:00:00Z",
+    "fin": "2027-01-05T21:00:00Z",
+    "todo_el_dia": false,
     "destacado": true,
     "variocolor": false,
     "descripcion": "Rotación de Liga Combates GO reportada. Pendiente de confirmar límite de PC, reglas y horario exacto de cambio.",
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23",
+    "revisado_el": "2027-01-01",
     "fuente_url": null,
     "recursos": [
       "Megaenergía y Polvos Estelares para preparar tus Mega Evoluciones",
@@ -264,14 +267,17 @@
     "prioridad_actividades": [
       "Consulta la copa Mega en el Analizador de Equipos de VivreGO antes de jugar tus sets.",
       "Aprovecha el formato para testear tríos alrededor de tu Mega mejor armada."
-    ]
+    ],
+    "id": "gbl-daydream-destinations-great-league-mega-edition-ultra-league-mega-edition-master-league-mega-edition-split-2",
+    "fuente": "LeekDuck / ScrapedDuck",
+    "fuente_secundaria_url": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2/"
   },
   {
     "titulo": "Mega Falinks en incursiones",
     "tipo": "incursion",
-    "inicio": "2026-12-30",
-    "fin": "2027-01-05",
-    "todo_el_dia": true,
+    "inicio": "2026-12-30T06:00:00",
+    "fin": "2027-01-05T22:00:00",
+    "todo_el_dia": false,
     "destacado": false,
     "variocolor": true,
     "descripcion": "Rotación de Mega incursiones reportada. Pendiente de confirmar fecha exacta de salida en fuente oficial.",
@@ -280,8 +286,15 @@
     ],
     "bonos": [],
     "estado": "provisional",
-    "revisado_el": "2026-12-23",
-    "fuente_url": null
+    "revisado_el": "2027-01-01",
+    "fuente_url": null,
+    "id": "mega-falinks-in-mega-raids-december-2026",
+    "fuente": "LeekDuck / ScrapedDuck",
+    "fuente_secundaria_url": "https://leekduck.com/events/mega-falinks-in-mega-raids-december-2026/",
+    "apariciones": [
+      "Jefe: Mega Falinks (variocolor disponible)",
+      "Falinks (variocolor disponible)"
+    ]
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -337,18 +350,23 @@
   {
     "titulo": "Treecko Community Day Classic",
     "tipo": "comunidad",
-    "inicio": "2027-01-02",
-    "fin": "2027-01-02",
-    "todo_el_dia": true,
+    "inicio": "2027-01-02T14:00:00",
+    "fin": "2027-01-02T17:00:00",
+    "todo_el_dia": false,
     "destacado": true,
     "variocolor": true,
     "descripcion": "Día de la Comunidad Clásico de Treecko reportado. Pendiente de verificar horario y ataque legado en fuente oficial.",
     "pokemon": [
       "Treecko"
     ],
-    "bonos": [],
+    "bonos": [
+      "Mayor aparición de Treecko",
+      "3x PX por captura",
+      "Incienso de 3 horas*",
+      "Módulos Cebo de 1 hora**"
+    ],
     "estado": "provisional",
-    "revisado_el": "2026-12-23",
+    "revisado_el": "2027-01-01",
     "fuente_url": null,
     "recursos": [
       "Mega Evolución de tipo Planta activa para ganar caramelos extra",
@@ -358,6 +376,14 @@
     "prioridad_actividades": [
       "Evoluciona a Sceptile dentro de la ventana del evento para no gastar MT Élite en su ataque exclusivo.",
       "Separa ejemplares con IVs bajos de Ataque para Liga Súper/Ultra y usa la Calculadora de IV de VivreGO."
+    ],
+    "id": "january-communitydayclassic2027",
+    "fuente": "LeekDuck / ScrapedDuck",
+    "fuente_secundaria_url": "https://leekduck.com/events/january-communitydayclassic2027/",
+    "apariciones": [
+      "Treecko (variocolor disponible)",
+      "Grovyle (variocolor disponible)",
+      "Sceptile (variocolor disponible)"
     ]
   }
 ]
