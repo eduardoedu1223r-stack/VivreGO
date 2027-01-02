@@ -93,10 +93,36 @@ def _llamar_gemini(api_key: str, model: str, titulo: str, texto_pagina: str, tim
     return parsed
 
 
+_REEMPLAZOS_ES: tuple[tuple[str, str], ...] = (
+    (r"\bfotodiscotecas?\b", "fotodiscos"),
+    (r"\bnidos?\s+de\s+energ[ií]a\b", "Nodos Energéticos"),
+    (r"\bnidos?\s+energ[eé]ticos?\b", "Nodos Energéticos"),
+    (r"\bCaramelos?\s+R\s+XL\b", "Caramelos Raros XL"),
+    (r"\bAmulet\s+Suerte\b", "Amuleto de la Suerte"),
+    (r"\bChoose\s+Your\s+Path\b", "Elige tu camino"),
+    (r"\bGO\s+Battle\s+League\b", "Liga Combates GO"),
+    (r"\bPok[eé]Stops?\b", "Poképaradas"),
+    (r"\bXP\b", "PX"),
+    (r"\bShiny\b", "variocolor"),
+    (r"\bShadow\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 oscuro"),
+    (r"\bGalarian\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Galar"),
+    (r"\bAlolan\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Alola"),
+    (r"\bHisuian\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Hisui"),
+    (r"\bPaldean\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Paldea"),
+)
+
+
+def _normalizar_es(texto: str) -> str:
+    resultado = texto
+    for patron, reemplazo in _REEMPLAZOS_ES:
+        resultado = re.sub(patron, reemplazo, resultado, flags=re.IGNORECASE)
+    return re.sub(r"\s{2,}", " ", resultado).strip()
+
+
 def _aplicar_resultado(ev: dict, res: dict) -> bool:
     cambio = False
-    titulo = str(res.get("titulo") or "").strip()
-    desc = str(res.get("descripcion") or "").strip()
+    titulo = _normalizar_es(str(res.get("titulo") or "").strip())
+    desc = _normalizar_es(str(res.get("descripcion") or "").strip())
     if titulo and titulo != ev.get("titulo"):
         ev["titulo"] = titulo
         cambio = True
@@ -106,10 +132,19 @@ def _aplicar_resultado(ev: dict, res: dict) -> bool:
     for campo in ("bonos", "apariciones", "ataques_destacados"):
         val = res.get(campo)
         if isinstance(val, list):
-            limpio = [str(x).strip() for x in val if str(x).strip()]
+            limpio = [_normalizar_es(str(x).strip()) for x in val if str(x).strip()]
             if limpio and not ev.get(campo):
                 ev[campo] = limpio
                 cambio = True
+
+    texto_check = " ".join([
+        str(ev.get("descripcion") or ""),
+        " ".join(ev.get("bonos") or []),
+    ]).lower()
+    if "variocolor" in texto_check and not ev.get("variocolor"):
+        ev["variocolor"] = True
+        cambio = True
+
     return cambio
 
 
