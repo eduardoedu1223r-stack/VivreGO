@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -64,7 +65,8 @@ def _llamar_gemini(api_key: str, model: str, titulo: str, texto_pagina: str, tim
         '- "apariciones": array de strings (máx. 10 Pokémon/jefes/spawns explícitos; [] si no hay).\n'
         '- "ataques_destacados": array de strings (máx. 4 ataques exclusivos explícitos; [] si no hay).\n'
         "REGLAS: NO inventes fechas, bonos, shiny ni ataques que no estén en el texto. "
-        "Si un dato no aparece, deja [] o di solo lo verificable.\n\n"
+        "Si un dato no aparece, deja [] o di solo lo verificable. "
+        "GLOSARIO OBLIGATORIO: usa siempre 'PX' (no XP), 'Polvos Estelares', 'Poképaradas' (no PokéStops), 'variocolor' (no Shiny), 'oscuro/oscura' (no Shadow) y formas regionales en español (ej. 'Farfetch'd de Galar').\n\n"
         f"Evento actual: {titulo}\n"
         f"Texto de la página:\n{texto_pagina}"
     )
@@ -154,10 +156,11 @@ def main() -> int:
             else:
                 print(f"[SIN CAMBIOS] {titulo}")
         except urllib.error.HTTPError as exc:
-         detalle = exc.read().decode("utf-8", errors="ignore")[:300]
-         print(f"::warning::Error HTTP {exc.code} en {exc.url} - evento='{titulo}' - {detalle}")
+            detalle = exc.read().decode("utf-8", errors="ignore")[:300]
+            print(f"::warning::Error HTTP {exc.code} en {exc.url} - evento='{titulo}' - {detalle}")
         except Exception as exc:
             print(f"::warning::No se pudo enriquecer '{titulo}': {exc}")
+        time.sleep(12)
 
     if actualizados > 0:
         args.eventos.write_text(json.dumps(eventos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
