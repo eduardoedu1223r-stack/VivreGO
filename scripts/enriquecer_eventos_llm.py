@@ -109,6 +109,10 @@ _REEMPLAZOS_ES: tuple[tuple[str, str], ...] = (
     (r"\bAlolan\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Alola"),
     (r"\bHisuian\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Hisui"),
     (r"\bPaldean\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Paldea"),
+    (r"\bMax\s+P[aá]rt[ií]culas\b", "Partículas Max"),
+    (r"\bpart[ií]culas\s+Max\b", "Partículas Max"),
+    (r"\bbatallas?\s+de\s+Max\b", "Combates Max"),
+    (r"\bGigantamax\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 Gigamax"),
 )
 
 
