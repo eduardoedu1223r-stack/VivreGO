@@ -499,7 +499,7 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
         host = urlparse(raw_link).hostname or ""
         if _OFFICIAL_HOST_RE.search(host):
             fuente_url = raw_link
-            fuente_nombre = "Pokémon GO Live"
+            fuente_nombre = "LeekDuck / ScrapedDuck" if "leekduck.com" in host.lower() else "Pokémon GO Live"
         else:
             fuente_secundaria_url = raw_link
 

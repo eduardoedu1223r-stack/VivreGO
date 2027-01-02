@@ -54,11 +54,11 @@ class ActualizarEventosBorradorTests(unittest.TestCase):
         self.assertEqual(ev["inicio"], "2026-12-20T14:00:00Z")
         self.assertEqual(ev["fin"], "2026-12-20T17:00:00Z")
         self.assertEqual(ev["estado"], "provisional")
-        self.assertEqual(ev["fuente_url"], "")
         self.assertEqual(
-            ev["fuente_secundaria_url"],
+            ev["fuente_url"],
             "https://leekduck.com/events/totodile-community-day-classic/",
         )
+        self.assertEqual(ev["fuente_secundaria_url"], "")
         self.assertIn("Totodile (variocolor disponible)", ev["apariciones"])
         self.assertEqual(ev["ataques_destacados"], ["Hidrocañón (Feraligatr)"])
         self.assertIn("1/4 de distancia para eclosionar huevos", ev["ventajas_utilidad"])
