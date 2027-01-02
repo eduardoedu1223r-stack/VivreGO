@@ -154,7 +154,8 @@ def main() -> int:
             else:
                 print(f"[SIN CAMBIOS] {titulo}")
         except urllib.error.HTTPError as exc:
-            print(f"::warning::Error HTTP {exc.code} al procesar '{titulo}' ({url})")
+         detalle = exc.read().decode("utf-8", errors="ignore")[:300]
+         print(f"::warning::Error HTTP {exc.code} en {exc.url} - evento='{titulo}' - {detalle}")
         except Exception as exc:
             print(f"::warning::No se pudo enriquecer '{titulo}': {exc}")
 
