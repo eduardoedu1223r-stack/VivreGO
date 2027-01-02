@@ -28,7 +28,7 @@ jobs:
       - name: Enriquecer eventos provisionales con LLM
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python scripts/enriquecer_eventos_llm.py --max-eventos 12
 
       - name: Validar fuentes y borrador

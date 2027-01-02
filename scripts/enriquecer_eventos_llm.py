@@ -115,7 +115,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Enriquece eventos provisionales con texto real de fuente_url usando Gemini.")
     parser.add_argument("--eventos", type=Path, default=DEFAULT_EVENTS_PATH)
     parser.add_argument("--max-eventos", type=int, default=12)
-    parser.add_argument("--model", type=str, default=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"))
+    parser.add_argument("--model", type=str, default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     args = parser.parse_args()
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
