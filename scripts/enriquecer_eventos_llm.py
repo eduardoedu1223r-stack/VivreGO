@@ -97,6 +97,10 @@ _REEMPLAZOS_ES: tuple[tuple[str, str], ...] = (
     (r"\bfotodiscotecas?\b", "fotodiscos"),
     (r"\bnidos?\s+de\s+energ[ií]a\b", "Nodos Energéticos"),
     (r"\bnidos?\s+energ[eé]ticos?\b", "Nodos Energéticos"),
+    (r"\bnidos?\s+activos\b", "Nodos Energéticos activos"),
+    (r"\bMax\s+P[aá]rt[ií]culas\b", "Partículas Max"),
+    (r"\bpart[ií]culas\s+Max\b", "Partículas Max"),
+    (r"\bbatallas?\s+de\s+Max\b", "Combates Max"),
     (r"\bCaramelos?\s+R\s+XL\b", "Caramelos Raros XL"),
     (r"\bAmulet\s+Suerte\b", "Amuleto de la Suerte"),
     (r"\bChoose\s+Your\s+Path\b", "Elige tu camino"),
@@ -109,10 +113,13 @@ _REEMPLAZOS_ES: tuple[tuple[str, str], ...] = (
     (r"\bAlolan\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Alola"),
     (r"\bHisuian\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Hisui"),
     (r"\bPaldean\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 de Paldea"),
-    (r"\bMax\s+P[aá]rt[ií]culas\b", "Partículas Max"),
-    (r"\bpart[ií]culas\s+Max\b", "Partículas Max"),
-    (r"\bbatallas?\s+de\s+Max\b", "Combates Max"),
+    (r"\bM[uú]sculos?\s+Lluviosos?\b", "Módulos Cebo Lluvioso"),
+    (r"\bCañ[oó]n\s+Cañ[oó]n\b", "Cañón Armadura"),
+    (r"\bEspada\s+Lamentos\b", "Espada Lamento"),
+    (r"\bbalizados\b", "habilitados"),
+    (r"\[Makeup\]\s*", ""),
     (r"\bGigantamax\s+([A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+)", r"\1 Gigamax"),
+    (r"\bGigantamax\b", "Gigamax"),
 )
 
 
