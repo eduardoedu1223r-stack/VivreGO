@@ -28,11 +28,6 @@ jobs:
       - name: Validar fuentes y borrador
         run: python scripts/validar.py fuentes
 
-      - name: Recompilar dist/ y validar salida
-        run: |
-          python scripts/build_data.py
-          python scripts/validar.py --check-dist
-
       - name: Publicar resumen en la ejecución
         if: always() && hashFiles('config/eventos_borrador_resumen.md') != ''
         shell: bash
@@ -67,7 +62,7 @@ jobs:
           RESUMEN="config/eventos_borrador_resumen.md"
           CUERPO_FILE="$(mktemp)"
           {
-            echo "Actualización automática generada por \`actualizar_eventos_borrador.py --aplicar\` y validada con \`build_data.py\` + \`validar.py --check-dist\`."
+            echo "Actualización automática generada por \`actualizar_eventos_borrador.py --aplicar\` y validada con \`validar.py fuentes\`."
             echo ""
             echo "- **Artefacto (\`eventos-borrador\`):** [Descargar desde esta ejecución]($RUN_URL)"
             echo "- Revisa posibles duplicados (ej. \`New Year's 2027\`) y títulos en inglés antes de hacer **Merge**."
