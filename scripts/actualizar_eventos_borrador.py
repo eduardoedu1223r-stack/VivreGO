@@ -432,10 +432,75 @@ def _extraer_detalles_extradata(
     )
 
 
+
+_HEADINGS_GENERICOS = {
+    "", "event", "events", "go battle league", "raid battles",
+    "max battles", "spotlight hour", "raid hour", "community day",
+}
+
+def _traducir_titulo_es(titulo: str) -> str:
+    t = " ".join(str(titulo or "").split())
+    reglas = [
+        (r"^Dynamax (.+?) during Max Monday$", r"Lunes Max: \1 Dinamax"),
+        (r"^(.+?) in 5-star Raid Battles$", r"\1 en incursiones de 5 estrellas"),
+        (r"^(.+?) in Mega Raids$", r"\1 en Megaincursiones"),
+        (r"^(.+?) in Shadow Raids$", r"\1 en incursiones oscuras"),
+        (r"^(.+?) Raid Hour$", r"Hora de incursiones: \1"),
+        (r"^(.+?) Spotlight Hour$", r"Hora destacada: \1"),
+        (r"^(.+?) Max Battle Day$", r"Día de Combates Max: \1"),
+        (r"^(.+?) Super Mega Raid Day$", r"Día de Super Megaincursiones: \1"),
+        (r"^(.+?) Raid Day$", r"Día de Incursiones: \1"),
+        (r"^(.+?) Community Day Classic$", r"Día de la Comunidad Clásico: \1"),
+        (r"^(.+?) Community Day$", r"Día de la Comunidad: \1"),
+        (r"^Choose Your Path: (.+)$", r"Elige tu camino: \1"),
+    ]
+    for pat, repl in reglas:
+        nuevo = re.sub(pat, repl, t, flags=re.IGNORECASE)
+        if nuevo != t:
+            return nuevo
+    t = t.replace("Great League: Mega Edition", "Liga Súper: Edición Mega")
+    t = t.replace("Ultra League: Mega Edition", "Liga Ultra: Edición Mega")
+    t = t.replace("Master League: Mega Edition", "Liga Máster: Edición Mega")
+    t = t.replace("Fighting Cup: Great League Edition", "Copa Lucha: Liga Súper")
+    t = t.replace("Jungle Cup: Great League Edition", "Copa Jungla: Liga Súper")
+    t = t.replace("Love Cup: Great League Edition", "Copa Amor: Liga Súper")
+    t = t.replace("Mega Catch Cup: Great League Edition", "Copa Captura Mega: Liga Súper")
+    t = t.replace("Master League", "Liga Máster")
+    t = t.replace("Shadow ", "Oscuro: ").replace("Gigantamax", "Gigamax").replace("(Therian Formes)", "(Formas Tótem)")
+    t = t.replace("[Makeup]", "[Compensación]").replace(" and ", " y ")
+    t = t.replace("Día de la Comunidad: February", "Día de la Comunidad de febrero").replace("Día de Incursiones: Super Mega", "Día de Super Megaincursiones")
+    if t == "Raid Day":
+        t = "Día de Incursiones"
+    return t
+
+
+def _construir_descripcion_es(titulo: str, tipo: str, heading: str, pokemon: list, bonos: list) -> str:
+    h_norm = heading.strip().lower()
+    if heading and h_norm not in _HEADINGS_GENERICOS:
+        return heading
+    base_por_tipo = {
+        "comunidad": "Día de la Comunidad de Pokémon GO con apariciones aumentadas y bonificaciones especiales.",
+        "destacada": "Hora destacada semanal de Pokémon GO durante 1 hora.",
+        "incursion": "Rotación o evento especial de incursiones en Pokémon GO.",
+        "max": "Evento de Combates Max (Dinamax/Gigamax) en Pokémon GO.",
+        "liga": "Rotación de formatos de la Liga Combates GO.",
+        "temporada": "Temporada activa de Pokémon GO.",
+    }
+    base = base_por_tipo.get(tipo, f"Evento de Pokémon GO: {titulo}.")
+    if tipo == "evento" and "liga " in titulo.lower():
+        base = "Rotación de formatos de la Liga Combates GO."
+    partes = [base]
+    if pokemon:
+        partes.append(f"Destacados: {', '.join(pokemon[:4])}.")
+    if bonos:
+        partes.append(f"Bonos: {', '.join(bonos[:3])}.")
+    return " ".join(partes)
+
+
 def normalizar_evento_externo(raw: dict) -> dict | None:
     if not isinstance(raw, dict):
         return None
-    titulo = " ".join(str(raw.get("name") or raw.get("title") or "").split())
+    titulo = _traducir_titulo_es(" ".join(str(raw.get("name") or raw.get("title") or "").split()))
     if not titulo:
         return None
 
@@ -486,7 +551,7 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
             [], [], [], [], [], [], False
         )
     heading = _limpiar_texto_plano(raw.get("heading") or "")
-    descripcion = heading if heading else f"Evento de Pokémon GO: {titulo}."
+    descripcion = _construir_descripcion_es(titulo, tipo, heading, pokemon, bonos)
     destacado = tipo in ("comunidad", "temporada") or "gigamax" in _norm_key(titulo) or "gigantamax" in _norm_key(titulo)
     ev_id = _normalizar_id(raw.get("eventID") or raw.get("id"), raw.get("link") or "")
 
