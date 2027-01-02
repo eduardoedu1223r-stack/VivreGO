@@ -38,7 +38,7 @@ function createEventsHarness(events = [], fixedNow = null) {
           }
         }
       : Date,
-    RegExp, Set, Map,
+    RegExp, Set, Map, URL,
     EVENTS: events,
     EVENTS_STATE: "ready",
     CAL_FILTER: "all",
@@ -48,7 +48,7 @@ function createEventsHarness(events = [], fixedNow = null) {
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext(
-    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, foldIcsLine, pickHeroEvent, render, news, tick };`,
+    `${src}\nglobalThis.__EV_API__ = { parseIsoLocal, eventBounds, eventTemporalStatus, formatEventTime, foldIcsLine, pickHeroEvent, eventFuenteTipo, eventStatusMeta, eventEstadoBadge, render, news, tick };`,
     ctx,
     { filename: "scripts/js/05-events.js" }
   );
@@ -170,4 +170,44 @@ test("foldIcsLine respeta el límite de 75 octetos UTF-8 con ASCII, tildes/ñ y 
     }
     assert.equal(folded.replace(/\r\n /g, ""), raw);
   }
+});
+
+test("Badges y clasificación distinguen oficial, comunitaria, provisional y desconocida (incluyendo heredados)", () => {
+  const { api } = createEventsHarness();
+
+  const evOfi = {
+    titulo: "Oficial Confirmado",
+    estado: "confirmado",
+    fuente_tipo: "oficial",
+    fuente_url: "https://pokemongolive.com/post/x",
+  };
+  const evComConf = {
+    titulo: "Comunitario Confirmado",
+    estado: "confirmado",
+    fuente_tipo: "comunitaria",
+    fuente_url: "https://leekduck.com/events/x/",
+  };
+  const evComProv = {
+    titulo: "Comunitario Provisional",
+    estado: "provisional",
+    fuente_url: "https://leekduck.com/events/y/", // heredado sin fuente_tipo
+  };
+  const evDesc = {
+    titulo: "Desconocido",
+    estado: "provisional",
+    fuente_url: null,
+  };
+
+  assert.equal(api.eventFuenteTipo(evOfi), "oficial");
+  assert.match(api.eventEstadoBadge(evOfi), /Confirmado oficialmente/);
+
+  assert.equal(api.eventFuenteTipo(evComConf), "comunitaria");
+  assert.match(api.eventEstadoBadge(evComConf), /Confirmado \(comunidad\)/);
+  assert.doesNotMatch(api.eventEstadoBadge(evComConf), /Confirmado oficialmente/);
+
+  assert.equal(api.eventFuenteTipo(evComProv), "comunitaria");
+  assert.match(api.eventEstadoBadge(evComProv), /Provisional · Comunidad/);
+
+  assert.equal(api.eventFuenteTipo(evDesc), "desconocida");
+  assert.match(api.eventEstadoBadge(evDesc), /Pendiente de verificar/);
 });

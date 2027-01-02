@@ -416,6 +416,24 @@ class Fase1PipelineTests(unittest.TestCase):
         self.assertFalse(ok_json)
         self.assertIn("JSON inválido", msg_json)
 
+    def test_eventos_json_migrado_sin_duplicados_y_con_metadatos_validos(self):
+        import shared_config as sc
+        ruta = ROOT / "config" / "eventos.json"
+        eventos = json.loads(ruta.read_text(encoding="utf-8"))
+        self.assertIsInstance(eventos, list)
+        self.assertGreater(len(eventos), 0)
+        ids_vistos = set()
+        for ev in eventos:
+            self.assertIn("fuente_tipo", ev)
+            self.assertIn("nivel_confianza", ev)
+            self.assertIn(ev["fuente_tipo"], sc.FUENTES_TIPO_VALIDAS)
+            self.assertIn(ev["nivel_confianza"], sc.NIVELES_CONFIANZA_VALIDOS)
+            errs, _ = sc.validar_metadatos_evento(ev)
+            self.assertEqual(errs, [], f"Metadatos inválidos en {ev.get('titulo')}: {errs}")
+            if ev.get("id"):
+                self.assertNotIn(ev["id"], ids_vistos, f"ID duplicado: {ev['id']}")
+                ids_vistos.add(ev["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

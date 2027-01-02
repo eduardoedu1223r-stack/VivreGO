@@ -29,8 +29,16 @@ from shared_config import (  # noqa: E402
     CAMPOS_BOOL_EVENTO,
     CAMPOS_LISTA_EVENTO_OPCIONALES,
     CAMPOS_OBLIGATORIOS_EVENTO,
+    COMMUNITY_HOST_RE,
     ESTADOS_EVENTO_VALIDOS,
+    OFFICIAL_HOST_RE,
     TIPOS_EVENTO_VALIDOS,
+    clasificar_fuente_evento,
+    clasificar_nivel_confianza_evento,
+    clasificar_url_fuente_evento,
+    es_host_comunitario,
+    es_host_oficial,
+    validar_metadatos_evento,
     validar_ultima_revision_evento,
     validar_url_fuente_evento,
 )
@@ -48,7 +56,9 @@ _DATETIME_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$",
     re.IGNORECASE,
 )
-_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com|pokemongo\.com|leekduck\.com)$", re.IGNORECASE)
+# Alias separados desde shared_config: LeekDuck nunca se clasifica como fuente oficial.
+_OFFICIAL_HOST_RE = OFFICIAL_HOST_RE
+_COMMUNITY_HOST_RE = COMMUNITY_HOST_RE
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 _EVENT_TYPE_MAP = {
@@ -562,9 +572,14 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
     fuente_nombre = "LeekDuck / ScrapedDuck"
     if raw_link and url_ok:
         host = urlparse(raw_link).hostname or ""
-        if _OFFICIAL_HOST_RE.search(host):
+        if es_host_oficial(host):
             fuente_url = raw_link
-            fuente_nombre = "LeekDuck / ScrapedDuck" if "leekduck.com" in host.lower() else "Pokémon GO Live"
+            fuente_nombre = "Pokémon GO Live"
+        elif es_host_comunitario(host):
+            # Se conserva en fuente_url por compatibilidad con el esquema actual;
+            # su procedencia queda identificada mediante fuente_tipo="comunitaria".
+            fuente_url = raw_link
+            fuente_nombre = "LeekDuck / ScrapedDuck"
         else:
             fuente_secundaria_url = raw_link
 
@@ -593,6 +608,9 @@ def normalizar_evento_externo(raw: dict) -> dict | None:
         ev["pokemon"] = pokemon
     if bonos_ticket:
         ev["bonos_ticket"] = bonos_ticket
+    ft = clasificar_fuente_evento(ev)
+    ev["fuente_tipo"] = ft
+    ev["nivel_confianza"] = clasificar_nivel_confianza_evento(ev, fuente_tipo=ft)
     return ev
 
 
@@ -632,6 +650,8 @@ def validar_evento_esquema(ev: dict) -> list[str]:
         rev_ok, rev_msg = validar_ultima_revision_evento(ev.get("ultima_revision"))
         if not rev_ok:
             errores.append(f"ultima_revision inválida: {rev_msg}")
+    meta_errs, _ = validar_metadatos_evento(ev)
+    errores.extend(meta_errs)
     for lc in CAMPOS_LISTA_EVENTO_OPCIONALES:
         if lc in ev:
             val = ev[lc]
@@ -786,8 +806,22 @@ def _fusionar_eventos(actuales: list[dict], candidatos: list[dict]) -> tuple[lis
             prev_url = str(prev.get(campo_url) or "").strip()
             cand_url = str(cand.get(campo_url) or "").strip()
             if not prev_url and cand_url:
+                # No sobrescribir una fuente principal oficial verificada con una comunitaria.
+                if campo_url == "fuente_url" and clasificar_fuente_evento(prev) == "oficial" and clasificar_url_fuente_evento(cand_url) == "comunitaria":
+                    continue
                 actualizado[campo_url] = cand_url
                 cambios_campos.append(campo_url)
+
+        # No eliminar ni degradar metadatos existentes; solo completar si faltan.
+        cand_ft = cand.get("fuente_tipo")
+        if cand_ft and not str(prev.get("fuente_tipo") or "").strip():
+            prev_ft_cls = clasificar_fuente_evento(prev)
+            actualizado["fuente_tipo"] = prev_ft_cls if prev_ft_cls == "oficial" else cand_ft
+            cambios_campos.append("fuente_tipo")
+        cand_nc = cand.get("nivel_confianza")
+        if cand_nc and not str(prev.get("nivel_confianza") or "").strip():
+            actualizado["nivel_confianza"] = cand_nc
+            cambios_campos.append("nivel_confianza")
 
         if not es_confirmado:
             for campo in ("inicio", "fin", "todo_el_dia", "variocolor"):

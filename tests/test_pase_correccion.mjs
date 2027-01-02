@@ -15,7 +15,7 @@ const CoachLib = require("../scripts/features/vivrego-coach.js");
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIST_DIR = path.join(ROOT, "dist");
 
-const BASELINE_APP_JS_BYTES = 442491;
+const BASELINE_APP_JS_BYTES = 445898;
 const BASELINE_APP_CSS_BYTES = 99546;
 const BASELINE_APP_CSS_SHA256 = "662CF33065F865F5C8AFED1F9309DAB4ECC00462539B1F831BFCFEDDB7B417C7";
 

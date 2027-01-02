@@ -15,6 +15,55 @@ const normTipo=t=>{
 };
 const tipoInfo=t=>TIPO_META[normTipo(t)];
 const eventEstado=ev=>(ev&&ev.estado==="confirmado")?"confirmado":"provisional";
+const VALID_FUENTE_TIPOS=new Set(["oficial","comunitaria","otra","desconocida"]);
+const OFFICIAL_EVENT_HOST_RE=/(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com|pokemongo\.com)$/i;
+const COMMUNITY_EVENT_HOST_RE=/(?:^|\.)(?:leekduck\.com)$/i;
+function classifyEventUrlHost(raw){
+  if(!isValidHttpsUrl(raw))return"";
+  try{
+    const h=new URL(raw.trim()).hostname.toLowerCase();
+    if(OFFICIAL_EVENT_HOST_RE.test(h))return"oficial";
+    if(COMMUNITY_EVENT_HOST_RE.test(h))return"comunitaria";
+    return"otra";
+  }catch(_){return"";}
+}
+function eventFuenteTipo(ev){
+  if(!ev||typeof ev!=="object")return"desconocida";
+  const raw=typeof ev.fuente_tipo==="string"?ev.fuente_tipo.trim().toLowerCase():"";
+  if(VALID_FUENTE_TIPOS.has(raw))return raw;
+  const p=classifyEventUrlHost(ev.fuente_url);
+  const s=classifyEventUrlHost(ev.fuente_secundaria_url);
+  if(p==="oficial"||s==="oficial")return"oficial";
+  if(p==="comunitaria"||s==="comunitaria")return"comunitaria";
+  if(p==="otra"||s==="otra")return"otra";
+  const fn=typeof ev.fuente==="string"?ev.fuente.trim():"";
+  if(fn){
+    if(/pok[eé]mon\s*go\s*live|niantic|oficial/i.test(fn))return"oficial";
+    if(/leekduck|scrapedduck/i.test(fn))return"comunitaria";
+    return"otra";
+  }
+  return"desconocida";
+}
+function eventStatusMeta(ev){
+  const est=eventEstado(ev);
+  const ft=eventFuenteTipo(ev);
+  if(est==="confirmado"&&ft==="oficial"){
+    return{label:"✓ Confirmado oficialmente",short:"Confirmado oficial",cls:"ev-status is-confirmed",title:"Evento confirmado por fuente oficial verificable"};
+  }
+  if(est==="confirmado"&&ft==="comunitaria"){
+    return{label:"✓ Confirmado (comunidad)",short:"Confirmado comunitario",cls:"ev-status is-confirmed is-community",title:"Evento confirmado por fuente comunitaria (sin respaldo oficial directo)"};
+  }
+  if(est==="confirmado"){
+    return{label:"✓ Confirmado",short:"Confirmado",cls:"ev-status is-confirmed",title:"Evento confirmado editorialmente"};
+  }
+  if(ft==="comunitaria"){
+    return{label:"Provisional · Comunidad",short:"Información comunitaria provisional",cls:"ev-status is-provisional",title:"Información comunitaria provisional pendiente de confirmación oficial"};
+  }
+  if(ft==="oficial"){
+    return{label:"Provisional · Oficial",short:"Provisional (fuente oficial)",cls:"ev-status is-provisional",title:"Evento con fuente oficial en revisión"};
+  }
+  return{label:"Pendiente de verificar",short:"Información pendiente de verificar",cls:"ev-status is-provisional",title:"Información pendiente de verificar"};
+}
 const eventRevMeta=ev=>{
   const raw=ev&&(ev.ultima_revision||ev.revisado_el);
   let days=0,stale=false;
@@ -28,11 +77,14 @@ const eventRevMeta=ev=>{
   return{raw,days,stale};
 };
 const eventEstadoBadge=ev=>{
-  if(eventEstado(ev)==="confirmado")return'<span class="ev-status is-confirmed" title="Evento con fuente oficial verificada">✓ Confirmado</span>';
+  const meta=eventStatusMeta(ev);
+  if(eventEstado(ev)==="confirmado"){
+    return`<span class="${esc(meta.cls)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
+  }
   const rm=eventRevMeta(ev);
   return rm.stale
-    ?`<span class="ev-status is-provisional" title="Provisional sin revisar hace ${rm.days} días">Provisional · ${rm.days}d</span>`
-    :'<span class="ev-status is-provisional" title="Evento pendiente de confirmación oficial">Provisional</span>';
+    ?`<span class="${esc(meta.cls)}" title="${esc(meta.title)} (sin revisar hace ${rm.days} días)">${esc(meta.label)} · ${rm.days}d</span>`
+    :`<span class="${esc(meta.cls)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
 };
 function isValidHttpsUrl(raw){
   if(typeof raw!=="string")return false;
@@ -190,8 +242,14 @@ function openEventModal(idx){
     }
   }
   const revHtml=revTxt?`<p class="mu evm-rev">Revisado: ${esc(revTxt)}${staleNote}</p>`:"";
-  const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():(eventEstado(ev)==="confirmado"?"Pokémon GO Live":"Pendiente de confirmación oficial");
-  const fuenteInfoHtml=eventEstado(ev)==="confirmado"?`<p class="mu evm-rev">Fuente: <strong>${esc(fuenteNombre)}</strong></p>`:`<p class="mu evm-rev ev-warn-prov">⚠ <strong>${esc(fuenteNombre)}</strong> - Los datos y recompensas pueden cambiar hasta el anuncio oficial.</p>`;
+  const ft=eventFuenteTipo(ev);
+  const stMeta=eventStatusMeta(ev);
+  const fuenteNombre=typeof ev.fuente==="string"&&ev.fuente.trim()?ev.fuente.trim():(ft==="oficial"?"Pokémon GO Live":ft==="comunitaria"?"Fuente comunitaria":"Pendiente de verificar");
+  const fuenteInfoHtml=(eventEstado(ev)==="confirmado"&&ft==="oficial")
+    ?`<p class="mu evm-rev">Fuente oficial: <strong>${esc(fuenteNombre)}</strong></p>`
+    :(eventEstado(ev)==="confirmado"&&ft==="comunitaria")
+      ?`<p class="mu evm-rev">Fuente comunitaria: <strong>${esc(fuenteNombre)}</strong> · ${esc(stMeta.short)} (sin respaldo oficial directo).</p>`
+      :`<p class="mu evm-rev ev-warn-prov">⚠ <strong>${esc(fuenteNombre)}</strong> · ${esc(stMeta.short)} - Los datos y recompensas pueden cambiar hasta el anuncio oficial.</p>`;
   const icsAction=`<div class="evm-actions"><button type="button" class="btn-sm" data-ics-idx="${esc(String(idx))}">Añadir al calendario (.ics)</button></div>`;
   const modalContent=$("evm-content");
   modalContent.innerHTML=`<div class="evm-head"><div><div class="ev-badges"><span class="ev-cat">${esc(ti.label)}</span>${eventEstadoBadge(ev)}${ev.variocolor?'<span class="ev-shiny">✦ Variocolor</span>':""}<span class="${esc(tStatus.cls)}">${esc(tStatus.label)}</span></div><h3 id="evm-title">${esc(ev.titulo)}</h3></div><button type="button" class="evm-close" aria-label="Cerrar">×</button></div><p class="infog-time" style="margin:0"><span>${esc(formatEventTime(ev))}</span></p>${fuenteInfoHtml}${revHtml}${desc}${pokemonHtml}<div id="evm-extra-sections"></div>${bonosHtml}${ticketHtml}${emptyNote}${icsAction}`;
@@ -244,12 +302,13 @@ function openEventModal(idx){
   const actionsEl=modalContent.querySelector(".evm-actions");
   if(actionsEl){
     if(isValidHttpsUrl(ev.fuente_url)){
+      const primCls=classifyEventUrlHost(ev.fuente_url);
       const linkEl=document.createElement("a");
       linkEl.className="btn-sm";
       linkEl.href=ev.fuente_url.trim();
       linkEl.target="_blank";
       linkEl.rel="noopener noreferrer";
-      linkEl.textContent="Ver fuente oficial ↗";
+      linkEl.textContent=primCls==="oficial"?"Ver fuente oficial ↗":primCls==="comunitaria"?"Ver fuente comunitaria ↗":"Ver fuente ↗";
       actionsEl.appendChild(linkEl);
     }else{
       const fallbackLink=document.createElement("a");

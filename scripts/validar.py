@@ -60,6 +60,7 @@ from shared_config import (  # noqa: E402
     TIPOS_EVENTO_VALIDOS,
     leer_modulos_frontend,
     limite_ranking_desde_config,
+    validar_metadatos_evento,
     validar_ultima_revision_evento,
     validar_url_fuente_evento,
 )
@@ -281,6 +282,7 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
     ref_fecha = (ahora_utc or datetime.now(timezone.utc)).date()
     estricto_ev = globals().get('_STRICT_EVENTS', False)
     provisionales = 0
+    ids_vistos = {}
     for i, ev in enumerate(eventos, 1):
         et = f"{etiqueta_archivo}, evento #{i}"
         if not isinstance(ev, dict):
@@ -288,8 +290,17 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
             continue
 
         titulo_ref = ev.get("titulo") if isinstance(ev.get("titulo"), str) and ev["titulo"].strip() else "?"
-        if "id" in ev and (not isinstance(ev["id"], str) or not ev["id"].strip()):
-            errs.append(f"{et} ({titulo_ref}): «id» debe ser un texto no vacío.")
+        if "id" in ev:
+            if not isinstance(ev["id"], str) or not ev["id"].strip():
+                errs.append(f"{et} ({titulo_ref}): «id» debe ser un texto no vacío.")
+            else:
+                ev_id = ev["id"].strip()
+                if ev_id in ids_vistos:
+                    errs.append(
+                        f"{et} ({titulo_ref}): «id» duplicado ({ev_id!r}, ya usado en evento #{ids_vistos[ev_id]})."
+                    )
+                else:
+                    ids_vistos[ev_id] = i
 
         for campo in CAMPOS_OBLIGATORIOS_EVENTO:
             if campo not in ev:
@@ -372,6 +383,12 @@ def _validar_lista_eventos(eventos, etiqueta_archivo, lista_errores=None, lista_
             sec_ok, sec_msg = validar_url_fuente_evento(ev["fuente_secundaria_url"])
             if not sec_ok:
                 errs.append(f"{et} ({titulo_ref}): «fuente_secundaria_url» no válida ({sec_msg}).")
+
+        meta_errs, meta_avs = validar_metadatos_evento(ev)
+        for msg in meta_errs:
+            errs.append(f"{et} ({titulo_ref}): {msg}")
+        for msg in meta_avs:
+            avs.append(f"{et} ({titulo_ref}): {msg}")
 
         if "ultima_revision" in ev:
             rev_ok, rev_msg = validar_ultima_revision_evento(ev["ultima_revision"])

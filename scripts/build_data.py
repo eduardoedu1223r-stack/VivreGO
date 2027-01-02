@@ -3242,7 +3242,7 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
         if ev_out.get("estado") not in ("confirmado", "provisional"):
             ev_out["estado"] = "provisional"
         if not isinstance(ev_out.get("fuente"), str) or not ev_out["fuente"].strip():
-            ev_out["fuente"] = "Pokémon GO Live"
+            ev_out["fuente"] = None
         if ev_out.get("fuente_url") is not None and not isinstance(ev_out.get("fuente_url"), str):
             ev_out["fuente_url"] = None
         elif "fuente_url" not in ev_out:
@@ -3255,6 +3255,9 @@ def _main(cfg_path=CFG, src_dir=SRC, dist_dir=DIST, *, force=False, actualizar_s
             ev_out["fuente_secundaria_url"] = None
         elif "fuente_secundaria_url" not in ev_out:
             ev_out["fuente_secundaria_url"] = None
+        ft_res, nc_res = shared_config.resolver_metadatos_evento(ev_out)
+        ev_out["fuente_tipo"] = ft_res
+        ev_out["nivel_confianza"] = nc_res
         for campo_opc in ("apariciones", "ataques_destacados", "ventajas_utilidad", "recursos", "prioridad_actividades"):
             if not isinstance(ev_out.get(campo_opc), list):
                 ev_out[campo_opc] = []

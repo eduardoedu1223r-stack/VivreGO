@@ -259,6 +259,108 @@ class ActualizarEventosBorradorTests(unittest.TestCase):
         self.assertEqual(errs_p, [])
         self.assertTrue(any("provisional" in a for a in avs_p))
 
+    def test_clasificacion_fuentes_leekduck_vs_oficial_y_confianza(self) -> None:
+        import shared_config as sc
+        import enriquecer_eventos_llm as llm_mod
+
+        # LeekDuck en fuente_url nunca es oficial
+        ev_ld = {
+            "titulo": "Evento LeekDuck",
+            "tipo": "evento",
+            "inicio": "2027-01-10T10:00:00",
+            "fin": "2027-01-12T20:00:00",
+            "todo_el_dia": False,
+            "destacado": False,
+            "variocolor": False,
+            "descripcion": "Descripción suficientemente detallada para contrastar este evento comunitario.",
+            "estado": "confirmado",
+            "fuente": "LeekDuck / ScrapedDuck",
+            "fuente_url": "https://leekduck.com/events/ejemplo/",
+            "fuente_secundaria_url": "",
+            "ultima_revision": "2027-01-01",
+        }
+        self.assertFalse(sc.es_host_oficial("leekduck.com"))
+        self.assertTrue(sc.es_host_comunitario("leekduck.com"))
+        self.assertTrue(sc.es_host_comunitario("sub.leekduck.com"))
+        self.assertTrue(sc.es_host_oficial("pokemongolive.com"))
+        self.assertEqual(sc.clasificar_fuente_evento(ev_ld), "comunitaria")
+        self.assertEqual(sc.clasificar_nivel_confianza_evento(ev_ld), "medio")
+
+        # Contradicción: LeekDuck marcado como oficial -> error crítico
+        errs_bad, _ = sc.validar_metadatos_evento({**ev_ld, "fuente_tipo": "oficial"})
+        self.assertTrue(any("oficial" in e and "LeekDuck" in e for e in errs_bad))
+
+        # Contradicción: nivel_confianza alto con fuente comunitaria -> error crítico
+        errs_nc, _ = sc.validar_metadatos_evento({**ev_ld, "fuente_tipo": "comunitaria", "nivel_confianza": "alto"})
+        self.assertTrue(any("nivel_confianza" in e for e in errs_nc))
+
+        # Oficial principal + comunitaria secundaria -> oficial / alto si confirmado
+        ev_ofi_sec = {
+            **ev_ld,
+            "fuente": "Pokémon GO Live",
+            "fuente_url": "https://pokemongolive.com/post/ejemplo",
+            "fuente_secundaria_url": "https://leekduck.com/events/ejemplo/",
+        }
+        self.assertEqual(sc.clasificar_fuente_evento(ev_ofi_sec), "oficial")
+        self.assertEqual(sc.clasificar_nivel_confianza_evento(ev_ofi_sec), "alto")
+
+        # Sin fuente -> desconocida / desconocido
+        ev_desc = {
+            **ev_ld,
+            "estado": "provisional",
+            "fuente": None,
+            "fuente_url": None,
+            "fuente_secundaria_url": None,
+        }
+        self.assertEqual(sc.clasificar_fuente_evento(ev_desc), "desconocida")
+        self.assertEqual(sc.clasificar_nivel_confianza_evento(ev_desc), "desconocido")
+
+        # Enriquecimiento LLM no altera estado, fuente_tipo, nivel_confianza ni URLs
+        ev_llm = {
+            **ev_ld,
+            "estado": "provisional",
+            "descripcion": "Event",
+            "fuente_tipo": "comunitaria",
+            "nivel_confianza": "bajo",
+        }
+        cambio = llm_mod._aplicar_resultado(ev_llm, {
+            "titulo": "Evento enriquecido",
+            "descripcion": "Descripción enriquecida con información verificada del texto.",
+            "bonos": ["2× PX por captura"],
+            "apariciones": ["Pikachu"],
+            "ataques_destacados": [],
+            "estado": "confirmado",
+            "fuente_tipo": "oficial",
+            "nivel_confianza": "alto",
+            "fuente_url": "https://evil.example/fake",
+        })
+        self.assertTrue(cambio)
+        self.assertEqual(ev_llm["estado"], "provisional")
+        self.assertEqual(ev_llm["fuente_tipo"], "comunitaria")
+        self.assertEqual(ev_llm["nivel_confianza"], "bajo")
+        self.assertEqual(ev_llm["fuente_url"], "https://leekduck.com/events/ejemplo/")
+
+    def test_validar_detecta_ids_duplicados_y_enum_invalido(self) -> None:
+        base = {
+            "id": "dup-id",
+            "titulo": "Evento A",
+            "tipo": "evento",
+            "inicio": "2027-01-10T10:00:00",
+            "fin": "2027-01-10T18:00:00",
+            "todo_el_dia": False,
+            "destacado": False,
+            "variocolor": False,
+            "descripcion": "Evento de prueba.",
+            "estado": "provisional",
+            "fuente_url": "https://leekduck.com/events/a/",
+            "fuente_tipo": "comunitaria",
+            "nivel_confianza": "invalido",
+        }
+        errs, _ = [], []
+        val_mod._validar_lista_eventos([base, {**base, "titulo": "Evento B"}], "test.json", lista_errores=errs)
+        self.assertTrue(any("duplicado" in e for e in errs))
+        self.assertTrue(any("nivel_confianza" in e for e in errs))
+
 
 if __name__ == "__main__":
     unittest.main()
