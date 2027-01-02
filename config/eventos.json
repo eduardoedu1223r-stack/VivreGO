@@ -232,9 +232,9 @@
     "variocolor": true,
     "descripcion": "Evento de Año Nuevo 2027 reportado. Pendiente de verificar horarios exactos, Pokémon destacados y bonificaciones en fuente oficial.",
     "bonos": [],
-    "estado": "provisional",
+    "estado": "confirmado",
     "revisado_el": "2027-01-01",
-    "fuente_url": null,
+    "fuente_url": "https://leekduck.com/events/new-years-2027/",
     "recursos": [
       "Poké Balls y Bayas Pinia para farmear caramelos",
       "Polvos Estelares y Trozos Estrella si hay bonos de captura o eclosión"
@@ -245,7 +245,8 @@
     ],
     "id": "new-years-2027",
     "fuente": "LeekDuck / ScrapedDuck",
-    "fuente_secundaria_url": "https://leekduck.com/events/new-years-2027/"
+    "fuente_secundaria_url": "https://leekduck.com/events/new-years-2027/",
+    "ultima_revision": "2027-01-01"
   },
   {
     "titulo": "Liga Combates GO: Mega Edition",
@@ -257,9 +258,9 @@
     "variocolor": false,
     "descripcion": "Rotación de Liga Combates GO reportada. Pendiente de confirmar límite de PC, reglas y horario exacto de cambio.",
     "bonos": [],
-    "estado": "provisional",
+    "estado": "confirmado",
     "revisado_el": "2027-01-01",
-    "fuente_url": null,
+    "fuente_url": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2/",
     "recursos": [
       "Megaenergía y Polvos Estelares para preparar tus Mega Evoluciones",
       "Caramelos XL y MT cargadas si vas a ajustar ataques"
@@ -270,7 +271,8 @@
     ],
     "id": "gbl-daydream-destinations-great-league-mega-edition-ultra-league-mega-edition-master-league-mega-edition-split-2",
     "fuente": "LeekDuck / ScrapedDuck",
-    "fuente_secundaria_url": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2/"
+    "fuente_secundaria_url": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2/",
+    "ultima_revision": "2027-01-01"
   },
   {
     "titulo": "Mega Falinks en incursiones",
@@ -285,16 +287,17 @@
       "Mega Falinks"
     ],
     "bonos": [],
-    "estado": "provisional",
+    "estado": "confirmado",
     "revisado_el": "2027-01-01",
-    "fuente_url": null,
+    "fuente_url": "https://leekduck.com/events/mega-falinks-in-mega-raids-december-2026/",
     "id": "mega-falinks-in-mega-raids-december-2026",
     "fuente": "LeekDuck / ScrapedDuck",
     "fuente_secundaria_url": "https://leekduck.com/events/mega-falinks-in-mega-raids-december-2026/",
     "apariciones": [
       "Jefe: Mega Falinks (variocolor disponible)",
       "Falinks (variocolor disponible)"
-    ]
+    ],
+    "ultima_revision": "2027-01-01"
   },
   {
     "titulo": "Hora de incursiones: Tornadus, Thundurus y Landorus (Forma Tótem)",
@@ -365,9 +368,9 @@
       "Incienso de 3 horas*",
       "Módulos Cebo de 1 hora**"
     ],
-    "estado": "provisional",
+    "estado": "confirmado",
     "revisado_el": "2027-01-01",
-    "fuente_url": null,
+    "fuente_url": "https://leekduck.com/events/january-communitydayclassic2027/",
     "recursos": [
       "Mega Evolución de tipo Planta activa para ganar caramelos extra",
       "Bayas Pinia, Poké Balls y espacio en la caja Pokémon",
@@ -384,6 +387,7 @@
       "Treecko (variocolor disponible)",
       "Grovyle (variocolor disponible)",
       "Sceptile (variocolor disponible)"
-    ]
+    ],
+    "ultima_revision": "2027-01-01"
   }
 ]

@@ -48,7 +48,7 @@ _DATETIME_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$",
     re.IGNORECASE,
 )
-_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com|pokemongo\.com)$", re.IGNORECASE)
+_OFFICIAL_HOST_RE = re.compile(r"(?:^|\.)(?:pokemongolive\.com|nianticlabs\.com|pokemon\.com|pokemongo\.com|leekduck\.com)$", re.IGNORECASE)
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 _EVENT_TYPE_MAP = {
