@@ -803,6 +803,7 @@ def main() -> int:
     parser.add_argument("--offline-json", type=Path, default=None)
     parser.add_argument("--offline-html", type=Path, default=None)
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SEC)
+    parser.add_argument("--aplicar", action="store_true", help="Escribe el borrador fusionado en config/eventos.json si hay cambios.")
     args = parser.parse_args()
 
     ruta_eventos = args.config_dir / "eventos.json"
@@ -848,6 +849,9 @@ def main() -> int:
     ruta_resumen_md.write_text(resumen_md, encoding="utf-8")
     ruta_resumen_json.write_text(json.dumps(resumen_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    if args.aplicar and (resumen["nuevos"] or resumen["modificados"]):
+        ruta_eventos.write_text(json.dumps(borrador, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Cambios aplicados en {ruta_eventos} ({len(resumen['nuevos'])} nuevos, {len(resumen['modificados'])} modificados).")
     print(resumen_md)
     return 0
 

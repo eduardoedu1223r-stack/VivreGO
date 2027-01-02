@@ -6,24 +6,32 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
 
 jobs:
   borrador-eventos:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Generar borrador de eventos
-        run: python scripts/actualizar_eventos_borrador.py
+      - name: Generar y aplicar borrador de eventos
+        run: python scripts/actualizar_eventos_borrador.py --aplicar
 
-      - name: Validar eventos y borrador
+      - name: Validar fuentes y borrador
         run: python scripts/validar.py fuentes
+
+      - name: Recompilar dist/ y validar salida
+        run: |
+          python scripts/build_data.py
+          python scripts/validar.py --check-dist
 
       - name: Publicar resumen en la ejecución
         if: always() && hashFiles('config/eventos_borrador_resumen.md') != ''
@@ -41,7 +49,7 @@ jobs:
             config/eventos_borrador_resumen.json
           retention-days: 30
 
-      - name: Crear o actualizar Issue de borrador de eventos
+      - name: Crear o actualizar Pull Request de eventos
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,33 +57,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          RESUMEN="config/eventos_borrador_resumen.md"
-          if [ ! -s "$RESUMEN" ]; then
-            echo "Sin resumen de borrador generado; no se crea ni actualiza Issue."
+          if git diff --quiet -- config/eventos.json; then
+            echo "Sin cambios en config/eventos.json; no se crea PR."
             exit 0
           fi
 
-          TITULO="Revisión de borrador de eventos"
+          BRANCH="bot/eventos-borrador"
+          TITULO="chore(eventos): actualización automática de borrador"
+          RESUMEN="config/eventos_borrador_resumen.md"
           CUERPO_FILE="$(mktemp)"
           {
-            echo "Borrador automático generado por \`actualizar_eventos_borrador.py\` para revisión manual antes de pasar cambios a \`config/eventos.json\`."
+            echo "Actualización automática generada por \`actualizar_eventos_borrador.py --aplicar\` y validada con \`build_data.py\` + \`validar.py --check-dist\`."
             echo ""
             echo "- **Artefacto (\`eventos-borrador\`):** [Descargar desde esta ejecución]($RUN_URL)"
-            echo "- No modifica ni sobrescribe eventos con \`estado: \"confirmado\"\`."
-            echo "- Los archivos de borrador se mantienen fuera de Git (\`.gitignore\`)."
+            echo "- Revisa posibles duplicados (ej. \`New Year's 2027\`) y títulos en inglés antes de hacer **Merge**."
             echo ""
-            cat "$RESUMEN"
+            [ -s "$RESUMEN" ] && cat "$RESUMEN"
           } > "$CUERPO_FILE"
 
-          ISSUE_EXISTENTE="$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITULO\") | .number" | head -n 1 || true)"
-          if [ -n "$ISSUE_EXISTENTE" ]; then
-            gh issue edit "$ISSUE_EXISTENTE" \
-              --title "$TITULO" \
-              --body-file "$CUERPO_FILE"
-            echo "Issue #$ISSUE_EXISTENTE actualizado."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add config/eventos.json
+          git commit -m "$TITULO"
+          git push --force-with-lease origin "$BRANCH"
+
+          PR_EXISTENTE="$(gh pr list --state open --head "$BRANCH" --json number --jq '.[0].number // empty')"
+          if [ -n "$PR_EXISTENTE" ]; then
+            gh pr edit "$PR_EXISTENTE" --title "$TITULO" --body-file "$CUERPO_FILE"
+            echo "PR #$PR_EXISTENTE actualizado."
           else
-            gh issue create \
-              --title "$TITULO" \
-              --body-file "$CUERPO_FILE"
-            echo "Issue creado."
+            gh pr create --base main --head "$BRANCH" --title "$TITULO" --body-file "$CUERPO_FILE"
+            echo "PR creado."
           fi
